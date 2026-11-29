@@ -185,9 +185,13 @@ def check_file(path, listings, root, base=None):
 
 def write_report(chapter, pages, listings, results, out):
     """Write report.json, report.md and each listing to out."""
+    old = out / "listings"
+    # A link could point anywhere, so never write through one.
+    for path in (out.parent, out, old):
+        if path.is_symlink():
+            raise OSError(f"{path} is a link; not using it")
     out.mkdir(parents=True, exist_ok=True)
     # An earlier run's listings would read as current evidence.
-    old = out / "listings"
     if old.exists():
         for stale in old.glob("*.txt"):
             stale.unlink()
