@@ -238,3 +238,6 @@ node_modules/
 
 # The agent run log, uploaded by the workflow
 factory-log.md
+
+# Evidence written by the book-listing-conformance skill
+conformance/
