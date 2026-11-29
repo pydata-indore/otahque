@@ -1,6 +1,6 @@
 """Tests for the accounts app."""
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
@@ -184,7 +184,8 @@ class UserAdminTests(TestCase):
             self.sai.check_password('correct horse battery')
         )
 
-    def test_only_a_superuser_changes_access(self):
+    def staff_helper(self):
+        """Sign in a staff member allowed to change members."""
         helper = User.objects.create_user(
             'helper@example.org', display_name='Helper',
             is_staff=True,
@@ -193,22 +194,48 @@ class UserAdminTests(TestCase):
             codename__in=['view_user', 'change_user'],
         ))
         self.client.force_login(helper)
+        return helper
+
+    def test_only_a_superuser_changes_access(self):
+        helper = self.staff_helper()
         url = admin_url(User, 'change', helper.pk)
         response = self.client.get(url)
         self.assertNotContains(response, 'name="groups"')
         self.assertNotContains(
             response, 'name="user_permissions"'
         )
+        group = Group.objects.create(name='Organizers')
         delete = Permission.objects.get(codename='delete_event')
         self.client.post(url, {
             'email': 'helper@example.org',
-            'display_name': 'Helper',
+            'display_name': 'Helper K',
             'is_active': 'on',
             'is_staff': 'on',
+            'groups': [group.pk],
             'user_permissions': [delete.pk],
         })
         helper.refresh_from_db()
-        self.assertEqual(helper.display_name, 'Helper')
+        self.assertEqual(helper.display_name, 'Helper K')
+        self.assertFalse(helper.groups.exists())
         self.assertFalse(
             helper.user_permissions.filter(pk=delete.pk).exists()
         )
+        self.client.post(self.url, {
+            'email': 'sai@example.org',
+            'display_name': 'Sai K',
+            'is_active': 'on',
+            'is_staff': 'on',
+        })
+        self.sai.refresh_from_db()
+        self.assertEqual(self.sai.display_name, 'Sai K')
+        self.assertFalse(self.sai.is_staff)
+
+    def test_only_a_superuser_changes_a_superuser(self):
+        self.staff_helper()
+        response = self.client.post(
+            admin_url(User, 'change', self.sam.pk),
+            {'email': 'sam@example.org', 'display_name': 'Sam'},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.sam.refresh_from_db()
+        self.assertTrue(self.sam.is_active)
