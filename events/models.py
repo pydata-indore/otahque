@@ -107,6 +107,28 @@ class Event(models.Model):
     def __str__(self):
         return self.title
 
+    def add_organizer(self, member):
+        """Make member a current organizer of this event."""
+        return self.organizer_assignments.create(
+            member=member
+        )
+
+    def is_visible_to(self, user):
+        """Return whether user may see this event.
+
+        Published: everyone. Otherwise: organizers and
+        holders of the view_event permission.
+        """
+        if self.status == self.Status.PUBLISHED:
+            return True
+        if user.has_perm('events.view_event'):
+            return True
+        if not user.is_authenticated:
+            return False
+        return self.organizer_assignments.filter(
+            member=user, revoked_at__isnull=True
+        ).exists()
+
 
 class OrganizerAssignment(models.Model):
     """Which member organizes which event, from the ERD."""

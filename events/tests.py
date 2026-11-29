@@ -4,17 +4,19 @@ from pathlib import Path
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import resolve, reverse
 from django.utils import timezone
 from registrations.models import Registration
 
 from . import views
+from .forms import EventForm
 from .models import Event, OrganizerAssignment
 
 User = get_user_model()
@@ -820,3 +822,268 @@ class OrganizerAssignmentAdminTests(TestCase):
         self.assertIn(
             'revoked_at',
             model_admin.get_readonly_fields(None, current))
+
+NEW_EVENT = {
+    'title': 'Online Django clinic',
+    'timezone': 'America/New_York',
+    'starts_at': '2026-12-03T19:00',
+    'ends_at': '2026-12-03T20:30',
+    'location': 'Online',
+    'capacity': '50',
+}
+
+
+def new_event_form(**changes):
+    """Return an EventForm holding NEW_EVENT with changes."""
+    return EventForm(NEW_EVENT | changes)
+
+
+class EventFormTests(TestCase):
+    """EventForm's fields and the rules it reports."""
+
+    def test_status_is_not_a_field(self):
+        self.assertNotIn('status', EventForm().fields)
+        form = new_event_form(status='published')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().status,
+                         Event.Status.DRAFT)
+
+    def test_missing_title_is_refused(self):
+        form = new_event_form(title='')
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors['title'],
+                         ['This field is required.'])
+
+    def test_zero_capacity_uses_the_model_rule(self):
+        form = new_event_form(capacity='0')
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.non_field_errors(),
+                         ['Capacity must be more than 0.'])
+
+    def test_unknown_zone_is_refused(self):
+        form = new_event_form(timezone='Mars/Olympus')
+        self.assertFalse(form.is_valid())
+        self.assertIn('timezone', form.errors)
+
+
+def in_utc(form, name):
+    """Return a cleaned time from form, shown in UTC."""
+    return form.cleaned_data[name].astimezone(UTC)
+
+
+class EventZoneTests(TestCase):
+    """Times are read in the event's own time zone."""
+
+    def test_times_are_read_in_the_event_zone(self):
+        form = new_event_form()
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            in_utc(form, 'starts_at'),
+            datetime(2026, 12, 4, 0, 0, tzinfo=UTC),
+        )
+
+    def test_same_time_elsewhere_is_another_instant(self):
+        form = new_event_form(timezone='Asia/Kolkata')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            in_utc(form, 'starts_at'),
+            datetime(2026, 12, 3, 13, 30, tzinfo=UTC),
+        )
+
+    def test_end_before_start_is_shown_on_ends(self):
+        form = new_event_form(ends_at='2026-12-03T18:00')
+        self.assertFormError(
+            form, 'ends_at',
+            'An event must end after it starts.',
+        )
+
+    def test_skipped_time_is_refused(self):
+        form = new_event_form(
+            starts_at='2027-03-14T02:30',
+            ends_at='2027-03-14T04:00',
+        )
+        self.assertFormError(
+            form, 'starts_at',
+            '02:30 does not exist in America/New_York '
+            'that day: the clocks go forward.',
+        )
+
+    def test_repeated_time_is_refused(self):
+        form = new_event_form(
+            starts_at='2026-11-01T01:30',
+            ends_at='2026-11-01T03:00',
+        )
+        self.assertFormError(
+            form, 'starts_at',
+            '01:30 happens twice in America/New_York '
+            'that day: the clocks go back.',
+        )
+
+
+def member(email, *codenames):
+    """Create a member holding the named permissions."""
+    name = email.split('@')[0].title()
+    user = User.objects.create_user(email, display_name=name)
+    user.user_permissions.add(*Permission.objects.filter(
+        codename__in=codenames
+    ))
+    return user
+
+
+class NewEventPageTests(TestCase):
+    """Who may open the new-event page; what it saves."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = member('sam@example.org', 'add_event')
+        cls.sai = member('sai@example.org')
+        cls.url = reverse('events:create')
+
+    def test_visitor_is_sent_to_sign_in(self):
+        response = self.client.get(self.url)
+        sign_in = reverse('admin:login')
+        self.assertRedirects(
+            response, f'{sign_in}?next={self.url}',
+            fetch_redirect_response=False,
+        )
+
+    def test_member_without_permission_is_refused(self):
+        self.client.force_login(self.sai)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_form_page_has_labelled_fields(self):
+        self.client.force_login(self.sam)
+        response = self.client.get(self.url)
+        self.assertTemplateUsed(response, 'events/form.html')
+        for name in ('title', 'timezone', 'starts_at',
+                     'ends_at', 'location', 'capacity'):
+            self.assertContains(response, f'for="id_{name}"')
+        self.assertNotContains(response, 'name="status"')
+        self.assertContains(response, 'csrfmiddlewaretoken')
+        self.assertContains(response, f'href="{self.url}"')
+
+    def test_invalid_post_keeps_values_saves_nothing(self):
+        self.client.force_login(self.sam)
+        response = self.client.post(
+            self.url, NEW_EVENT | {'title': ''}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response,
+                            'This field is required.')
+        self.assertContains(response, 'value="Online"')
+        self.assertContains(response,
+                            'value="2026-12-03T19:00"')
+        self.assertFalse(Event.objects.exists())
+
+    def test_valid_post_saves_draft_and_organizer(self):
+        self.client.force_login(self.sam)
+        response = self.client.post(self.url, NEW_EVENT)
+        event = Event.objects.get()
+        self.assertRedirects(
+            response,
+            reverse('events:detail', args=[event.pk]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(event.status, Event.Status.DRAFT)
+        organizers = [assignment.member for assignment
+                      in event.organizer_assignments.all()]
+        self.assertEqual(organizers, [self.sam])
+
+
+class DraftPageTests(TestCase):
+    """Who may see a draft, and the saved message."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = member('sam@example.org', 'add_event')
+        cls.sai = member('sai@example.org')
+        cls.admin = member('admin@example.org', 'view_event')
+        cls.draft = save_event(status=Event.Status.DRAFT)
+        cls.draft.add_organizer(cls.sam)
+        cls.url = reverse('events:detail',
+                          args=[cls.draft.pk])
+
+    def test_draft_is_hidden_from_visitors_and_members(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 404)
+        self.client.force_login(self.sai)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 404)
+
+    def test_organizer_and_administrator_see_it(self):
+        for person in (self.sam, self.admin):
+            with self.subTest(person=person.email):
+                self.client.force_login(person)
+                response = self.client.get(self.url)
+                self.assertContains(
+                    response, 'Draft: only its organizers'
+                )
+
+    def test_saved_draft_opens_with_message(self):
+        self.client.force_login(self.sam)
+        response = self.client.post(
+            reverse('events:create'), NEW_EVENT, follow=True
+        )
+        self.assertContains(response, 'Draft saved.')
+        self.assertContains(
+            response, '<h1>Online Django clinic</h1>',
+            html=True,
+        )
+
+
+class FormMarkupTests(TestCase):
+    """Form fields use Otahque's templates and styles."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = member('sam@example.org', 'add_event')
+        cls.url = reverse('events:create')
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def test_fields_use_otahque_styles_and_script(self):
+        response = self.client.get(self.url)
+        for text, count in (('class="fieldset"', 6),
+                            ('class="input w-full"', 5),
+                            ('class="select w-full"', 1)):
+            self.assertContains(response, text, count=count)
+        script = 'otahque/event-zone.js'
+        self.assertContains(response, script)
+        self.assertTrue(finders.find(script))
+
+    def test_errors_and_help_are_linked(self):
+        response = self.client.post(
+            self.url, NEW_EVENT | {'title': ''}
+        )
+        help_id = 'id_location_helptext'
+        for text in ('aria-invalid="true"',
+                     'aria-describedby="id_title_error"',
+                     'id="id_title_error"',
+                     f'aria-describedby="{help_id}"',
+                     f'id="{help_id}"'):
+            self.assertContains(response, text, count=1)
+
+
+class CsrfTests(TestCase):
+    """A post without the CSRF token is refused."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = member('sam@example.org', 'add_event')
+        cls.url = reverse('events:create')
+
+    def test_a_post_without_the_token_is_refused(self):
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.sam)
+        refused = browser.post(self.url, NEW_EVENT)
+        self.assertEqual(refused.status_code, 403)
+        self.assertFalse(Event.objects.exists())
+        page = browser.get(self.url)
+        token = str(page.context['csrf_token'])
+        saved = browser.post(
+            self.url,
+            NEW_EVENT | {'csrfmiddlewaretoken': token},
+        )
+        self.assertEqual(saved.status_code, 302)

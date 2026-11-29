@@ -29,7 +29,8 @@ going through a pull request and a Qodo review before it reaches the book.
 | Validation, constraints, data integrity | 21 | Written during the hackathon; chapter drafted |
 | QuerySets, managers, query composition | 22 | Written during the hackathon; chapter drafted |
 | Django admin fundamentals | 23 | Written during the hackathon; chapter drafted |
-| Forms, accounts, permissions, registration | 24 to 34 | Planned |
+| Django forms | 24 | Written during the hackathon; chapter drafted |
+| Forms, accounts, permissions, registration | 25 to 34 | Planned |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
