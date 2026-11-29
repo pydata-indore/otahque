@@ -5,7 +5,7 @@ at a time. Reviewers and agents use this page to judge a change
 against its chapter: what that chapter teaches, what earlier
 chapters already print, and which later chapter fills a gap.
 
-- The published book: https://otahque.tech. Chapters 6 to 35 are
+- The published book: https://otahque.tech. Chapters 6 to 44 are
   online; each page prints the files that chapter changes.
 - The chapter a pull request belongs to is in its title
   ("Chapter 23: ...") and its ticket.
@@ -25,45 +25,45 @@ chapters already print, and which later chapter fills a gap.
 
 | Chapter | Title | Book page |
 |---|---|---|
-| 6 | Creating the project and understanding its files | https://otahque.tech/chapters/chapter06/ |
-| 7 | Django apps and application boundaries | https://otahque.tech/chapters/chapter07/ |
-| 8 | Settings, environments, dependencies, and Git | https://otahque.tech/chapters/chapter08/ |
-| 9 | URLs and routing | https://otahque.tech/chapters/chapter09/ |
-| 10 | Function-based views and request/response objects | https://otahque.tech/chapters/chapter10/ |
-| 11 | Templates, context, and escaping | https://otahque.tech/chapters/chapter11/ |
-| 12 | Template inheritance, includes, and partials | https://otahque.tech/chapters/chapter12/ |
-| 13 | Static files and CSS fundamentals | https://otahque.tech/chapters/chapter13/ |
-| 14 | Tailwind, daisyUI, and Otahque’s design system | https://otahque.tech/chapters/chapter14/ |
-| 15 | Relational databases and our first ERD | https://otahque.tech/chapters/chapter15/ |
-| 16 | Django models and field choices | https://otahque.tech/chapters/chapter16/ |
-| 17 | Choosing and creating our user model | https://otahque.tech/chapters/chapter17/ |
-| 18 | Migrations and schema evolution | https://otahque.tech/chapters/chapter18/ |
-| 19 | ORM fundamentals | https://otahque.tech/chapters/chapter19/ |
-| 20 | Relationships between models | https://otahque.tech/chapters/chapter20/ |
-| 21 | Validation, constraints, and data integrity | https://otahque.tech/chapters/chapter21/ |
-| 22 | QuerySets, managers, and query composition | https://otahque.tech/chapters/chapter22/ |
-| 23 | Django admin fundamentals | https://otahque.tech/chapters/chapter23/ |
-| 24 | Django forms | https://otahque.tech/chapters/chapter24/ |
-| 25 | Editing an event, and the validation lifecycle | https://otahque.tech/chapters/chapter25/ |
-| 26 | Publishing, cancelling, and deleting an event | https://otahque.tech/chapters/chapter26/ |
-| 27 | Authentication and account workflows | https://otahque.tech/chapters/chapter27/ |
-| 28 | Sessions, cookies, and time zones | https://otahque.tech/chapters/chapter28/ |
-| 29 | Account security: passwords, sign-in codes, and two factors | https://otahque.tech/chapters/chapter29/ |
-| 30 | Permissions, ownership, and roles | https://otahque.tech/chapters/chapter30/ |
-| 31 | Event registration and cancellation | https://otahque.tech/chapters/chapter31/ |
-| 32 | Moving to PostgreSQL | https://otahque.tech/chapters/chapter32/ |
-| 33 | Transactions, concurrency, and the last available seat | https://otahque.tech/chapters/chapter33/ |
-| 34 | Testing fundamentals and first-release acceptance | https://otahque.tech/chapters/chapter34/ |
-| 35 | Class-based views and dispatch | https://otahque.tech/chapters/chapter35/ |
-| 36 | Generic display views and pagination | Planned |
-| 37 | Generic editing views and access mixins | Planned |
-| 38 | Advanced admin and formsets | Planned |
-| 39 | Middleware and context processors | Planned |
-| 40 | Signals, application lifecycle, and system checks | Planned |
-| 41 | Management commands and data import/export | Planned |
-| 42 | File uploads and storage | Planned |
-| 43 | Email delivery and templates | Planned |
-| 44 | Background tasks, scheduling, and retries | Planned |
+| 6 | Creating the project and understanding its files | https://otahque.tech/chapters/chapter06.html |
+| 7 | Django apps and application boundaries | https://otahque.tech/chapters/chapter07.html |
+| 8 | Settings, environments, dependencies, and Git | https://otahque.tech/chapters/chapter08.html |
+| 9 | URLs and routing | https://otahque.tech/chapters/chapter09.html |
+| 10 | Function-based views and request/response objects | https://otahque.tech/chapters/chapter10.html |
+| 11 | Templates, context, and escaping | https://otahque.tech/chapters/chapter11.html |
+| 12 | Template inheritance, includes, and partials | https://otahque.tech/chapters/chapter12.html |
+| 13 | Static files and CSS fundamentals | https://otahque.tech/chapters/chapter13.html |
+| 14 | Tailwind, daisyUI, and Otahque’s design system | https://otahque.tech/chapters/chapter14.html |
+| 15 | Relational databases and our first ERD | https://otahque.tech/chapters/chapter15.html |
+| 16 | Django models and field choices | https://otahque.tech/chapters/chapter16.html |
+| 17 | Choosing and creating our user model | https://otahque.tech/chapters/chapter17.html |
+| 18 | Migrations and schema evolution | https://otahque.tech/chapters/chapter18.html |
+| 19 | ORM fundamentals | https://otahque.tech/chapters/chapter19.html |
+| 20 | Relationships between models | https://otahque.tech/chapters/chapter20.html |
+| 21 | Validation, constraints, and data integrity | https://otahque.tech/chapters/chapter21.html |
+| 22 | QuerySets, managers, and query composition | https://otahque.tech/chapters/chapter22.html |
+| 23 | Django admin fundamentals | https://otahque.tech/chapters/chapter23.html |
+| 24 | Django forms | https://otahque.tech/chapters/chapter24.html |
+| 25 | Editing an event, and the validation lifecycle | https://otahque.tech/chapters/chapter25.html |
+| 26 | Publishing, cancelling, and deleting an event | https://otahque.tech/chapters/chapter26.html |
+| 27 | Authentication and account workflows | https://otahque.tech/chapters/chapter27.html |
+| 28 | Sessions, cookies, and time zones | https://otahque.tech/chapters/chapter28.html |
+| 29 | Account security: passwords, sign-in codes, and two factors | https://otahque.tech/chapters/chapter29.html |
+| 30 | Permissions, ownership, and roles | https://otahque.tech/chapters/chapter30.html |
+| 31 | Event registration and cancellation | https://otahque.tech/chapters/chapter31.html |
+| 32 | Moving to PostgreSQL | https://otahque.tech/chapters/chapter32.html |
+| 33 | Transactions, concurrency, and the last available seat | https://otahque.tech/chapters/chapter33.html |
+| 34 | Testing fundamentals and first-release acceptance | https://otahque.tech/chapters/chapter34.html |
+| 35 | Class-based views and dispatch | https://otahque.tech/chapters/chapter35.html |
+| 36 | Generic display views, filters, and pagination | https://otahque.tech/chapters/chapter36.html |
+| 37 | Generic editing views and access mixins | https://otahque.tech/chapters/chapter37.html |
+| 38 | Advanced admin and formsets | https://otahque.tech/chapters/chapter38.html |
+| 39 | Middleware and context processors | https://otahque.tech/chapters/chapter39.html |
+| 40 | Signals, application lifecycle, and system checks | https://otahque.tech/chapters/chapter40.html |
+| 41 | Management commands and data import/export | https://otahque.tech/chapters/chapter41.html |
+| 42 | File uploads and storage | https://otahque.tech/chapters/chapter42.html |
+| 43 | Email delivery and templates | https://otahque.tech/chapters/chapter43.html |
+| 44 | Background tasks, scheduling, and retries | https://otahque.tech/chapters/chapter44.html |
 | 45 | HTMX and progressive enhancement | Planned |
 | 46 | Waitlists, check-in, and registration state transitions | Planned |
 | 47 | API design and HTTP contracts | Planned |
