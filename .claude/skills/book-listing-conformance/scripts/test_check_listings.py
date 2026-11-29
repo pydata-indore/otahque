@@ -250,6 +250,28 @@ class ExitCodeTests(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.assertEqual(len(list(listings.iterdir())), 2)
 
+    def test_linked_listings_folder_is_refused(self):
+        self.run_main("app/admin.py")
+        listings = (
+            self.root / "conformance" / "chapter23" / "listings"
+        )
+        kept = sorted(listings.iterdir())
+        real = Path.is_symlink
+
+        def linked(path):
+            return path == listings or real(path)
+
+        argv = ["check_listings.py", "23", "app/admin.py",
+                "--root", str(self.root)]
+        output = io.StringIO()
+        with (offline(), mock.patch.object(sys, "argv", argv),
+              mock.patch.object(Path, "is_symlink", linked),
+              contextlib.redirect_stdout(output)):
+            code = check_listings.main()
+        self.assertEqual(code, 2)
+        self.assertIn("is a link", output.getvalue())
+        self.assertEqual(sorted(listings.iterdir()), kept)
+
     def test_unreadable_file_is_two(self):
         with mock.patch.object(
             check_listings, "check_file",
