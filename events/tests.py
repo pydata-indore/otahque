@@ -12,6 +12,7 @@ from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.forms import CheckboxInput
 from django.forms.renderers import get_default_renderer
 from django.template.loader import render_to_string
 from django.test import Client, SimpleTestCase, TestCase
@@ -858,11 +859,12 @@ class EventFormTests(TestCase):
         self.assertEqual(form.errors['title'],
                          ['This field is required.'])
 
-    def test_zero_capacity_uses_the_model_rule(self):
+    def test_zero_capacity_is_shown_on_capacity(self):
         form = new_event_form(capacity='0')
         self.assertFalse(form.is_valid())
-        self.assertEqual(form.non_field_errors(),
+        self.assertEqual(form.errors['capacity'],
                          ['Capacity must be more than 0.'])
+        self.assertEqual(form.non_field_errors(), [])
 
     def test_unknown_zone_is_refused(self):
         form = new_event_form(timezone='Mars/Olympus')
@@ -1077,6 +1079,8 @@ class FormMarkupTests(TestCase):
             (AdminDateWidget(), 'class="vDateField"'),
             (FilteredSelectMultiple('perms', False),
              'class="selectfilter"'),
+            (CheckboxInput({'class': 'action-select'}),
+             'class="action-select"'),
         ):
             with self.subTest(own=own):
                 html = widget.render(
@@ -1106,5 +1110,398 @@ class CsrfTests(TestCase):
         saved = browser.post(
             self.url,
             NEW_EVENT | {'csrfmiddlewaretoken': token},
+        )
+        self.assertEqual(saved.status_code, 302)
+
+
+def editor(email='sam@example.org'):
+    """Make a member who may create and change events."""
+    return member(email, 'add_event', 'change_event')
+
+
+def save_clinic(organizer):
+    """Save Sam's clinic as a draft through EventForm."""
+    clinic = EventForm(NEW_EVENT).save()
+    clinic.add_organizer(organizer)
+    return clinic
+
+
+def edit_url(event):
+    """Return the edit page's address for event."""
+    return reverse('events:edit', args=[event.pk])
+
+
+class EditAccessTests(TestCase):
+    """Who may open an event's edit page."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.sai = member('sai@example.org')
+        cls.admin = member('admin@example.org',
+                           'view_event', 'change_event')
+        cls.clinic = save_clinic(cls.sam)
+        cls.meetup = save_event()
+
+    def test_visitor_is_sent_to_sign_in(self):
+        url = edit_url(self.clinic)
+        response = self.client.get(url)
+        sign_in = reverse('admin:login')
+        self.assertRedirects(
+            response, f'{sign_in}?next={url}',
+            fetch_redirect_response=False,
+        )
+
+    def test_member_may_see_but_not_edit(self):
+        self.client.force_login(self.sai)
+        response = self.client.get(edit_url(self.meetup))
+        self.assertEqual(response.status_code, 403)
+
+    def test_hidden_draft_is_not_found(self):
+        self.client.force_login(self.sai)
+        response = self.client.get(edit_url(self.clinic))
+        self.assertEqual(response.status_code, 404)
+
+    def test_organizer_gets_the_form(self):
+        self.client.force_login(self.sam)
+        response = self.client.get(edit_url(self.clinic))
+        self.assertTemplateUsed(response, 'events/edit.html')
+        self.assertContains(
+            response, 'value="Online Django clinic"'
+        )
+
+    def test_revoked_organizer_is_refused(self):
+        place = self.meetup.add_organizer(self.sam)
+        self.client.force_login(self.sam)
+        url = edit_url(self.meetup)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        place.revoked_at = timezone.now()
+        place.save()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_administrator_who_is_no_organizer(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(edit_url(self.clinic))
+        self.assertEqual(response.status_code, 403)
+
+    def test_edit_link_only_for_who_may_edit(self):
+        page = reverse('events:detail',
+                       args=[self.clinic.pk])
+        link = f'href="{edit_url(self.clinic)}"'
+        for person, count in ((self.sam, 1),
+                              (self.admin, 0)):
+            with self.subTest(person=person.email):
+                self.client.force_login(person)
+                response = self.client.get(page)
+                self.assertContains(response, link,
+                                    count=count)
+
+
+def as_sent(event, **changes):
+    """Return what the edit page sends, before any change."""
+    form = EventForm(instance=event)
+    data = {}
+    for name in form.fields:
+        value = form[name].value()
+        if isinstance(value, datetime):
+            value = f'{value:%Y-%m-%dT%H:%M}'
+        data[name] = value
+    return data | changes
+
+
+def edit_form(event, **changes):
+    """Return the edit form for event, sent with changes."""
+    data = as_sent(event, **changes)
+    return EventForm(data, instance=event)
+
+
+SAVED_NOW = ('Saved now: 3 December 2026, 19:00 '
+             'America/New_York (4 December, 00:00 UTC). ')
+
+
+class EditFormTests(TestCase):
+    """Editing times and the event's time zone."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.clinic = save_clinic(editor())
+
+    def test_saved_times_are_shown_in_the_event_zone(self):
+        form = EventForm(instance=self.clinic)
+        self.assertIn('value="2026-12-03T19:00"',
+                      str(form['starts_at']))
+        self.assertEqual(
+            form.fields['starts_at'].help_text,
+            'Saved: 3 December 2026, 19:00 America/New_York '
+            '(4 December, 00:00 UTC)',
+        )
+
+    def test_unchanged_times_keep_their_stored_value(self):
+        stored = datetime(2026, 12, 4, 0, 0, 30, tzinfo=UTC)
+        Event.objects.filter(pk=self.clinic.pk).update(
+            starts_at=stored
+        )
+        self.clinic.refresh_from_db()
+        form = edit_form(self.clinic, title='Django clinic')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().starts_at, stored)
+
+    def test_a_repeated_hour_saves_unchanged(self):
+        event = save_event(
+            timezone='America/New_York',
+            starts_at=datetime(2026, 11, 1, 6, 30,
+                               tzinfo=UTC),
+            ends_at=datetime(2026, 11, 1, 8, 0, tzinfo=UTC),
+        )
+        stored = event.starts_at
+        form = edit_form(event, location='Room 2')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().starts_at, stored)
+
+    def test_changing_the_end_moves_only_the_end(self):
+        form = edit_form(self.clinic,
+                         ends_at='2026-12-03T21:00')
+        self.assertTrue(form.is_valid(), form.errors)
+        event = form.save()
+        self.assertEqual(
+            event.starts_at,
+            datetime(2026, 12, 4, 0, 0, tzinfo=UTC),
+        )
+        self.assertEqual(
+            event.ends_at,
+            datetime(2026, 12, 4, 2, 0, tzinfo=UTC),
+        )
+
+    def test_a_new_zone_needs_the_tick_box(self):
+        form = edit_form(self.clinic,
+                         timezone='Europe/London')
+        self.assertIn('confirm_zone', form.fields)
+        self.assertFormError(
+            form, 'timezone',
+            SAVED_NOW + 'With this zone: 3 December 2026, '
+            '19:00 Europe/London (3 December, 19:00 UTC). '
+            'Tick the box to save the new zone.',
+        )
+
+    def test_a_ticked_new_zone_reads_the_typed_time(self):
+        form = edit_form(self.clinic,
+                         timezone='Europe/London',
+                         confirm_zone='on')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            form.save().starts_at,
+            datetime(2026, 12, 3, 19, 0, tzinfo=UTC),
+        )
+
+    def test_no_tick_box_when_the_zone_is_kept(self):
+        for form in (EventForm(instance=self.clinic),
+                     edit_form(self.clinic),
+                     new_event_form()):
+            self.assertNotIn('confirm_zone', form.fields)
+
+
+class EditPageTests(TestCase):
+    """Saving an edit: message, errors, and counts."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.clinic = save_clinic(cls.sam)
+        cls.url = edit_url(cls.clinic)
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def test_a_saved_edit_redirects_with_a_message(self):
+        data = as_sent(self.clinic, title='Django clinic')
+        response = self.client.post(self.url, data,
+                                    follow=True)
+        self.assertRedirects(response, reverse(
+            'events:detail', args=[self.clinic.pk]))
+        self.assertContains(response, 'Changes saved.')
+        self.assertContains(
+            response, '<h1>Django clinic</h1>', html=True
+        )
+
+    def test_invalid_edit_keeps_values_saves_nothing(self):
+        data = as_sent(self.clinic, title='Django clinic',
+                       ends_at='2026-12-03T18:00')
+        response = self.client.post(self.url, data)
+        self.assertContains(
+            response, 'An event must end after it starts.'
+        )
+        self.assertContains(response,
+                            'value="Django clinic"')
+        self.assertContains(
+            response, '<h1>Edit Online Django clinic</h1>',
+            html=True,
+        )
+        self.clinic.refresh_from_db()
+        self.assertEqual(self.clinic.title,
+                         'Online Django clinic')
+
+    def test_saved_times_are_on_the_page(self):
+        response = self.client.get(self.url)
+        self.assertContains(
+            response, 'Saved: 3 December 2026, 19:00 '
+            'America/New_York (4 December, 00:00 UTC)'
+        )
+        helptext = 'aria-describedby="id_starts_at_helptext"'
+        self.assertContains(response, helptext)
+
+    def test_places_taken_are_counted(self):
+        response = self.client.get(self.url)
+        self.assertNotContains(response, 'Places taken')
+        for email in ('sai@example.org', 'raj@example.org',
+                      'soni@example.org'):
+            Registration.objects.create(event=self.clinic,
+                                        member=member(email))
+        Registration.objects.filter(
+            member__email='soni@example.org'
+        ).update(status='cancelled',
+                 cancelled_at=timezone.now())
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Places taken: 2.')
+
+
+BELOW = ('Capacity cannot be below the places already '
+         'taken: 2.')
+
+
+class CapacityTests(TestCase):
+    """Capacity may not drop below the places taken."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = User.objects.create_superuser(
+            'sam@example.org', display_name='Sam'
+        )
+        cls.clinic = save_clinic(cls.sam)
+        for email in ('sai@example.org', 'raj@example.org'):
+            Registration.objects.create(event=cls.clinic,
+                                        member=member(email))
+
+    def test_zero_is_one_message_on_capacity(self):
+        form = edit_form(self.clinic, capacity='0')
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors, {
+            'capacity': ['Capacity must be more than 0.'],
+        })
+        self.clinic.capacity = 0
+        with self.assertRaises(ValidationError):
+            self.clinic.full_clean()
+
+    def test_below_the_places_taken_is_refused(self):
+        form = edit_form(self.clinic, capacity='1')
+        self.assertFormError(form, 'capacity', BELOW)
+
+    def test_the_admin_refuses_it_too(self):
+        self.client.force_login(self.sam)
+        response = self.client.post(
+            admin_url(Event, 'change', self.clinic.pk),
+            event_form(self.clinic, capacity=1),
+        )
+        self.assertContains(response, BELOW)
+        self.clinic.refresh_from_db()
+        self.assertEqual(self.clinic.capacity, 50)
+
+    def test_the_places_taken_are_enough(self):
+        soni = Registration.objects.create(
+            event=self.clinic,
+            member=member('soni@example.org'),
+        )
+        soni.status = Registration.Status.CANCELLED
+        soni.cancelled_at = timezone.now()
+        soni.save()
+        form = edit_form(self.clinic, capacity='2')
+        self.assertTrue(form.is_valid(), form.errors)
+
+
+class CraftedFieldTests(TestCase):
+    """Fields the form lacks cannot change an event."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.clinic = save_clinic(cls.sam)
+        cls.url = edit_url(cls.clinic)
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def test_fields_off_the_list_change_nothing(self):
+        data = as_sent(self.clinic, status='published',
+                       id='999', pk='999', owner='1')
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, 302)
+        event = Event.objects.get()
+        self.assertEqual(event.pk, self.clinic.pk)
+        self.assertEqual(event.status, Event.Status.DRAFT)
+
+    def test_a_missing_field_is_refused_not_kept(self):
+        data = as_sent(self.clinic, title='Django clinic')
+        del data['location']
+        response = self.client.post(self.url, data)
+        self.assertContains(response,
+                            'This field is required.')
+        self.clinic.refresh_from_db()
+        self.assertEqual(self.clinic.title,
+                         'Online Django clinic')
+
+    def test_editing_never_changes_organizers(self):
+        sai = member('sai@example.org')
+        data = as_sent(self.clinic, member=sai.pk,
+                       organizer_assignments=sai.pk)
+        self.client.post(self.url, data)
+        assignments = self.clinic.organizer_assignments
+        organizers = [assignment.member for assignment
+                      in assignments.all()]
+        self.assertEqual(organizers, [self.sam])
+
+
+class EditMarkupTests(TestCase):
+    """The zone tick box is styled and labelled."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.clinic = save_clinic(cls.sam)
+
+    def test_tick_box_is_styled_and_linked(self):
+        self.client.force_login(self.sam)
+        data = as_sent(self.clinic, timezone='Europe/London')
+        response = self.client.post(edit_url(self.clinic),
+                                    data)
+        described = ('aria-describedby="id_timezone_helptext'
+                     ' id_timezone_error"')
+        for text in ('class="checkbox"',
+                     'for="id_confirm_zone"',
+                     'aria-invalid="true"', described):
+            self.assertContains(response, text, count=1)
+
+
+class EditCsrfTests(TestCase):
+    """An edit without the CSRF token is refused."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.clinic = save_clinic(cls.sam)
+
+    def test_an_edit_without_the_token_is_refused(self):
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.sam)
+        url = edit_url(self.clinic)
+        data = as_sent(self.clinic, title='Forged')
+        refused = browser.post(url, data)
+        self.assertEqual(refused.status_code, 403)
+        self.clinic.refresh_from_db()
+        self.assertEqual(self.clinic.title,
+                         'Online Django clinic')
+        token = str(browser.get(url).context['csrf_token'])
+        saved = browser.post(
+            url, data | {'csrfmiddlewaretoken': token}
         )
         self.assertEqual(saved.status_code, 302)

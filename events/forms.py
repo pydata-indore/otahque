@@ -6,18 +6,21 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Event
+from .models import CAPACITY_MESSAGE, Event
 
 ZONE_CHOICES = [('', 'Choose a time zone')] + [
     (name, name) for name in sorted(available_timezones())
 ]
 
 
+BOX_FORMAT = '%Y-%m-%dT%H:%M'
+
+
 def local_input():
     """Make a date-and-time box that the browser fills in."""
     return forms.DateTimeInput(
         attrs={'type': 'datetime-local'},
-        format='%Y-%m-%dT%H:%M',
+        format=BOX_FORMAT,
     )
 
 
@@ -45,6 +48,14 @@ def in_zone(value, zone_name):
     )
 
 
+def reading(moment, zone_name):
+    """Say when moment is, in zone_name and in UTC."""
+    local = moment.astimezone(ZoneInfo(zone_name))
+    utc = moment.astimezone(UTC)
+    return (f'{local.day} {local:%B %Y, %H:%M} {zone_name}'
+            f' ({utc.day} {utc:%B, %H:%M} UTC)')
+
+
 class EventForm(forms.ModelForm):
     """Sam's new event. Status is not one of its fields."""
 
@@ -65,14 +76,59 @@ class EventForm(forms.ModelForm):
         widgets = {'starts_at': local_input(),
                    'ends_at': local_input()}
 
+    def __init__(self, *args, **kwargs):
+        """Show saved times; ask before a zone change."""
+        super().__init__(*args, **kwargs)
+        self.saved_zone = self.instance.timezone
+        self.shown = {}
+        if self.instance.pk:
+            self.show_saved_times()
+        if self.zone_changed():
+            self.fields['confirm_zone'] = forms.BooleanField(
+                required=False,
+                label='Yes, move the event to this zone',
+            )
+            self.order_fields(
+                ['title', 'timezone', 'confirm_zone']
+            )
+
+    def show_saved_times(self):
+        """Show stored times as typed in the event's zone."""
+        zone = ZoneInfo(self.saved_zone)
+        for name in ('starts_at', 'ends_at'):
+            moment = getattr(self.instance, name)
+            local = moment.astimezone(zone)
+            local = local.replace(tzinfo=None)
+            self.initial[name] = local
+            self.shown[name] = local.strftime(BOX_FORMAT)
+            self.fields[name].help_text = (
+                'Saved: ' + reading(moment, self.saved_zone)
+            )
+
+    def zone_changed(self):
+        """Return whether an edit changes the saved zone."""
+        if not self.is_bound or self.instance.pk is None:
+            return False
+        return self.data.get('timezone') != self.saved_zone
+
+    def clean_capacity(self):
+        """Refuse a capacity below 1 with one message."""
+        capacity = self.cleaned_data['capacity']
+        if capacity < 1:
+            raise ValidationError(CAPACITY_MESSAGE,
+                                  code='capacity_too_small')
+        return capacity
+
     def clean(self):
-        """Read both times in the zone; end after start."""
+        """Read times in the zone; ask before a new zone."""
         data = super().clean()
         zone = data.get('timezone')
         for name in ('starts_at', 'ends_at'):
             if zone and data.get(name):
                 try:
-                    data[name] = in_zone(data[name], zone)
+                    data[name] = self.read_time(
+                        name, data[name], zone
+                    )
                 except ValidationError as error:
                     self.add_error(name, error)
         starts = data.get('starts_at')
@@ -82,4 +138,37 @@ class EventForm(forms.ModelForm):
                 'ends_at',
                 'An event must end after it starts.',
             )
+        if self.zone_changed() and not data.get(
+                'confirm_zone'):
+            self.ask_about_zone(data)
         return data
+
+    def read_time(self, name, value, zone):
+        """Keep a time left alone; read others in zone."""
+        typed = timezone.make_naive(value)
+        unchanged = (zone == self.saved_zone and
+                     typed.strftime(BOX_FORMAT)
+                     == self.shown[name])
+        if unchanged:
+            return getattr(self.instance, name)
+        return in_zone(value, zone)
+
+    def ask_about_zone(self, data):
+        """Show both readings before a new zone is saved."""
+        zone = data.get('timezone')
+        starts = data.get('starts_at')
+        if not zone:
+            return
+        message = 'Tick the box to save the new zone.'
+        params = {}
+        if starts:
+            message = ('Saved now: %(saved)s. With this '
+                       'zone: %(new)s. ' + message)
+            params = {
+                'saved': reading(self.instance.starts_at,
+                                 self.saved_zone),
+                'new': reading(starts, zone),
+            }
+        self.add_error('timezone', ValidationError(
+            message, code='zone_changed', params=params,
+        ))

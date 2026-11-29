@@ -12,4 +12,6 @@ urlpatterns = [
          name='create'),
     path('events/<int:event_id>/', views.event_detail,
          name='detail'),
+    path('events/<int:event_id>/edit/', views.event_edit,
+         name='edit'),
 ]

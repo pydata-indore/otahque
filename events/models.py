@@ -17,6 +17,9 @@ def validate_timezone_name(value):
         )
 
 
+CAPACITY_MESSAGE = 'Capacity must be more than 0.'
+
+
 class EventQuerySet(models.QuerySet):
     """Named questions about events."""
 
@@ -79,9 +82,7 @@ class Event(models.Model):
             models.CheckConstraint(
                 condition=models.Q(capacity__gt=0),
                 name='event_capacity_gt_0',
-                violation_error_message=(
-                    'Capacity must be more than 0.'
-                ),
+                violation_error_message=CAPACITY_MESSAGE,
             ),
             models.CheckConstraint(
                 condition=models.Q(
@@ -113,6 +114,14 @@ class Event(models.Model):
             member=member
         )
 
+    def has_organizer(self, user):
+        """Return True if user is a current organizer."""
+        if not user.is_authenticated:
+            return False
+        return self.organizer_assignments.filter(
+            member=user, revoked_at__isnull=True
+        ).exists()
+
     def is_visible_to(self, user):
         """Return whether user may see this event.
 
@@ -123,11 +132,34 @@ class Event(models.Model):
             return True
         if user.has_perm('events.view_event'):
             return True
-        if not user.is_authenticated:
-            return False
-        return self.organizer_assignments.filter(
-            member=user, revoked_at__isnull=True
-        ).exists()
+        return self.has_organizer(user)
+
+    def can_be_edited_by(self, user):
+        """Return whether user organizes it with change_event."""
+        return (user.has_perm('events.change_event')
+                and self.has_organizer(user))
+
+    def places_taken(self):
+        """Return how many members hold a place now."""
+        return self.registrations.active().count()
+
+    def clean(self):
+        """Check a saved event keeps room for its places.
+
+        Zero is left to the event_capacity_gt_0 rule.
+        """
+        if self.pk is None or not self.capacity:
+            return
+        taken = self.places_taken()
+        if self.capacity < taken:
+            raise ValidationError({
+                'capacity': ValidationError(
+                    'Capacity cannot be below the places '
+                    'already taken: %(taken)s.',
+                    code='below_places_taken',
+                    params={'taken': taken},
+                ),
+            })
 
 
 class OrganizerAssignment(models.Model):
