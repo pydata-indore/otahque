@@ -1,0 +1,188 @@
+"""Tests for check_listings.py, run without the network.
+
+Run them beside manage.py:
+
+    python -m unittest discover -s .claude/skills/\
+book-listing-conformance/scripts
+"""
+
+import contextlib
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import check_listings
+
+INDEX = (
+    '<a href="chapter23/section-23-2.html">2</a>'
+    '<a href="chapter23/section-23-1.html">1</a>'
+)
+LABEL = (
+    '<p class="code-label code-label--file" aria-hidden="true">'
+)
+PRE = (
+    '<pre class="code-listing code-listing--file" '
+    'data-block="1" tabindex="0">'
+)
+
+
+def listing(label, code):
+    """Return one file listing as the book's pages mark it up."""
+    return f"{LABEL}{label}</p>{PRE}<code>{code}</code></pre>"
+
+
+PAGES = {
+    "chapter23.html": INDEX,
+    "chapter23/section-23-1.html": listing(
+        "app/admin.py",
+        "&quot;&quot;&quot;Admin.&quot;&quot;&quot;\n"
+        "from django.contrib import admin\n\n"
+        "from .models import A\n",
+    ),
+    "chapter23/section-23-2.html": listing(
+        "app/admin.py (imports, replaced)",
+        "from django.contrib import admin\n"
+        "from .models import A, B\n",
+    ),
+}
+FIXED = (
+    '"""Admin."""\n'
+    "from django.contrib import admin\n"
+    "from .models import A, B\n"
+)
+
+
+def fake_fetch(url):
+    """Return the page for url from PAGES."""
+    return PAGES[url.removeprefix(check_listings.SITE)]
+
+
+def offline():
+    """Return a patch that serves PAGES instead of the site."""
+    return mock.patch.object(check_listings, "fetch", fake_fetch)
+
+
+class ListingTests(unittest.TestCase):
+    """Pages are read in order and listings parsed by label."""
+
+    def test_sections_are_read_in_order(self):
+        with offline():
+            pages = check_listings.chapter_pages(23)
+            listings = check_listings.read_listings(pages)
+        self.assertTrue(pages[0].endswith("section-23-1.html"))
+        self.assertEqual(
+            [(item["path"], item["qualifier"])
+             for item in listings],
+            [("app/admin.py", ""),
+             ("app/admin.py", "imports, replaced")],
+        )
+        self.assertEqual(listings[0]["lines"][0],
+                         '"""Admin."""')
+
+
+class CheckFileTests(unittest.TestCase):
+    """Each file gets the right status and differences."""
+
+    def setUp(self):
+        with offline():
+            self.listings = check_listings.read_listings(
+                check_listings.chapter_pages(23)
+            )
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "app").mkdir()
+
+    def write(self, text):
+        """Write app/admin.py in the temporary repository."""
+        (self.root / "app" / "admin.py").write_text(
+            text, encoding="utf-8"
+        )
+
+    def check(self, path="app/admin.py"):
+        """Return check_file's result for path."""
+        return check_listings.check_file(
+            path, self.listings, self.root
+        )
+
+    def test_replaced_lines_are_named(self):
+        self.write(FIXED)
+        whole, imports = self.check()["listings"]
+        self.assertEqual(whole["missing"],
+                         ["from .models import A"])
+        self.assertEqual(whole["replaced_later_by"], [2])
+        self.assertEqual(imports["missing"], [])
+
+    def test_extra_and_long_lines_differ(self):
+        self.write(FIXED + "x = 1  " + "#" * 70 + "\n")
+        result = self.check()
+        self.assertEqual(result["status"], "differs")
+        self.assertEqual(len(result["extra"]), 1)
+        self.assertEqual(result["long_lines"], [4])
+
+    def test_unprinted_and_missing_files(self):
+        self.assertEqual(self.check("README.md")["status"],
+                         "not printed")
+        self.assertEqual(self.check()["status"],
+                         "missing from the repository")
+
+
+class ExitCodeTests(unittest.TestCase):
+    """main() returns the exit codes its docstring promises."""
+
+    def run_main(self, *args, fetch=fake_fetch):
+        """Run main() offline in a temporary repository."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / "app").mkdir()
+        (root / "app" / "admin.py").write_text(
+            FIXED + "from .models import A\n", encoding="utf-8"
+        )
+        argv = ["check_listings.py", "23", *args,
+                "--root", str(root)]
+        output = io.StringIO()
+        with (mock.patch.object(check_listings, "fetch", fetch),
+              mock.patch.object(sys, "argv", argv),
+              contextlib.redirect_stdout(output)):
+            code = check_listings.main()
+        return code, output.getvalue()
+
+    def test_no_difference_is_zero(self):
+        code, _ = self.run_main("app/admin.py")
+        self.assertEqual(code, 0)
+
+    def test_unprinted_file_is_one(self):
+        code, _ = self.run_main("app/admin.py", "README.md")
+        self.assertEqual(code, 1)
+
+    def test_expected_unprinted_file_is_a_note(self):
+        code, output = self.run_main(
+            "app/admin.py", "--not-printed", "README.md"
+        )
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "NOTE: not printed by the book: README.md", output
+        )
+
+    def test_nothing_printed_is_two(self):
+        code, output = self.run_main("README.md")
+        self.assertEqual(code, 2)
+        self.assertIn("STOP", output)
+
+    def test_unreadable_book_is_two(self):
+        def broken(url):
+            raise UnicodeDecodeError("utf-8", b"", 0, 1, "bad")
+
+        code, output = self.run_main(
+            "app/admin.py", fetch=broken
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("STOP: the book could not be read", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

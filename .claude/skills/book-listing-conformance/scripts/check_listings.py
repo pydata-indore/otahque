@@ -1,0 +1,259 @@
+"""Compare repository files with the listings a chapter prints.
+
+Usage, beside manage.py:
+
+    python .claude/skills/book-listing-conformance/scripts/\
+check_listings.py 23 accounts/admin.py config/tests.py
+
+The script reads the chapter's pages on https://otahque.tech,
+keeps every listing labelled with a file path, and checks each
+named file against them. It writes report.md, report.json and
+the extracted listings to conformance/chapterNN/ (ignored by
+Git). Exit codes: 0 no difference, 1 differences found or a
+named file the book does not print, 2 the book could not be read
+or prints none of the named files. Name a file the ticket does
+not need printed with --not-printed PATH; it is then listed on a
+NOTE line and does not change the exit code.
+"""
+
+import argparse
+import difflib
+import html
+import http.client
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+SITE = "https://otahque.tech/chapters/"
+LISTING = re.compile(
+    r'<p class="code-label code-label--file"[^>]*>(.*?)</p>'
+    r'\s*<pre class="code-listing code-listing--file"[^>]*>'
+    r"<code>(.*?)</code></pre>",
+    re.DOTALL,
+)
+TAG = re.compile(r"<[^>]+>")
+LIMIT = 65
+
+
+def fetch(url):
+    """Return the text of one page of the published book."""
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "otahque-conformance"}
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read().decode("utf-8")
+
+
+def text_of(fragment):
+    """Return markup as plain text, tags removed."""
+    return html.unescape(TAG.sub("", fragment))
+
+
+def chapter_pages(chapter):
+    """Return the chapter's section pages in reading order.
+
+    The chapter page itself prints no code; its sections do.
+    """
+    name = f"chapter{chapter:02d}"
+    index = fetch(f"{SITE}{name}.html")
+    pattern = rf'href="({name}/section-{chapter}-(\d+)\.html)"'
+    found = {}
+    for link, number in re.findall(pattern, index):
+        found[int(number)] = SITE + link
+    return [found[key] for key in sorted(found)]
+
+
+def read_listings(pages):
+    """Return every file listing, in book order."""
+    listings = []
+    for page in pages:
+        section = page.rsplit("/", 1)[1].removesuffix(".html")
+        for label, code in LISTING.findall(fetch(page)):
+            label = " ".join(text_of(label).split())
+            path, _, note = label.partition(" (")
+            listings.append({
+                "number": len(listings) + 1,
+                "section": section,
+                "path": path,
+                "qualifier": note.removesuffix(")"),
+                "lines": text_of(code).splitlines(),
+            })
+    return listings
+
+
+def missing_lines(listing, repo_lines):
+    """Return the listing's lines the file lacks, in order.
+
+    Lines are compared after removing trailing spaces; a
+    listing's blank lines are not counted.
+    """
+    wanted = [line.rstrip() for line in listing["lines"]]
+    matcher = difflib.SequenceMatcher(
+        None, wanted, repo_lines, autojunk=False
+    )
+    matched = set()
+    for block in matcher.get_matching_blocks():
+        matched.update(range(block.a, block.a + block.size))
+    return [
+        line for index, line in enumerate(wanted)
+        if index not in matched and line.strip()
+    ]
+
+
+def check_file(path, listings, root):
+    """Return the result of comparing one file with the book."""
+    own = [item for item in listings if item["path"] == path]
+    result = {"path": path, "listings": [], "extra": None}
+    target = root / path
+    if not own:
+        result["status"] = "not printed"
+        return result
+    if not target.exists():
+        result["status"] = "missing from the repository"
+        return result
+    repo_lines = [
+        line.rstrip() for line in
+        target.read_text(encoding="utf-8").splitlines()
+    ]
+    for item in own:
+        later = [
+            other["number"] for other in own
+            if other["number"] > item["number"]
+            and "replaced" in other["qualifier"]
+        ]
+        result["listings"].append({
+            "number": item["number"],
+            "section": item["section"],
+            "qualifier": item["qualifier"] or "whole file",
+            "missing": missing_lines(item, repo_lines),
+            "replaced_later_by": later,
+        })
+    if any(not item["qualifier"] for item in own):
+        printed = {
+            line.rstrip()
+            for item in own for line in item["lines"]
+        }
+        result["extra"] = [
+            line for line in repo_lines
+            if line.strip() and line not in printed
+        ]
+    if path.endswith((".py", ".html")):
+        result["long_lines"] = [
+            number for number, line in enumerate(repo_lines, 1)
+            if len(line) > LIMIT
+        ]
+    differs = any(item["missing"] for item in result["listings"])
+    differs = differs or bool(result["extra"])
+    differs = differs or bool(result.get("long_lines"))
+    result["status"] = "differs" if differs else "matches"
+    return result
+
+
+def write_report(chapter, pages, listings, results, out):
+    """Write report.json, report.md and each listing to out."""
+    out.mkdir(parents=True, exist_ok=True)
+    for item in listings:
+        slug = item["path"].replace("/", "__")
+        name = f"{item['number']:03d}-{slug}.txt"
+        (out / "listings").mkdir(exist_ok=True)
+        (out / "listings" / name).write_text(
+            "\n".join(item["lines"]) + "\n", encoding="utf-8"
+        )
+    data = {"chapter": chapter, "pages": pages, "files": results}
+    (out / "report.json").write_text(
+        json.dumps(data, indent=2), encoding="utf-8"
+    )
+    lines = [f"# Chapter {chapter} listing check", ""]
+    lines += [f"Pages read: {len(pages)}, file listings: "
+              f"{len(listings)}", ""]
+    for result in results:
+        lines.append(f"## {result['path']}: {result['status']}")
+        for item in result["listings"]:
+            state = "missing lines" if item["missing"] else "ok"
+            where = f"{item['section']}, {item['qualifier']}"
+            lines.append(
+                f"- listing {item['number']} ({where}): {state}"
+            )
+            for line in item["missing"]:
+                lines.append(f"    - `{line}`")
+            if item["missing"] and item["replaced_later_by"]:
+                later = item["replaced_later_by"]
+                lines.append(
+                    "    - a later listing replaces part of "
+                    f"this file: {later}"
+                )
+        if result["extra"]:
+            lines.append("- lines no listing prints:")
+            lines += [
+                f"    - `{line}`" for line in result["extra"]
+            ]
+        if result.get("long_lines"):
+            lines.append(
+                f"- lines over {LIMIT} characters: "
+                f"{result['long_lines']}"
+            )
+        lines.append("")
+    (out / "report.md").write_text(
+        "\n".join(lines), encoding="utf-8"
+    )
+    return "\n".join(lines)
+
+
+def main():
+    """Run the comparison and return the exit code."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("chapter", type=int)
+    parser.add_argument("files", nargs="+")
+    parser.add_argument("--root", default=".")
+    parser.add_argument(
+        "--not-printed", action="append", default=[],
+        metavar="PATH",
+        help="a named file the ticket does not need printed",
+    )
+    args = parser.parse_args()
+    root = Path(args.root)
+    out = root / "conformance" / f"chapter{args.chapter:02d}"
+    try:
+        pages = chapter_pages(args.chapter)
+        listings = read_listings(pages)
+    except (OSError, ValueError,
+            http.client.HTTPException) as error:
+        print(f"STOP: the book could not be read: {error}")
+        return 2
+    if not pages or not listings:
+        print("STOP: the chapter prints no file listings.")
+        return 2
+    files = args.files + [
+        path for path in args.not_printed
+        if path not in args.files
+    ]
+    results = [
+        check_file(path, listings, root) for path in files
+    ]
+    for result in results:
+        if (result["status"] == "not printed"
+                and result["path"] in args.not_printed):
+            result["status"] = "not printed, as expected"
+    report = write_report(
+        args.chapter, pages, listings, results, out
+    )
+    print(report)
+    unprinted = [
+        r["path"] for r in results
+        if r["status"].startswith("not printed")
+    ]
+    if unprinted:
+        print("NOTE: not printed by the book: "
+              + ", ".join(unprinted))
+    if len(unprinted) == len(results):
+        print("STOP: the book prints none of these files.")
+        return 2
+    bad = {"differs", "missing from the repository",
+           "not printed"}
+    return 1 if any(r["status"] in bad for r in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
