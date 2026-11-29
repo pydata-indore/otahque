@@ -20,7 +20,6 @@ fragments.
 """
 
 import argparse
-import collections
 import difflib
 import html
 import http.client
@@ -90,27 +89,33 @@ def read_listings(pages):
     return listings
 
 
-def missing_lines(listing, repo_lines):
-    """Return the listing's lines the file lacks, in order.
+def align(listing, repo_lines):
+    """Return the missing lines and the file lines it covers.
 
     Lines are compared after removing trailing spaces; a
-    listing's blank lines are not counted.
+    listing's blank lines are not counted. Each listing line is
+    matched to at most one line of the file, in order.
     """
     wanted = [line.rstrip() for line in listing["lines"]]
     matcher = difflib.SequenceMatcher(
         None, wanted, repo_lines, autojunk=False
     )
-    matched = set()
+    matched, covered = set(), set()
     for block in matcher.get_matching_blocks():
         matched.update(range(block.a, block.a + block.size))
-    return [
+        covered.update(range(block.b, block.b + block.size))
+    missing = [
         line for index, line in enumerate(wanted)
         if index not in matched and line.strip()
     ]
+    return missing, covered
 
 
-def added_lines(path, root, base):
-    """Return the lines added to path since the base commit.
+HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
+
+
+def added_numbers(path, root, base, size):
+    """Return the indexes of the file's lines added since base.
 
     A file Git does not track yet is new, so all its lines count.
     """
@@ -119,37 +124,20 @@ def added_lines(path, root, base):
         cwd=root, capture_output=True,
     ).returncode == 0
     if not tracked:
-        text = (root / path).read_text(encoding="utf-8")
-        return [line.rstrip() for line in text.splitlines()]
+        return set(range(size))
     done = subprocess.run(
         ["git", "diff", "--unified=0", base, "--", path],
         cwd=root, capture_output=True, text=True,
         encoding="utf-8", check=True,
     )
-    return [
-        line[1:].rstrip() for line in done.stdout.splitlines()
-        if line.startswith("+") and not line.startswith("+++")
-    ]
-
-
-def unprinted_additions(added, own):
-    """Return the added lines the listings do not account for.
-
-    A line counts as printed only as many times as the listings
-    print it, so a second copy of a printed line is reported.
-    """
-    left = collections.Counter(
-        line.rstrip() for item in own for line in item["lines"]
-    )
-    extra = []
-    for line in added:
-        if not line.strip():
-            continue
-        if left[line] > 0:
-            left[line] -= 1
-        else:
-            extra.append(line)
-    return extra
+    added = set()
+    for line in done.stdout.splitlines():
+        found = HUNK.match(line)
+        if found:
+            start = int(found.group(1)) - 1
+            count = int(found.group(2) or 1)
+            added.update(range(start, start + count))
+    return added
 
 
 def check_file(path, listings, root, base=None):
@@ -167,6 +155,9 @@ def check_file(path, listings, root, base=None):
         line.rstrip() for line in
         target.read_text(encoding="utf-8").splitlines()
     ]
+    aligned = {
+        item["number"]: align(item, repo_lines) for item in own
+    }
     for item in own:
         later = [
             other["number"] for other in own
@@ -177,16 +168,26 @@ def check_file(path, listings, root, base=None):
             "number": item["number"],
             "section": item["section"],
             "qualifier": item["qualifier"] or "whole file",
-            "missing": missing_lines(item, repo_lines),
+            "missing": aligned[item["number"]][0],
             "replaced_later_by": later,
         })
     printed = {
         line.rstrip() for item in own for line in item["lines"]
     }
     if base:
-        result["added_unprinted"] = unprinted_additions(
-            added_lines(path, root, base), own
+        # A line counts as printed only if a listing line was
+        # matched to that very line, so a second copy of a
+        # printed line is still reported.
+        covered = set().union(
+            *(found for _, found in aligned.values())
         )
+        added = added_numbers(path, root, base, len(repo_lines))
+        result["added_unprinted"] = [
+            repo_lines[index] for index in sorted(added)
+            if index < len(repo_lines)
+            and repo_lines[index].strip()
+            and index not in covered
+        ]
     if any(not item["qualifier"] for item in own):
         result["extra"] = [
             line for line in repo_lines
