@@ -96,6 +96,9 @@ class CheckFileTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         (self.root / "app").mkdir()
+        (self.root / "README.md").write_text(
+            "# Notes\n", encoding="utf-8"
+        )
 
     def write(self, text):
         """Write app/admin.py in the temporary repository."""
@@ -184,12 +187,17 @@ class BaseTests(unittest.TestCase):
 class ExitCodeTests(unittest.TestCase):
     """main() returns the exit codes its docstring promises."""
 
-    def run_main(self, *args, fetch=fake_fetch):
+    def run_main(self, *args, fetch=fake_fetch, readme=True):
         """Run main() offline in a temporary repository."""
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
+        self.root = root
         (root / "app").mkdir()
+        if readme:
+            (root / "README.md").write_text(
+                "# Notes\n", encoding="utf-8"
+            )
         (root / "app" / "admin.py").write_text(
             FIXED + "from .models import A\n", encoding="utf-8"
         )
@@ -218,6 +226,41 @@ class ExitCodeTests(unittest.TestCase):
         self.assertIn(
             "NOTE: not printed by the book: README.md", output
         )
+
+    def test_missing_unprinted_file_is_one(self):
+        code, output = self.run_main(
+            "app/admin.py", "--not-printed", "README.md",
+            readme=False,
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("README.md: missing", output)
+
+    def test_old_listings_are_removed(self):
+        self.run_main("app/admin.py")
+        listings = (
+            self.root / "conformance" / "chapter23" / "listings"
+        )
+        stale = listings / "099-gone.py.txt"
+        stale.write_text("old\n", encoding="utf-8")
+        argv = ["check_listings.py", "23", "app/admin.py",
+                "--root", str(self.root)]
+        with (offline(), mock.patch.object(sys, "argv", argv),
+              contextlib.redirect_stdout(io.StringIO())):
+            check_listings.main()
+        self.assertFalse(stale.exists())
+        self.assertEqual(len(list(listings.iterdir())), 2)
+
+    def test_unreadable_file_is_two(self):
+        with mock.patch.object(
+            check_listings, "check_file",
+            side_effect=UnicodeDecodeError(
+                "utf-8", b"", 0, 1, "bad"
+            ),
+        ):
+            code, output = self.run_main("app/admin.py")
+        self.assertEqual(code, 2)
+        self.assertIn("STOP: a named file could not be read",
+                      output)
 
     def test_nothing_printed_is_two(self):
         code, output = self.run_main("README.md")

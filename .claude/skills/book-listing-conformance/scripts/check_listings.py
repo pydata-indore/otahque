@@ -134,11 +134,11 @@ def check_file(path, listings, root, base=None):
     own = [item for item in listings if item["path"] == path]
     result = {"path": path, "listings": [], "extra": None}
     target = root / path
-    if not own:
-        result["status"] = "not printed"
-        return result
     if not target.exists():
         result["status"] = "missing from the repository"
+        return result
+    if not own:
+        result["status"] = "not printed"
         return result
     repo_lines = [
         line.rstrip() for line in
@@ -186,6 +186,11 @@ def check_file(path, listings, root, base=None):
 def write_report(chapter, pages, listings, results, out):
     """Write report.json, report.md and each listing to out."""
     out.mkdir(parents=True, exist_ok=True)
+    # An earlier run's listings would read as current evidence.
+    old = out / "listings"
+    if old.exists():
+        for stale in old.glob("*.txt"):
+            stale.unlink()
     for item in listings:
         slug = item["path"].replace("/", "__")
         name = f"{item['number']:03d}-{slug}.txt"
@@ -280,17 +285,26 @@ def main():
         path for path in args.not_printed
         if path not in args.files
     ]
-    results = [
-        check_file(path, listings, root, args.base)
-        for path in files
-    ]
+    try:
+        results = [
+            check_file(path, listings, root, args.base)
+            for path in files
+        ]
+    except (OSError, ValueError,
+            subprocess.CalledProcessError) as error:
+        print(f"STOP: a named file could not be read: {error}")
+        return 2
     for result in results:
         if (result["status"] == "not printed"
                 and result["path"] in args.not_printed):
             result["status"] = "not printed, as expected"
-    report = write_report(
-        args.chapter, pages, listings, results, out
-    )
+    try:
+        report = write_report(
+            args.chapter, pages, listings, results, out
+        )
+    except OSError as error:
+        print(f"STOP: the evidence was not written: {error}")
+        return 2
     print(report)
     unprinted = [
         r["path"] for r in results
