@@ -32,6 +32,17 @@ class UserAdmin(admin.ModelAdmin):
             'is_staff', 'groups', 'user_permissions',
         ]
 
+    def has_change_permission(self, request, obj=None):
+        """Refuse changes to a superuser, except by a superuser.
+
+        Otherwise a staff member allowed to change members could
+        deactivate the superuser or change their email.
+        """
+        if (obj is not None and obj.is_superuser
+                and not request.user.is_superuser):
+            return False
+        return super().has_change_permission(request, obj)
+
     def has_add_permission(self, request):
         """Refuse adds: members sign up on the site."""
         return False
