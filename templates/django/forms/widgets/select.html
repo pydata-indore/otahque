@@ -1,4 +1,6 @@
-<select name="{{ widget.name }}" class="select w-full"
+<select name="{{ widget.name }}"
+        {% if not widget.attrs.class %}class="select w-full"
+        {% endif %}
         {% include "django/forms/widgets/attrs.html" %}>
 {% spaceless %}
 {% for group, choices, index in widget.optgroups %}

@@ -1,4 +1,5 @@
 <input type="{{ widget.type }}" name="{{ widget.name }}"
-       class="input w-full"{% if widget.value != None %}
+       {% if not widget.attrs.class %}class="input w-full"
+       {% endif %}{% if widget.value != None %}
        value="{{ widget.value|stringformat:'s' }}"{% endif %}
        {% include "django/forms/widgets/attrs.html" %}>

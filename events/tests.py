@@ -3,12 +3,16 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from django.contrib import admin
+from django.contrib.admin.widgets import (
+    AdminDateWidget, FilteredSelectMultiple,
+)
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.forms.renderers import get_default_renderer
 from django.template.loader import render_to_string
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import resolve, reverse
@@ -1064,6 +1068,23 @@ class FormMarkupTests(TestCase):
                      f'aria-describedby="{help_id}"',
                      f'id="{help_id}"'):
             self.assertContains(response, text, count=1)
+
+    def test_admin_widgets_keep_their_own_class(self):
+        # Otahque's widget templates also draw the admin's
+        # widgets, whose scripts find them by their class.
+        renderer = get_default_renderer()
+        for widget, own in (
+            (AdminDateWidget(), 'class="vDateField"'),
+            (FilteredSelectMultiple('perms', False),
+             'class="selectfilter"'),
+        ):
+            with self.subTest(own=own):
+                html = widget.render(
+                    'field', None, renderer=renderer
+                )
+                self.assertIn(own, html)
+                self.assertEqual(html.count('class="'),
+                                 html.count('<p class="') + 1)
 
 
 class CsrfTests(TestCase):
