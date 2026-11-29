@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
 
+from events.tests import admin_url
+
 from .models import User
 
 
@@ -135,3 +137,47 @@ class UserCreationTests(TestCase):
             'SAI@Example.org'
         )
         self.assertEqual(found, sai)
+
+
+class UserAdminTests(TestCase):
+    """No adding or deleting; passwords stay hidden."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = User.objects.create_superuser(
+            'sam@example.org', display_name='Sam'
+        )
+        cls.sai = User.objects.create_user(
+            'sai@example.org', 'correct horse battery',
+            display_name='Sai',
+        )
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+        self.url = admin_url(User, 'change', self.sai.pk)
+
+    def test_no_add_and_no_delete(self):
+        add = self.client.get(admin_url(User, 'add'))
+        self.assertEqual(add.status_code, 403)
+        response = self.client.post(
+            admin_url(User, 'delete', self.sai.pk),
+            {'post': 'yes'},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_page_never_shows_or_sets_the_password(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'sai@example.org')
+        self.assertNotContains(response, 'name="password"')
+        self.assertNotContains(response, self.sai.password)
+        self.assertNotContains(response, 'is_superuser')
+        self.client.post(self.url, {
+            'email': 'sai@example.org',
+            'display_name': 'Sai K',
+            'is_active': 'on',
+        })
+        self.sai.refresh_from_db()
+        self.assertEqual(self.sai.display_name, 'Sai K')
+        self.assertTrue(
+            self.sai.check_password('correct horse battery')
+        )
