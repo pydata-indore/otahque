@@ -10,5 +10,11 @@ reviews:
 ```
 
 The key file starts with a random salt, so the hash can't be
-guessed. To check it once it's published, run `sha256sum` on the
-file as published.
+guessed. The reviews are done, and the key is now published in
+[day-12-round-2-key.md](day-12-round-2-key.md). To check it:
+
+```
+sha256sum docs/reviews/qodo/day-12-round-2-key.md
+```
+
+The reviews were on #85 (ticket linked) and #86 (no ticket).
