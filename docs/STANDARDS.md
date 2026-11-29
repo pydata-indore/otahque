@@ -106,7 +106,13 @@ chapters, such as a docstring pass, is one capability.
 | PostgreSQL | 32 |
 | Transactions and concurrency | 33 |
 | Class-based views | 35 |
-| Generic display views and pagination | 36 |
+| Generic display views, filters, and pagination | 36 |
+| Generic editing views and access mixins | 37 |
+| Advanced admin and formsets | 38 |
+| Middleware and context processors | 39 |
+| Signals, application lifecycle, and system checks | 40 |
+| Management commands and data import/export | 41 |
+| File uploads and storage | 42 |
 | Email | 43 |
 | Background tasks | 44 |
 | APIs and Django REST framework | 47 to 49 |
