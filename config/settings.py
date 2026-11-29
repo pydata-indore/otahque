@@ -55,6 +55,10 @@ if (not re.fullmatch(r'(?:[A-Za-z0-9_-]+/)+', ADMIN_URL)
         'not begin with events/ or static/; see .env.example.'
     )
 
+# Pages for signed-in people send everyone else here.
+# Chapter 27 points it at the members' sign-in page.
+LOGIN_URL = 'admin:login'
+
 
 # Application definition
 
@@ -65,6 +69,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.forms',
     'accounts.apps.AccountsConfig',
     'events.apps.EventsConfig',
     'registrations.apps.RegistrationsConfig',
@@ -106,6 +111,10 @@ TEMPLATES = [
         },
     },
 ]
+
+# Forms render with Otahque's field and widget templates,
+# in templates/forms/ and templates/django/forms/widgets/.
+FORM_RENDERER = 'config.renderers.OtahqueFormRenderer'
 
 WSGI_APPLICATION = 'config.wsgi.application'
 

@@ -6,6 +6,12 @@
 {% block content %}
   <article class="card space-y-4 border border-base-300
                   bg-base-100 p-6">
+    {% if event.status != 'published' %}
+      <p class="rounded-box border border-base-content
+                px-3 py-1 text-sm">
+        {{ event.get_status_display }}: only its organizers
+        and the administrator can see this page.</p>
+    {% endif %}
     <h1>{{ event.title }}</h1>
     {% timezone event.timezone %}
       <p>From {{ event.starts_at|date:"l j F Y, H:i T" }}</p>

@@ -2,4 +2,7 @@
             text-neutral-content" aria-label="Site">
   <a href="{% url 'events:home' %}">Home</a>
   <a href="{% url 'events:list' %}">Events</a>
+  {% if perms.events.add_event %}
+    <a href="{% url 'events:create' %}">New event</a>
+  {% endif %}
 </nav>
