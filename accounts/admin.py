@@ -20,6 +20,18 @@ class UserAdmin(admin.ModelAdmin):
     readonly_fields = ['last_login', 'date_joined']
     filter_horizontal = ['groups', 'user_permissions']
 
+    def get_readonly_fields(self, request, obj=None):
+        """Return the fixed fields; access is for superusers.
+
+        Without this, a staff member allowed to change members
+        could give their own account any permission.
+        """
+        if request.user.is_superuser:
+            return self.readonly_fields
+        return self.readonly_fields + [
+            'is_staff', 'groups', 'user_permissions',
+        ]
+
     def has_add_permission(self, request):
         """Refuse adds: members sign up on the site."""
         return False

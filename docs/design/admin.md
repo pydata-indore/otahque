@@ -50,5 +50,5 @@ never use the admin site.
   HTTPS only, secure cookies, and security headers.
 - Planned (Chapter 63): deployment review of the admin
   path, staff accounts, and access logs.
-- Rule: the superuser password is used locally only;
-  deployed accounts are created per person.
+- Planned (Chapter 63): the superuser password is used
+  locally only; deployed accounts are created per person.

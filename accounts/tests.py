@@ -1,5 +1,6 @@
 """Tests for the accounts app."""
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
@@ -175,9 +176,39 @@ class UserAdminTests(TestCase):
             'email': 'sai@example.org',
             'display_name': 'Sai K',
             'is_active': 'on',
+            'password': 'a password typed in',
         })
         self.sai.refresh_from_db()
         self.assertEqual(self.sai.display_name, 'Sai K')
         self.assertTrue(
             self.sai.check_password('correct horse battery')
+        )
+
+    def test_only_a_superuser_changes_access(self):
+        helper = User.objects.create_user(
+            'helper@example.org', display_name='Helper',
+            is_staff=True,
+        )
+        helper.user_permissions.add(*Permission.objects.filter(
+            codename__in=['view_user', 'change_user'],
+        ))
+        self.client.force_login(helper)
+        url = admin_url(User, 'change', helper.pk)
+        response = self.client.get(url)
+        self.assertNotContains(response, 'name="groups"')
+        self.assertNotContains(
+            response, 'name="user_permissions"'
+        )
+        delete = Permission.objects.get(codename='delete_event')
+        self.client.post(url, {
+            'email': 'helper@example.org',
+            'display_name': 'Helper',
+            'is_active': 'on',
+            'is_staff': 'on',
+            'user_permissions': [delete.pk],
+        })
+        helper.refresh_from_db()
+        self.assertEqual(helper.display_name, 'Helper')
+        self.assertFalse(
+            helper.user_permissions.filter(pk=delete.pk).exists()
         )
