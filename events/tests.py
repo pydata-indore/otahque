@@ -1325,6 +1325,22 @@ class EditPageTests(TestCase):
             response, '<h1>Django clinic</h1>', html=True
         )
 
+    def test_typed_markup_is_shown_escaped(self):
+        markup = '<b>Sam</b> & co'
+        Event.objects.filter(pk=self.clinic.pk).update(
+            title=markup
+        )
+        for response in (
+            self.client.get(self.url),
+            self.client.post(self.url, as_sent(
+                self.clinic, title=markup, capacity='0'
+            )),
+        ):
+            self.assertNotContains(response, markup)
+            self.assertContains(
+                response, '&lt;b&gt;Sam&lt;/b&gt; &amp; co'
+            )
+
     def test_invalid_edit_keeps_values_saves_nothing(self):
         data = as_sent(self.clinic, title='Django clinic',
                        ends_at='2026-12-03T18:00')
