@@ -21,6 +21,10 @@
       <p>{% include "events/places.html" %}</p>
     {% endif %}
     <p>{{ event.location }}</p>
+    {% if can_edit %}
+      <p><a href="{% url 'events:edit' event.pk %}">
+        Edit event</a></p>
+    {% endif %}
   </article>
   <p>
     <a href="{% url 'events:list' %}">All events</a>

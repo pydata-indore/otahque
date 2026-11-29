@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import (
     login_required, permission_required,
 )
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import (
@@ -40,6 +41,7 @@ def event_detail(request, event_id):
     return render(request, 'events/detail.html', {
         'event': event,
         'now': timezone.now(),
+        'can_edit': event.can_be_edited_by(request.user),
     })
 
 
@@ -61,3 +63,28 @@ def event_create(request):
         form = EventForm()
     return render(request, 'events/form.html',
                   {'form': form})
+
+
+@login_required
+def event_edit(request, event_id):
+    """Edit the event, for those who may change it."""
+    event = get_object_or_404(Event, pk=event_id)
+    if not event.is_visible_to(request.user):
+        raise Http404('No event matches the given query.')
+    if not event.can_be_edited_by(request.user):
+        raise PermissionDenied
+    title = event.title
+    if request.method == 'POST':
+        form = EventForm(request.POST, instance=event)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Changes saved.')
+            return redirect('events:detail', event.pk)
+    else:
+        form = EventForm(instance=event)
+    return render(request, 'events/edit.html', {
+        'form': form,
+        'title': title,
+        'event_id': event.pk,
+        'taken': event.places_taken(),
+    })

@@ -1,8 +1,9 @@
-# New event form: low-level design
+# Event form: low-level design
 
-Status: Drafted in Chapter 24, for review.
-Who: members with events.add_event (Sam, on your
-computer). Visitors cannot propose events.
+Status: Drafted in Chapters 24 and 25, for review.
+Who: members with events.add_event create drafts;
+current organizers with events.change_event edit them.
+Visitors cannot propose events.
 
 ## Request path
 
@@ -20,26 +21,53 @@ computer). Visitors cannot propose events.
     302 to the event page (Post/Redirect/Get).
 - GET /events/<id>/: Event.is_visible_to(user):
   published for all; otherwise holders of view_event
-  and current organizers; 404 for everyone else.
+  and current organizers; 404 for everyone else. An
+  Edit event link for can_be_edited_by(user).
+- GET and POST /events/<id>/edit/: login_required;
+  404 unless is_visible_to(user); 403 unless
+  can_be_edited_by(user) (change_event and a current
+  assignment). EventForm(request.POST, instance=event):
+  - invalid: 200, typed values kept, heading from the
+    title read before validation, nothing saved;
+  - valid: form.save(); "Changes saved."; 302 to the
+    event page.
 
-## Validation layers
+## Who may edit
+
+| Person | Sees event | Edit page |
+|---|---|---|
+| Visitor | Published only | Sent to sign in |
+| Member, no change_event | Published only | 403 or 404 |
+| Staff, change_event, no assignment | All | 403 |
+| Current organizer, change_event | All | Form |
+
+## Validation layers, in the order they run
 
 1. Fields: required values, lengths, whole numbers,
    the zone from the list.
-2. EventForm.clean(): starts and ends read in the
-   event's zone (in_zone); times a clock change skips
-   or repeats refused; ends after starts, on Ends.
-3. Model full_clean(): validate_timezone_name and
-   Chapter 21's constraints (capacity more than 0).
-4. Database: Chapter 21's constraints refuse a bad
+2. clean_capacity(): 0 refused on Capacity.
+3. EventForm.clean(): times read in the event's zone,
+   except a time left as shown in an unchanged zone,
+   which keeps its stored value; clock-change times
+   refused; ends after starts, on Ends; a new zone
+   needs the confirm_zone box, with both readings.
+4. Model full_clean(): validate_timezone_name;
+   Event.clean() refuses a capacity below the active
+   registrations; Chapter 21's constraints.
+5. Database: Chapter 21's constraints refuse a bad
    row from anywhere.
 
 ## Limits and later work
 
 - Sign-in is the admin's page until Chapter 27, so
   only staff can sign in through a browser.
-- The edit form must show stored times in the event's
-  zone (Chapter 25); publishing is Chapter 26.
+- Members holding places are not told of changes;
+  the edit page says so. Open until Chapters 43-44.
+- Last save wins: two organizers editing at once can
+  undo each other. Chapter 33 adds a version check.
+- The capacity floor reads, then writes; Chapter 33
+  adds the lock that closes the gap.
+- Publishing is Chapter 26.
 - Once Chapter 28 activates each viewer's zone, clean
   the times under the event's zone instead.
 - Widget templates copy Django 6.1's; check them when
