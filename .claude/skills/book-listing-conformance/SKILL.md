@@ -50,9 +50,11 @@ run incomplete when:
 
 All commands run from the repository root, in any shell.
 
-1. **Record the version.** Run `git rev-parse HEAD` and
-   `git status --short`. The check covers the working tree as it
-   is, committed or not; say which.
+1. **Record the version and the base.** Run `git rev-parse HEAD`,
+   `git status --short`, and `git merge-base HEAD origin/main`
+   (after `git fetch origin main`). The merge base is `BASE`
+   below. The check covers the working tree as it is, committed
+   or not; say which.
 
 2. **Read the ticket.**
 
@@ -72,7 +74,7 @@ All commands run from the repository root, in any shell.
    `--not-printed` instead:
 
    ```
-   python .claude/skills/book-listing-conformance/scripts/check_listings.py NN path/one.py path/two.md --not-printed README.md
+   python .claude/skills/book-listing-conformance/scripts/check_listings.py NN path/one.py path/two.md --not-printed README.md --base BASE
    ```
 
    For Chapter 23 that is `... check_listings.py 23
@@ -88,7 +90,10 @@ All commands run from the repository root, in any shell.
    `report.json`, and each listing under `listings/` (ignored by
    Git). For each file it reports the listing lines the file lacks,
    the lines no listing prints (only when the book prints the whole
-   file), and lines over 65 characters. Exit 0 means no difference.
+   file), every line added since `BASE` that no listing prints
+   (this is what finds an extra test or method in a file the book
+   prints only as "add at the end" fragments), and lines over 65
+   characters. Exit 0 means no difference.
    Exit 1 also covers a named file the book does not print: if the
    ticket requires it printed, stop (see "Stop and ask"); never
    move a file to `--not-printed` to change the exit code.
@@ -122,6 +127,11 @@ All commands run from the repository root, in any shell.
    ```
    uv run python manage.py test -v 2 > conformance/chapterNN/tests.txt 2>&1
    ```
+
+   If the shell refuses the redirect, run the command without it
+   and save its full output to that path with your file-writing
+   tool. Never skip the evidence file; if it cannot be written,
+   say so in the summary and mark the run incomplete.
 
    For every test method the ticket names, find its line, for
    example `test_member_is_refused (config.tests.AdminAccessTests.

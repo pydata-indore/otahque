@@ -8,6 +8,7 @@ book-listing-conformance/scripts
 
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -128,6 +129,56 @@ class CheckFileTests(unittest.TestCase):
                          "not printed")
         self.assertEqual(self.check()["status"],
                          "missing from the repository")
+
+
+class BaseTests(unittest.TestCase):
+    """--base finds added lines that no fragment prints."""
+
+    def test_added_unprinted_lines_differ(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / "app").mkdir()
+        target = root / "app" / "admin.py"
+        target.write_text("x = 1\n", encoding="utf-8")
+
+        def git(*args):
+            subprocess.run(
+                ["git", "-c", "user.name=t", "-c",
+                 "user.email=t@example.org", *args],
+                cwd=root, check=True, capture_output=True,
+            )
+
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-q", "-m", "base")
+        target.write_text(
+            "x = 1\nfrom django.contrib import admin\n"
+            "y = 2\n", encoding="utf-8",
+        )
+        with offline():
+            listings = check_listings.read_listings(
+                check_listings.chapter_pages(23)
+            )
+        fragment = [
+            item for item in listings if item["qualifier"]
+        ]
+        result = check_listings.check_file(
+            "app/admin.py", fragment, root, "HEAD"
+        )
+        self.assertEqual(result["added_unprinted"], ["y = 2"])
+        self.assertEqual(result["status"], "differs")
+        (root / "app" / "new.py").write_text(
+            "from django.contrib import admin\nz = 3\n",
+            encoding="utf-8",
+        )
+        new = [
+            dict(item, path="app/new.py") for item in fragment
+        ]
+        result = check_listings.check_file(
+            "app/new.py", new, root, "HEAD"
+        )
+        self.assertEqual(result["added_unprinted"], ["z = 3"])
 
 
 class ExitCodeTests(unittest.TestCase):

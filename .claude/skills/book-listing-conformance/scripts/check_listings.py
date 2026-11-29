@@ -13,7 +13,10 @@ Git). Exit codes: 0 no difference, 1 differences found or a
 named file the book does not print, 2 the book could not be read
 or prints none of the named files. Name a file the ticket does
 not need printed with --not-printed PATH; it is then listed on a
-NOTE line and does not change the exit code.
+NOTE line and does not change the exit code. With --base REF,
+every line added since REF that no listing prints is reported
+too, which catches extra code in a file the book prints only in
+fragments.
 """
 
 import argparse
@@ -22,6 +25,7 @@ import html
 import http.client
 import json
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -102,7 +106,30 @@ def missing_lines(listing, repo_lines):
     ]
 
 
-def check_file(path, listings, root):
+def added_lines(path, root, base):
+    """Return the lines added to path since the base commit.
+
+    A file Git does not track yet is new, so all its lines count.
+    """
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "--", path],
+        cwd=root, capture_output=True,
+    ).returncode == 0
+    if not tracked:
+        text = (root / path).read_text(encoding="utf-8")
+        return [line.rstrip() for line in text.splitlines()]
+    done = subprocess.run(
+        ["git", "diff", "--unified=0", base, "--", path],
+        cwd=root, capture_output=True, text=True,
+        encoding="utf-8", check=True,
+    )
+    return [
+        line[1:].rstrip() for line in done.stdout.splitlines()
+        if line.startswith("+") and not line.startswith("+++")
+    ]
+
+
+def check_file(path, listings, root, base=None):
     """Return the result of comparing one file with the book."""
     own = [item for item in listings if item["path"] == path]
     result = {"path": path, "listings": [], "extra": None}
@@ -130,11 +157,15 @@ def check_file(path, listings, root):
             "missing": missing_lines(item, repo_lines),
             "replaced_later_by": later,
         })
+    printed = {
+        line.rstrip() for item in own for line in item["lines"]
+    }
+    if base:
+        result["added_unprinted"] = [
+            line for line in added_lines(path, root, base)
+            if line.strip() and line not in printed
+        ]
     if any(not item["qualifier"] for item in own):
-        printed = {
-            line.rstrip()
-            for item in own for line in item["lines"]
-        }
         result["extra"] = [
             line for line in repo_lines
             if line.strip() and line not in printed
@@ -147,6 +178,7 @@ def check_file(path, listings, root):
     differs = any(item["missing"] for item in result["listings"])
     differs = differs or bool(result["extra"])
     differs = differs or bool(result.get("long_lines"))
+    differs = differs or bool(result.get("added_unprinted"))
     result["status"] = "differs" if differs else "matches"
     return result
 
@@ -189,6 +221,13 @@ def write_report(chapter, pages, listings, results, out):
             lines += [
                 f"    - `{line}`" for line in result["extra"]
             ]
+        if result.get("added_unprinted"):
+            lines.append("- lines added since the base that no "
+                         "listing prints:")
+            lines += [
+                f"    - `{line}`"
+                for line in result["added_unprinted"]
+            ]
         if result.get("long_lines"):
             lines.append(
                 f"- lines over {LIMIT} characters: "
@@ -212,6 +251,10 @@ def main():
         metavar="PATH",
         help="a named file the ticket does not need printed",
     )
+    parser.add_argument(
+        "--base", metavar="REF",
+        help="also report lines added since REF and not printed",
+    )
     args = parser.parse_args()
     root = Path(args.root)
     out = root / "conformance" / f"chapter{args.chapter:02d}"
@@ -222,6 +265,14 @@ def main():
             http.client.HTTPException) as error:
         print(f"STOP: the book could not be read: {error}")
         return 2
+    # A bad --base is a usage error, not a difference.
+    if args.base and subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet",
+         args.base + "^{commit}"],
+        cwd=root, capture_output=True,
+    ).returncode:
+        print(f"STOP: --base {args.base} is not a commit.")
+        return 2
     if not pages or not listings:
         print("STOP: the chapter prints no file listings.")
         return 2
@@ -230,7 +281,8 @@ def main():
         if path not in args.files
     ]
     results = [
-        check_file(path, listings, root) for path in files
+        check_file(path, listings, root, args.base)
+        for path in files
     ]
     for result in results:
         if (result["status"] == "not printed"
