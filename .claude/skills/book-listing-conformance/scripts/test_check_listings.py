@@ -184,6 +184,19 @@ class BaseTests(unittest.TestCase):
         self.assertEqual(result["added_unprinted"], ["z = 3"])
 
 
+class UnprintedAdditionTests(unittest.TestCase):
+    """Repeated lines count only as often as they are printed."""
+
+    def test_a_second_copy_is_reported(self):
+        own = [{"lines": ["    self.assertTrue(ok)", "x = 1"]}]
+        added = ["    self.assertTrue(ok)", "x = 1",
+                 "    self.assertTrue(ok)", ""]
+        self.assertEqual(
+            check_listings.unprinted_additions(added, own),
+            ["    self.assertTrue(ok)"],
+        )
+
+
 class ExitCodeTests(unittest.TestCase):
     """main() returns the exit codes its docstring promises."""
 

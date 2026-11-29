@@ -20,6 +20,7 @@ fragments.
 """
 
 import argparse
+import collections
 import difflib
 import html
 import http.client
@@ -62,7 +63,9 @@ def chapter_pages(chapter):
     """
     name = f"chapter{chapter:02d}"
     index = fetch(f"{SITE}{name}.html")
-    pattern = rf'href="({name}/section-{chapter}-(\d+)\.html)"'
+    pattern = (
+        rf'href="({name}/section-{chapter}-' r'(\d+)\.html)"'
+    )
     found = {}
     for link, number in re.findall(pattern, index):
         found[int(number)] = SITE + link
@@ -129,6 +132,26 @@ def added_lines(path, root, base):
     ]
 
 
+def unprinted_additions(added, own):
+    """Return the added lines the listings do not account for.
+
+    A line counts as printed only as many times as the listings
+    print it, so a second copy of a printed line is reported.
+    """
+    left = collections.Counter(
+        line.rstrip() for item in own for line in item["lines"]
+    )
+    extra = []
+    for line in added:
+        if not line.strip():
+            continue
+        if left[line] > 0:
+            left[line] -= 1
+        else:
+            extra.append(line)
+    return extra
+
+
 def check_file(path, listings, root, base=None):
     """Return the result of comparing one file with the book."""
     own = [item for item in listings if item["path"] == path]
@@ -161,10 +184,9 @@ def check_file(path, listings, root, base=None):
         line.rstrip() for item in own for line in item["lines"]
     }
     if base:
-        result["added_unprinted"] = [
-            line for line in added_lines(path, root, base)
-            if line.strip() and line not in printed
-        ]
+        result["added_unprinted"] = unprinted_additions(
+            added_lines(path, root, base), own
+        )
     if any(not item["qualifier"] for item in own):
         result["extra"] = [
             line for line in repo_lines
