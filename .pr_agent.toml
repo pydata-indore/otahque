@@ -1,0 +1,6 @@
+# Qodo review settings for this repository.
+
+[review_agent_ux]
+# Show the review's "Context sources" (tickets, rules) in its
+# summary, so a PR shows whether review read the linked ticket.
+show_context_used = true
