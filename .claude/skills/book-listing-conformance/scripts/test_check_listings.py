@@ -184,17 +184,36 @@ class BaseTests(unittest.TestCase):
         self.assertEqual(result["added_unprinted"], ["z = 3"])
 
 
-class UnprintedAdditionTests(unittest.TestCase):
-    """Repeated lines count only as often as they are printed."""
+class SecondCopyTests(unittest.TestCase):
+    """A second copy of a printed line is still reported."""
 
     def test_a_second_copy_is_reported(self):
-        own = [{"lines": ["    self.assertTrue(ok)", "x = 1"]}]
-        added = ["    self.assertTrue(ok)", "x = 1",
-                 "    self.assertTrue(ok)", ""]
-        self.assertEqual(
-            check_listings.unprinted_additions(added, own),
-            ["    self.assertTrue(ok)"],
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        target = root / "app.py"
+        old = "def old():" + chr(10) + "    check()" + chr(10)
+        target.write_text(old, encoding="utf-8")
+        for args in (["init", "-q"], ["add", "."],
+                     ["commit", "-q", "-m", "base"]):
+            subprocess.run(
+                ["git", "-c", "user.name=t", "-c",
+                 "user.email=t@example.org", *args],
+                cwd=root, check=True, capture_output=True,
+            )
+        new = "def new():" + chr(10) + "    check()" + chr(10)
+        target.write_text(
+            old + new + "    check()" + chr(10), encoding="utf-8"
         )
+        listing = {"number": 1, "section": "s", "path": "app.py",
+                   "qualifier": "add at the end",
+                   "lines": ["def new():", "    check()"]}
+        result = check_listings.check_file(
+            "app.py", [listing], root, "HEAD"
+        )
+        self.assertEqual(result["listings"][0]["missing"], [])
+        self.assertEqual(result["added_unprinted"],
+                         ["    check()"])
 
 
 class ExitCodeTests(unittest.TestCase):
