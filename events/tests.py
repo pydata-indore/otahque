@@ -1808,6 +1808,12 @@ class PublishTests(TestCase):
         self.assertContains(
             page, f'action="{action_url("publish", draft)}"'
         )
+        self.assertContains(
+            page,
+            '<button type="submit" class="btn btn-primary">'
+            'Publish</button>',
+            html=True,
+        )
         page = self.client.get(live.get_absolute_url())
         self.assertNotContains(
             page, f'action="{action_url("publish", live)}"'
