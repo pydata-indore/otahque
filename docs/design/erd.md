@@ -20,6 +20,7 @@ erDiagram
     EVENT {
         int id PK
         text title
+        text description "blank for a draft, needed to publish"
         datetime starts_at "an instant, in UTC"
         datetime ends_at "after starts_at, in UTC"
         text timezone "IANA name"
@@ -85,7 +86,8 @@ erDiagram
 - Who appoints organizers, and must an event have one?
 - When registration opens and closes (Chapter 2 policy).
 - What happens to active registrations when an event
-  is cancelled?
+  is cancelled? (Chapter 26: they stay as they are;
+  Chapters 31 and 43-44 decide what members are told.)
 
 ## Out of scope for this release
 

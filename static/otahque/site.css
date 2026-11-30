@@ -1430,6 +1430,9 @@
   .mt-8 {
     margin-top: calc(var(--spacing) * 8);
   }
+  .ml-auto {
+    margin-left: auto;
+  }
   @layer daisyui.l1.l2.l3 {
     .status {
       display: inline-block;
@@ -1544,6 +1547,26 @@
   .max-w-2xl {
     max-width: var(--container-2xl);
   }
+  @layer daisyui.l1.l2.l3 {
+    .link {
+      cursor: pointer;
+      text-decoration-line: underline;
+    }
+    .link:focus {
+      --tw-outline-style: none;
+      outline-style: none;
+    }
+    @media (forced-colors: active) {
+      .link:focus {
+        outline: 2px solid transparent;
+        outline-offset: 2px;
+      }
+    }
+    .link:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
   .flex-wrap {
     flex-wrap: wrap;
   }
@@ -1657,6 +1680,9 @@
   }
   .text-neutral-content {
     color: var(--color-neutral-content);
+  }
+  .underline {
+    text-decoration-line: underline;
   }
   .opacity-60 {
     opacity: 60%;

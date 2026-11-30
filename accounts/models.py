@@ -1,4 +1,5 @@
 """Otahque's member accounts."""
+from django.conf import settings
 from django.contrib.auth.models import (
     AbstractBaseUser,
     PermissionsMixin,
@@ -6,6 +7,8 @@ from django.contrib.auth.models import (
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+
+from events.models import validate_timezone_name
 
 from .managers import UserManager
 
@@ -44,3 +47,26 @@ class User(AbstractBaseUser, PermissionsMixin):
         """Store the email in lower case before validating."""
         super().clean()
         self.email = UserManager.normalize_email(self.email)
+
+
+class Profile(models.Model):
+    """A member's own settings, one row per member."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='profile',
+    )
+    timezone = models.CharField(
+        max_length=64, blank=True,
+        validators=[validate_timezone_name],
+        help_text='Blank means not set.',
+    )
+
+    def __str__(self):
+        return f'Profile of {self.user}'
+
+    @classmethod
+    def of(cls, user):
+        """Return the member's profile, making it if new."""
+        return cls.objects.get_or_create(user=user)[0]

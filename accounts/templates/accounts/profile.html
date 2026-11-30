@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile | Otahque{% endblock %}
+
+{% block content %}
+  <h1>Your profile</h1>
+  <p>Signed in as {{ user.email }}. Your display name is
+     public on the pages of events you organize.</p>
+  <form method="post" class="card space-y-4 border
+        border-base-300 bg-base-100 p-6">
+    {% csrf_token %}
+    {{ form }}
+    <button type="submit" class="btn btn-primary">
+      Save profile</button>
+  </form>
+  <p class="flex flex-wrap gap-4">
+    <a href="{% url 'account_email' %}">Email addresses</a>
+    <a href="{% url 'socialaccount_connections' %}">
+      Connected accounts</a>
+  </p>
+{% endblock %}
