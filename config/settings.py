@@ -48,11 +48,13 @@ ALLOWED_HOSTS = config(
 # and must not start with a path the public pages use.
 ADMIN_URL = config('DJANGO_ADMIN_URL', default='admin/')
 if (not re.fullmatch(r'(?:[A-Za-z0-9_-]+/)+', ADMIN_URL)
-        or ADMIN_URL.split('/')[0] in ('events', 'static')):
+        or ADMIN_URL.split('/')[0]
+        in ('events', 'static', 'accounts')):
     raise ImproperlyConfigured(
         'DJANGO_ADMIN_URL must end with / and not start '
         'with it, use only letters, digits, - and _, and '
-        'not begin with events/ or static/; see .env.example.'
+        'not begin with events/, static/ or accounts/; see '
+        '.env.example.'
     )
 
 # Pages for signed-in people send everyone else to the
