@@ -54,7 +54,7 @@ class AdminUrlTests(SimpleTestCase):
 
     def test_a_badly_formed_path_stops_the_project(self):
         for value in ('admin', '/admin/', 'events/',
-                      'private/<slug:name>/'):
+                      'accounts/', 'private/<slug:name>/'):
             with self.subTest(value=value):
                 env = dict(os.environ, DJANGO_ADMIN_URL=value)
                 done = subprocess.run(
