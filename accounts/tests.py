@@ -474,6 +474,15 @@ class AddressCheckTests(TestCase):
         )
         self.assertTrue(User.objects.exists())
 
+    @override_settings(
+        EMAIL_DOMAINS_ALLOWED=[' Mailinator.COM']
+    )
+    def test_allowed_domains_ignore_case_and_spaces(self):
+        self.client.post(
+            self.url, signup_data(email='raj@mailinator.com')
+        )
+        self.assertTrue(User.objects.exists())
+
 
 PROVIDERS = {
     'google': {'APPS': [{'client_id': 'test-id',

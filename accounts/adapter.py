@@ -11,10 +11,17 @@ class AccountAdapter(DefaultAccountAdapter):
     """Otahque's choices inside allauth's sign-up."""
 
     def clean_email(self, email):
-        """Refuse disposable domains unless allowed."""
+        """Refuse disposable domains unless allowed.
+
+        The allowed domains are compared in lower case and
+        without spaces, whatever the operator typed.
+        """
         email = super().clean_email(email)
         domain = email.rsplit('@', 1)[-1].lower()
-        allowed = settings.EMAIL_DOMAINS_ALLOWED
+        allowed = {
+            name.strip().lower()
+            for name in settings.EMAIL_DOMAINS_ALLOWED
+        }
         if domain in blocklist and domain not in allowed:
             raise forms.ValidationError(DISPOSABLE)
         return email
