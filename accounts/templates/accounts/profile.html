@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load tz %}
 
 {% block title %}Your profile | Otahque{% endblock %}
 
@@ -6,6 +7,10 @@
   <h1>Your profile</h1>
   <p>Signed in as {{ user.email }}. Your display name is
      public on the pages of events you organize.</p>
+  {% get_current_timezone as zone %}
+  <p class="text-sm">Event times are shown to you in
+     {{ zone }}: your profile's zone if you chose one,
+     otherwise your browser's, otherwise UTC.</p>
   <form method="post" class="card space-y-4 border
         border-base-300 bg-base-100 p-6">
     {% csrf_token %}

@@ -26,13 +26,22 @@ def home(request):
 
 
 def event_list(request):
-    """List upcoming published events, then past ones."""
+    """List published events; remember the places filter."""
+    choice = request.GET.get('places')
+    if choice in ('0', '1'):
+        # Saved only when the visitor changes the filter.
+        request.session['places_only'] = choice == '1'
+    places_only = request.session.get('places_only', False)
     now = timezone.now()
     events = Event.objects.published().with_places()
+    upcoming = events.upcoming(now)
+    if places_only:
+        upcoming = upcoming.filter(places_left__gt=0)
     return render(request, 'events/list.html', {
-        'upcoming': events.upcoming(now),
+        'upcoming': upcoming,
         'past': events.past(now),
         'now': now,
+        'places_only': places_only,
     })
 
 

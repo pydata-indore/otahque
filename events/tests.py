@@ -1,6 +1,7 @@
 """Tests for the events app."""
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from django.contrib import admin
 from django.contrib.admin.widgets import (
@@ -8,6 +9,7 @@ from django.contrib.admin.widgets import (
 )
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.contrib.sessions.models import Session
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.db import (
@@ -24,7 +26,7 @@ from django.utils import timezone
 from registrations.models import Registration
 
 from . import views
-from .forms import EventForm
+from .forms import CopyForm, EventForm
 from .models import Event, OrganizerAssignment
 
 User = get_user_model()
@@ -2175,3 +2177,290 @@ class OrganizedByTests(TestCase):
         self.place.revoked_at = timezone.now()
         self.place.save()
         self.assertNotContains(self.page(), 'Organized by')
+
+
+SAI_PASSWORD = 'a-long-safe-pass-123'
+
+
+class SessionCookieTests(TestCase):
+    """What the session cookie keeps, and when it ends."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sai = User.objects.create_user(
+            'sai@example.org', SAI_PASSWORD,
+            display_name='Sai',
+        )
+
+    def sign_in(self, **extra):
+        """Sign Sai in, with any extra form fields."""
+        return self.client.post('/accounts/login/', {
+            'login': 'sai@example.org',
+            'password': SAI_PASSWORD, **extra,
+        })
+
+    def test_the_cookie_is_kept_from_scripts(self):
+        response = self.sign_in(remember='on')
+        cookie = response.cookies['sessionid']
+        self.assertTrue(cookie['httponly'])
+        self.assertEqual(cookie['samesite'], 'Lax')
+        self.assertEqual(cookie['max-age'], 1209600)
+        self.assertFalse(cookie['secure'])
+
+    def test_without_remember_me_it_ends_with_the_browser(
+            self):
+        cookie = self.sign_in().cookies['sessionid']
+        self.assertEqual(cookie['max-age'], '')
+        self.assertTrue(self.client.session
+                        .get_expire_at_browser_close())
+
+    def test_the_row_holds_the_data(self):
+        self.sign_in()
+        key = self.client.cookies['sessionid'].value
+        row = Session.objects.get(session_key=key)
+        data = row.get_decoded()
+        self.assertEqual(data['_auth_user_id'],
+                         str(self.sai.pk))
+        self.assertNotIn(SAI_PASSWORD, str(data))
+
+
+class MessageTests(TestCase):
+    """Messages: shown once, in a signed cookie."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def save_draft(self, **kw):
+        """Post the new-event form, with any options."""
+        return self.client.post(reverse('events:create'),
+                                NEW_EVENT, **kw)
+
+    def test_a_message_is_shown_once(self):
+        response = self.save_draft()
+        page = self.client.get(response['Location'])
+        self.assertContains(page, 'Draft saved.', count=1)
+        again = self.client.get(response['Location'])
+        self.assertNotContains(again, 'Draft saved.')
+
+    def test_it_waits_in_a_signed_cookie(self):
+        response = self.save_draft()
+        cookie = response.cookies['messages']
+        self.assertIn(':', cookie.value)
+        self.assertTrue(cookie['httponly'])
+        shown = self.client.get(response['Location'])
+        self.assertEqual(
+            shown.cookies['messages']['max-age'], 0
+        )
+
+    def test_a_changed_cookie_is_ignored(self):
+        response = self.save_draft()
+        value = response.cookies['messages'].value
+        self.client.cookies['messages'] = 'x' + value
+        page = self.client.get(response['Location'])
+        self.assertNotContains(page, 'Draft saved.')
+
+    def test_a_message_can_be_closed(self):
+        page = self.save_draft(follow=True)
+        self.assertContains(page, 'alert-success')
+        self.assertContains(page, 'data-close')
+        self.assertContains(page, 'otahque/site.js')
+
+    def test_an_error_has_the_error_style(self):
+        draft = future_draft(self.sam, description='')
+        page = self.client.post(
+            action_url('publish', draft), follow=True
+        )
+        self.assertContains(page, 'alert-error')
+        self.assertContains(page, 'Add a description.')
+
+
+class PlacesFilterTests(TestCase):
+    """The places filter, remembered in the session."""
+
+    @classmethod
+    def setUpTestData(cls):
+        start = timezone.now() + timedelta(days=7)
+        save_event(starts_at=start, capacity=2)
+        cls.full = save_event(title='Django workshop',
+                              starts_at=start, capacity=1)
+        sai = User.objects.create_user(
+            'sai@example.org', display_name='Sai'
+        )
+        Registration.objects.create(event=cls.full,
+                                    member=sai)
+
+    def test_the_filter_is_remembered(self):
+        self.client.get('/events/?places=1')
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Python meetup')
+        self.assertNotContains(page, 'Django workshop')
+        self.assertContains(
+            page, 'Showing only events with places left.'
+        )
+
+    def test_show_all_clears_it(self):
+        self.client.get('/events/?places=1')
+        self.client.get('/events/?places=0')
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Django workshop')
+        self.assertFalse(self.client.session['places_only'])
+
+    def test_viewing_alone_saves_no_session(self):
+        response = self.client.get('/events/')
+        self.assertNotIn('sessionid', response.cookies)
+        self.assertFalse(Session.objects.exists())
+
+    def test_places_are_read_from_the_database(self):
+        self.client.get('/events/?places=1')
+        self.assertNotContains(self.client.get('/events/'),
+                               'Django workshop')
+        self.full.registrations.update(
+            status=Registration.Status.CANCELLED,
+            cancelled_at=timezone.now(),
+        )
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Django workshop')
+
+
+class SessionEndTests(TestCase):
+    """What signing out and expiry forget."""
+
+    @classmethod
+    def setUpTestData(cls):
+        start = timezone.now() + timedelta(days=7)
+        full = save_event(title='Django workshop',
+                          starts_at=start, capacity=1)
+        cls.sai = User.objects.create_user(
+            'sai@example.org', display_name='Sai'
+        )
+        Registration.objects.create(event=full,
+                                    member=cls.sai)
+
+    def test_sign_out_clears_the_filter_not_the_zone(self):
+        self.client.force_login(self.sai)
+        self.client.cookies['otahque_tz'] = 'Asia/Kolkata'
+        self.client.get('/events/?places=1')
+        self.client.post('/accounts/logout/')
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Django workshop')
+        self.assertEqual(
+            self.client.cookies['otahque_tz'].value,
+            'Asia/Kolkata',
+        )
+
+    def test_an_expired_session_is_forgotten(self):
+        self.client.get('/events/?places=1')
+        session = self.client.session
+        session.set_expiry(-1)
+        session.save()
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Django workshop')
+
+
+NEW_YORK = ZoneInfo('America/New_York')
+
+
+class ViewerZoneFormTests(TestCase):
+    """Typed times belong to the event's zone.
+
+    That holds whatever zone the viewer's page uses.
+    """
+
+    def test_a_new_york_viewer_creates_a_delhi_event(self):
+        with timezone.override(NEW_YORK):
+            form = new_event_form(
+                timezone='Asia/Kolkata',
+                starts_at='2027-03-14T02:30',
+                ends_at='2027-03-14T04:00',
+            )
+            self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            in_utc(form, 'starts_at'),
+            datetime(2027, 3, 13, 21, 0, tzinfo=UTC),
+        )
+
+    def test_the_event_zone_still_refuses_its_own_gap(self):
+        with timezone.override(NEW_YORK):
+            form = new_event_form(
+                timezone='Europe/London',
+                starts_at='2027-03-28T01:30',
+                ends_at='2027-03-28T03:00',
+            )
+            self.assertFormError(
+                form, 'starts_at',
+                '01:30 does not exist in Europe/London '
+                'that day: the clocks go forward.',
+            )
+
+    def test_the_copy_form_too(self):
+        event = save_event(timezone='Asia/Kolkata')
+        with timezone.override(NEW_YORK):
+            form = CopyForm(
+                {'starts_at': '2027-11-07T01:30'},
+                event=event,
+            )
+            self.assertTrue(form.is_valid(), form.errors)
+
+    def test_the_new_event_page_with_a_new_york_cookie(self):
+        self.client.force_login(editor())
+        self.client.cookies['otahque_tz'] = str(NEW_YORK)
+        self.client.post(reverse('events:create'), {
+            **NEW_EVENT, 'timezone': 'Asia/Kolkata',
+            'starts_at': '2027-03-14T02:30',
+            'ends_at': '2027-03-14T04:00',
+        })
+        self.assertTrue(Event.objects.exists())
+
+
+class BothTimesTests(TestCase):
+    """When an event shows the viewer's time as well."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.clinic = save_event(
+            title='Delhi clinic', timezone='Asia/Kolkata',
+            starts_at=datetime(2026, 12, 3, 12, 30,
+                               tzinfo=UTC),
+        )
+
+    def page(self, zone):
+        """Open the clinic's page for a viewer in zone."""
+        self.client.cookies['otahque_tz'] = zone
+        url = self.clinic.get_absolute_url()
+        return self.client.get(url)
+
+    def test_the_venue_zone_shows_one_time(self):
+        page = self.page('Asia/Kolkata')
+        self.assertContains(
+            page, 'Thursday 3 December 2026, 18:00 IST'
+        )
+        self.assertNotContains(page, 'Your time')
+
+    def test_another_zone_shows_both(self):
+        page = self.page('America/New_York')
+        self.assertContains(
+            page, 'Thursday 3 December 2026, 18:00 IST'
+        )
+        self.assertContains(
+            page,
+            'Your time: Thursday 3 December 2026, 07:30 EST',
+        )
+
+    def test_an_alias_shows_one_time(self):
+        page = self.page('Asia/Calcutta')
+        self.assertNotContains(page, 'Your time')
+
+    def test_summer_time_counts(self):
+        july = save_event(
+            starts_at=datetime(2027, 7, 1, 17, tzinfo=UTC)
+        )
+        winter = save_event(
+            starts_at=datetime(2027, 1, 14, 18, tzinfo=UTC)
+        )
+        utc = ZoneInfo('UTC')
+        self.assertTrue(july.differs_for(utc))
+        self.assertFalse(winter.differs_for(utc))

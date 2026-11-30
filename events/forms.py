@@ -66,7 +66,20 @@ def reading(moment, zone_name):
             f' ({utc.day} {utc:%B, %H:%M} UTC)')
 
 
-class EventForm(forms.ModelForm):
+class UtcCleaning:
+    """Clean typed times under UTC.
+
+    UTC has no clock changes; in_zone() then reads them in
+    the event's zone, whatever zone the viewer's page uses.
+    """
+
+    def full_clean(self):
+        """Run every check with UTC as the current zone."""
+        with timezone.override(UTC):
+            super().full_clean()
+
+
+class EventForm(UtcCleaning, forms.ModelForm):
     """An event, created or edited. Status is not a field."""
 
     timezone = forms.ChoiceField(
@@ -205,7 +218,7 @@ class EventForm(forms.ModelForm):
         ))
 
 
-class CopyForm(forms.Form):
+class CopyForm(UtcCleaning, forms.Form):
     """The one thing a copy asks for: when it starts."""
 
     starts_at = forms.DateTimeField(

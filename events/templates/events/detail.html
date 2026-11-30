@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load tz %}
 
 {% block title %}{{ event.title }} | Otahque{% endblock %}
 
@@ -19,10 +18,12 @@
     {% if event.description %}
       <p>{{ event.description|linebreaksbr }}</p>
     {% endif %}
-    {% timezone event.timezone %}
-      <p>From {{ event.starts_at|date:"l j F Y, H:i T" }}</p>
-      <p>Until {{ event.ends_at|date:"l j F Y, H:i T" }}</p>
-    {% endtimezone %}
+    {% with format="l j F Y, H:i T" %}
+    <p>From {% include "events/when.html" %}</p>
+    <p>Until
+      {% include "events/when.html" with at=event.ends_at %}
+    </p>
+    {% endwith %}
     {% if now < event.ends_at %}
       {% if event.status != 'cancelled' %}
         <p>{% include "events/places.html" %}</p>

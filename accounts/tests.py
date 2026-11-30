@@ -1,4 +1,10 @@
 """Tests for the accounts app."""
+import base64
+import time
+from datetime import UTC, datetime
+from unittest import mock
+from zoneinfo import ZoneInfo
+
 from allauth.account.models import EmailAddress
 from allauth.core.context import request_context
 from allauth.socialaccount.adapter import (
@@ -10,6 +16,7 @@ from allauth.socialaccount.helpers import (
 from allauth.socialaccount.models import (
     SocialAccount, SocialLogin,
 )
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import (
     AnonymousUser, Group, Permission,
@@ -18,7 +25,7 @@ from django.contrib.messages.storage.fallback import (
     FallbackStorage,
 )
 from django.contrib.sessions.backends.db import SessionStore
-from django.core import mail
+from django.core import mail, signing
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import (
@@ -27,9 +34,13 @@ from django.test import (
 )
 from django.urls import reverse
 
-from events.tests import admin_url
+from events.models import Event
+from events.tests import admin_url, event_form, save_event
 from .adapter import DISPOSABLE
 from .models import Profile, User
+from .timezones import (
+    COOKIE, resolve_timezone, to_user_time,
+)
 
 
 class UserModelTests(SimpleTestCase):
@@ -572,3 +583,137 @@ class SocialSignInTests(TestCase):
         response = self.client.get('/accounts/3rdparty/')
         self.assertContains(response, 'GitHub')
         self.assertContains(response, 'Google')
+
+
+def request_with(cookie=None, user=None):
+    """Build a request as the middleware sees it."""
+    request = RequestFactory().get('/')
+    if cookie is not None:
+        request.COOKIES[COOKIE] = cookie
+    request.user = user or AnonymousUser()
+    return request
+
+
+class BrowserZoneTests(TestCase):
+    """Which zone a viewer gets: profile, cookie, UTC."""
+
+    def test_a_real_zone_is_used(self):
+        zone = resolve_timezone(request_with('Asia/Kolkata'))
+        self.assertEqual(zone, ZoneInfo('Asia/Kolkata'))
+
+    def test_an_alias_is_a_real_zone(self):
+        request = request_with('Asia/Calcutta')
+        zone = resolve_timezone(request)
+        self.assertEqual(str(zone), 'Asia/Calcutta')
+
+    def test_anything_else_means_utc(self):
+        for value in (None, '', 'Mars/Base',
+                      '../../etc/passwd'):
+            with self.subTest(value=value):
+                zone = resolve_timezone(request_with(value))
+                self.assertEqual(zone, ZoneInfo('UTC'))
+
+    def test_the_profile_zone_comes_first(self):
+        sai = User.objects.create_user(
+            'sai@example.org', display_name='Sai'
+        )
+        Profile.objects.create(user=sai,
+                               timezone='Europe/London')
+        request = request_with('Asia/Kolkata', sai)
+        self.assertEqual(resolve_timezone(request),
+                         ZoneInfo('Europe/London'))
+
+    def test_to_user_time(self):
+        moment = datetime(2026, 12, 3, 12, 30, tzinfo=UTC)
+        request = request_with('Asia/Kolkata')
+        local = to_user_time(moment, request)
+        self.assertEqual(f'{local:%H:%M %Z}', '18:00 IST')
+
+
+class TimezoneMiddlewareTests(TestCase):
+    """Pages in the viewer's zone; the admin in UTC."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = User.objects.create_superuser(
+            'sam@example.org', PASSWORD, display_name='Sam'
+        )
+        Profile.objects.create(user=cls.sam,
+                               timezone='Asia/Kolkata')
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def test_it_runs_after_authentication(self):
+        names = settings.MIDDLEWARE
+        ours = 'accounts.middleware.TimezoneMiddleware'
+        auth = ('django.contrib.auth.middleware.'
+                'AuthenticationMiddleware')
+        self.assertGreater(names.index(ours),
+                           names.index(auth))
+
+    def test_pages_use_the_profile_zone(self):
+        page = self.client.get('/accounts/profile/')
+        self.assertRegex(page.content.decode(),
+                         r'shown to you in\s+Asia/Kolkata')
+
+    def test_the_admin_stays_in_utc(self):
+        event = save_event(
+            starts_at=datetime(2026, 12, 3, 9, tzinfo=UTC),
+            timezone='Asia/Kolkata',
+        )
+        url = admin_url(Event, 'change', event.pk)
+        self.client.post(url, event_form(
+            event, starts_at_1='15:00', ends_at_1='17:00',
+        ))
+        event.refresh_from_db()
+        typed = datetime(2026, 12, 3, 15, tzinfo=UTC)
+        self.assertEqual(event.starts_at, typed)
+
+
+SALT = 'otahque.demo'
+
+
+class SigningTests(SimpleTestCase):
+    """Signed values: read, refused if changed, expire."""
+
+    def test_a_signed_value_can_be_read(self):
+        value = signing.dumps({'places_only': True},
+                              salt=SALT)
+        data = value.split(':')[0]
+        data += '=' * (-len(data) % 4)
+        self.assertEqual(base64.urlsafe_b64decode(data),
+                         b'{"places_only":true}')
+
+    def test_a_changed_value_is_refused(self):
+        value = signing.dumps({'places_only': True},
+                              salt=SALT)
+        signature = value.split(':', 1)[1]
+        forged = base64.urlsafe_b64encode(
+            b'{"places_only":false}'
+        ).decode().rstrip('=')
+        with self.assertRaises(signing.BadSignature):
+            signing.loads(f'{forged}:{signature}', salt=SALT)
+
+    def test_an_old_value_expires(self):
+        two_minutes_ago = time.time() - 120
+        with mock.patch('time.time',
+                        return_value=two_minutes_ago):
+            value = signing.dumps('x', salt=SALT)
+        with self.assertRaises(signing.SignatureExpired):
+            signing.loads(value, salt=SALT, max_age=60)
+        self.assertEqual(
+            signing.loads(value, salt=SALT, max_age=600), 'x'
+        )
+
+    def test_a_new_key_needs_the_old_one_as_fallback(self):
+        value = signing.dumps('x', salt=SALT)
+        old = settings.SECRET_KEY
+        new = 'a-new-secret-key-' + 'n' * 40
+        with override_settings(SECRET_KEY=new):
+            with self.assertRaises(signing.BadSignature):
+                signing.loads(value, salt=SALT)
+        with override_settings(SECRET_KEY=new,
+                               SECRET_KEY_FALLBACKS=[old]):
+            self.assertEqual(signing.loads(value, salt=SALT),
+                             'x')
