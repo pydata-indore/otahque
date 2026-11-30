@@ -2464,3 +2464,12 @@ class BothTimesTests(TestCase):
         utc = ZoneInfo('UTC')
         self.assertTrue(july.differs_for(utc))
         self.assertFalse(winter.differs_for(utc))
+
+    def test_a_clock_change_during_the_event_counts(self):
+        # London's clocks go forward at 01:00 UTC on 28 March
+        # 2027: this event starts on GMT and ends on BST.
+        night = save_event(
+            starts_at=datetime(2027, 3, 28, 0, 30, tzinfo=UTC),
+            ends_at=datetime(2027, 3, 28, 2, 0, tzinfo=UTC),
+        )
+        self.assertTrue(night.differs_for(ZoneInfo('UTC')))
