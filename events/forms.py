@@ -162,12 +162,13 @@ class EventForm(forms.ModelForm):
     def read_time(self, name, value, zone):
         """Keep a time left alone; read others in zone.
 
-        A time sent with seconds was typed, not left alone.
+        A time sent with seconds, even :00, was typed, not
+        left alone: the box itself sends minutes only.
         """
         typed = timezone.make_naive(value)
+        sent = str(self.data.get(self.add_prefix(name), ''))
         unchanged = (zone == self.saved_zone
-                     and not typed.second
-                     and not typed.microsecond
+                     and sent.count(':') < 2
                      and typed.strftime(BOX_FORMAT)
                      == self.shown.get(name))
         if unchanged:
