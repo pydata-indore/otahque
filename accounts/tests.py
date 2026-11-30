@@ -623,6 +623,17 @@ class BrowserZoneTests(TestCase):
         self.assertEqual(resolve_timezone(request),
                          ZoneInfo('Europe/London'))
 
+    def test_an_unknown_profile_zone_is_skipped(self):
+        # A zone saved without validation must not break every
+        # page; the cookie, then UTC, is used instead.
+        sai = User.objects.create_user(
+            'sai@example.org', display_name='Sai'
+        )
+        Profile.objects.create(user=sai, timezone='Mars/Base')
+        request = request_with('Asia/Kolkata', sai)
+        self.assertEqual(resolve_timezone(request),
+                         ZoneInfo('Asia/Kolkata'))
+
     def test_to_user_time(self):
         moment = datetime(2026, 12, 3, 12, 30, tzinfo=UTC)
         request = request_with('Asia/Kolkata')

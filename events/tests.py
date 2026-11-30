@@ -2299,7 +2299,8 @@ class PlacesFilterTests(TestCase):
         self.assertContains(page, 'Python meetup')
         self.assertNotContains(page, 'Django workshop')
         self.assertContains(
-            page, 'Showing only events with places left.'
+            page,
+            'Showing only upcoming events with places left.',
         )
 
     def test_show_all_clears_it(self):
@@ -2308,6 +2309,24 @@ class PlacesFilterTests(TestCase):
         page = self.client.get('/events/')
         self.assertContains(page, 'Django workshop')
         self.assertFalse(self.client.session['places_only'])
+
+    def test_the_note_says_the_filter_is_for_upcoming(self):
+        # Past events cannot be joined; the filter leaves them.
+        save_event(title='Old meetup',
+                   starts_at=timezone.now() - timedelta(days=7))
+        page = self.client.get('/events/?places=1')
+        self.assertContains(page, 'Old meetup')
+        self.assertContains(
+            page,
+            'Showing only upcoming events with places left.',
+        )
+
+    def test_the_same_choice_is_not_saved_again(self):
+        self.client.get('/events/?places=1')
+        saved = Session.objects.get().expire_date
+        self.client.get('/events/?places=1')
+        self.assertEqual(Session.objects.get().expire_date,
+                         saved)
 
     def test_viewing_alone_saves_no_session(self):
         response = self.client.get('/events/')
@@ -2464,6 +2483,19 @@ class BothTimesTests(TestCase):
         utc = ZoneInfo('UTC')
         self.assertTrue(july.differs_for(utc))
         self.assertFalse(winter.differs_for(utc))
+
+    def test_only_the_time_that_differs_gets_your_time(self):
+        # On GMT at the start, so only the end differs from UTC.
+        night = save_event(
+            starts_at=datetime(2027, 3, 28, 0, 30, tzinfo=UTC),
+            ends_at=datetime(2027, 3, 28, 2, 0, tzinfo=UTC),
+        )
+        self.client.cookies['otahque_tz'] = 'UTC'
+        page = self.client.get(night.get_absolute_url())
+        self.assertContains(page, 'Your time', count=1)
+        self.assertContains(
+            page, 'Your time: Sunday 28 March 2027, 02:00 UTC'
+        )
 
     def test_a_clock_change_during_the_event_counts(self):
         # London's clocks go forward at 01:00 UTC on 28 March

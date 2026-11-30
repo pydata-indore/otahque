@@ -29,8 +29,11 @@ def event_list(request):
     """List published events; remember the places filter."""
     choice = request.GET.get('places')
     if choice in ('0', '1'):
-        # Saved only when the visitor changes the filter.
-        request.session['places_only'] = choice == '1'
+        wanted = choice == '1'
+        # Saved only when the visitor changes the filter, so a
+        # reload does not write the session again.
+        if request.session.get('places_only') != wanted:
+            request.session['places_only'] = wanted
     places_only = request.session.get('places_only', False)
     now = timezone.now()
     events = Event.objects.published().with_places()
