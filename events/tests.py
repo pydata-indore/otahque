@@ -598,7 +598,7 @@ class PlacesLeftTests(TestCase):
             'Full</span>', html=True,
         )
         self.assertNotContains(response, 'of 5 places left')
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             response = self.client.get(
                 f'/events/{self.meetup.pk}/'
             )
@@ -945,7 +945,7 @@ class NewEventPageTests(TestCase):
 
     def test_visitor_is_sent_to_sign_in(self):
         response = self.client.get(self.url)
-        sign_in = reverse('admin:login')
+        sign_in = reverse('account_login')
         self.assertRedirects(
             response, f'{sign_in}?next={self.url}',
             fetch_redirect_response=False,
@@ -1146,7 +1146,7 @@ class EditAccessTests(TestCase):
     def test_visitor_is_sent_to_sign_in(self):
         url = edit_url(self.clinic)
         response = self.client.get(url)
-        sign_in = reverse('admin:login')
+        sign_in = reverse('account_login')
         self.assertRedirects(
             response, f'{sign_in}?next={url}',
             fetch_redirect_response=False,
@@ -1638,7 +1638,7 @@ class MyEventsTests(TestCase):
 
     def test_visitor_and_plain_member_are_kept_out(self):
         response = self.client.get(self.url)
-        sign_in = reverse('admin:login')
+        sign_in = reverse('account_login')
         self.assertRedirects(
             response, f'{sign_in}?next={self.url}',
             fetch_redirect_response=False,
@@ -2147,3 +2147,31 @@ class ActionCsrfTests(TestCase):
         self.send('copy', event,
                   {'starts_at': '2027-02-04T19:00'})
         self.assertEqual(Event.objects.count(), 2)
+
+
+class OrganizedByTests(TestCase):
+    """An event's page names its current organizers."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.event = save_event()
+        cls.place = cls.event.add_organizer(cls.sam)
+
+    def page(self):
+        """Return the address of the event's own page."""
+        return self.client.get(self.event.get_absolute_url())
+
+    def test_the_organizer_is_named(self):
+        self.assertContains(self.page(), 'Organized by Sam')
+
+    def test_the_name_follows_the_profile(self):
+        self.sam.display_name = 'Sam Chen'
+        self.sam.save()
+        page = self.page()
+        self.assertContains(page, 'Organized by Sam Chen')
+
+    def test_a_revoked_organizer_is_not_named(self):
+        self.place.revoked_at = timezone.now()
+        self.place.save()
+        self.assertNotContains(self.page(), 'Organized by')

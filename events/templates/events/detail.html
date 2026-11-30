@@ -29,6 +29,11 @@
       {% endif %}
     {% endif %}
     <p>{{ event.location }}</p>
+    {% with names=event.organizer_names %}
+      {% if names %}
+        <p>Organized by {{ names|join:", " }}</p>
+      {% endif %}
+    {% endwith %}
     {% if can_edit %}
       <div class="space-y-3 border-t border-base-300 pt-4">
         <p class="flex flex-wrap items-center gap-4">

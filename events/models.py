@@ -156,6 +156,12 @@ class Event(models.Model):
             return True
         return self.has_organizer(user)
 
+    def organizer_names(self):
+        """List the current organizers' names, in order."""
+        return list(self.organizer_assignments.filter(
+            revoked_at__isnull=True
+        ).values_list('member__display_name', flat=True))
+
     def can_be_edited_by(self, user):
         """Return whether user organizes it with change_event."""
         return (user.has_perm('events.change_event')

@@ -8,5 +8,7 @@ admin.site.site_title = 'Otahque admin'
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
+    path('', include('accounts.urls')),
+    path('accounts/', include('allauth.urls')),
     path('', include('events.urls')),
 ]

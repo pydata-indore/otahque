@@ -1,13 +1,35 @@
 """Tests for the accounts app."""
+from allauth.account.models import EmailAddress
+from allauth.core.context import request_context
+from allauth.socialaccount.adapter import (
+    get_adapter as get_social_adapter,
+)
+from allauth.socialaccount.helpers import (
+    complete_social_login,
+)
+from allauth.socialaccount.models import (
+    SocialAccount, SocialLogin,
+)
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
+from django.contrib.auth.models import (
+    AnonymousUser, Group, Permission,
+)
+from django.contrib.messages.storage.fallback import (
+    FallbackStorage,
+)
+from django.contrib.sessions.backends.db import SessionStore
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import SimpleTestCase, TestCase
+from django.test import (
+    Client, RequestFactory, SimpleTestCase, TestCase,
+    override_settings,
+)
+from django.urls import reverse
 
 from events.tests import admin_url
-
-from .models import User
+from .adapter import DISPOSABLE
+from .models import Profile, User
 
 
 class UserModelTests(SimpleTestCase):
@@ -239,3 +261,305 @@ class UserAdminTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.sam.refresh_from_db()
         self.assertTrue(self.sam.is_active)
+
+PASSWORD = 'a-long-safe-pass-123'
+
+
+class ProfileTests(TestCase):
+    """The profile page: your own name and time zone."""
+
+    url = '/accounts/profile/'
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sai = User.objects.create_user(
+            'sai@example.org', PASSWORD, display_name='Sai'
+        )
+
+    def test_a_visitor_is_sent_to_sign_in(self):
+        response = self.client.get(self.url)
+        sign_in = reverse('account_login')
+        self.assertRedirects(
+            response, f'{sign_in}?next={self.url}',
+            fetch_redirect_response=False,
+        )
+
+    def test_a_profile_is_made_the_first_time(self):
+        self.assertFalse(Profile.objects.exists())
+        self.client.force_login(self.sai)
+        response = self.client.get(self.url)
+        self.assertContains(response, 'value="Sai"')
+        made = Profile.objects.get()
+        self.assertEqual(made.user, self.sai)
+
+    def test_name_and_zone_are_saved(self):
+        self.client.force_login(self.sai)
+        response = self.client.post(self.url, {
+            'display_name': 'Sai K',
+            'timezone': 'Europe/London',
+        })
+        self.assertRedirects(response, self.url,
+                             fetch_redirect_response=False)
+        self.sai.refresh_from_db()
+        self.assertEqual(self.sai.display_name, 'Sai K')
+        self.assertEqual(self.sai.profile.timezone,
+                         'Europe/London')
+
+    def test_an_unknown_zone_is_refused(self):
+        self.client.force_login(self.sai)
+        response = self.client.post(self.url, {
+            'display_name': 'Sai', 'timezone': 'Mars/Base',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Profile.objects.filter(
+            timezone='Mars/Base').exists())
+
+    def test_crafted_fields_change_nothing(self):
+        self.client.force_login(self.sai)
+        self.client.post(self.url, {
+            'display_name': 'Sai', 'timezone': '',
+            'email': 'boss@example.org', 'is_staff': 'on',
+            'user': '999',
+        })
+        self.sai.refresh_from_db()
+        self.assertEqual(self.sai.email, 'sai@example.org')
+        self.assertFalse(self.sai.is_staff)
+
+    def test_profile_csrf_is_checked(self):
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.sai)
+        data = {'display_name': 'Forged', 'timezone': ''}
+        refused = browser.post(self.url, data)
+        self.assertEqual(refused.status_code, 403)
+        page = browser.get(self.url)
+        token = str(page.context['csrf_token'])
+        sent = browser.post(
+            self.url, data | {'csrfmiddlewaretoken': token}
+        )
+        self.assertEqual(sent.status_code, 302)
+
+
+class SignInTests(TestCase):
+    """Signing in with an email and password."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sai = User.objects.create_user(
+            'sai@example.org', PASSWORD, display_name='Sai'
+        )
+
+    def sign_in(self, email, password=PASSWORD):
+        """Post the sign-in form for email."""
+        return self.client.post('/accounts/login/', {
+            'login': email, 'password': password,
+        })
+
+    def test_any_letter_case_signs_in(self):
+        response = self.sign_in('Sai@EXAMPLE.org')
+        self.assertRedirects(
+            response, reverse('accounts:profile'),
+            fetch_redirect_response=False,
+        )
+
+    def test_a_wrong_password_is_refused(self):
+        response = self.sign_in('sai@example.org', 'wrong')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id',
+                         self.client.session)
+
+    def test_the_session_key_changes(self):
+        self.client.get('/accounts/login/')
+        session = self.client.session
+        session['seen'] = True
+        session.save()
+        before = session.session_key
+        self.sign_in('sai@example.org')
+        self.assertNotEqual(self.client.session.session_key,
+                            before)
+
+    def test_sign_out_needs_a_post(self):
+        self.client.force_login(self.sai)
+        self.client.get('/accounts/logout/')
+        self.assertIn('_auth_user_id', self.client.session)
+        self.client.post('/accounts/logout/')
+        self.assertNotIn('_auth_user_id',
+                         self.client.session)
+
+
+def signup_data(**changes):
+    """Return what the sign-up page sends."""
+    return {'email': 'sai@example.org',
+            'display_name': 'Sai',
+            'timezone': 'Asia/Kolkata',
+            'password1': PASSWORD,
+            'password2': PASSWORD} | changes
+
+
+class SignUpTests(TestCase):
+    """Signing up: what is asked, and what is saved."""
+
+    url = '/accounts/signup/'
+
+    def test_the_page_asks_for_name_and_zone(self):
+        response = self.client.get(self.url)
+        for name in ('email', 'display_name', 'timezone',
+                     'password1', 'password2'):
+            self.assertContains(response, f'name="{name}"')
+
+    def test_sign_up_saves_name_zone_and_lower_case(self):
+        response = self.client.post(
+            self.url, signup_data(email='SAI@Example.ORG')
+        )
+        self.assertRedirects(
+            response, reverse('accounts:profile'),
+            fetch_redirect_response=False,
+        )
+        sai = User.objects.get()
+        self.assertEqual(sai.email, 'sai@example.org')
+        self.assertEqual(sai.display_name, 'Sai')
+        self.assertEqual(sai.profile.timezone,
+                         'Asia/Kolkata')
+        self.assertTrue(sai.check_password(PASSWORD))
+
+    def test_a_display_name_is_required(self):
+        response = self.client.post(
+            self.url, signup_data(display_name='')
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.exists())
+
+    def test_a_confirmation_email_is_sent(self):
+        self.client.post(self.url, signup_data())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to,
+                         ['sai@example.org'])
+
+    def test_an_address_in_use_is_refused(self):
+        User.objects.create_user('sai@example.org',
+                                 display_name='Sai')
+        response = self.client.post(
+            self.url, signup_data(email='Sai@example.org')
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.count(), 1)
+
+
+class AddressCheckTests(TestCase):
+    """Disposable email domains are refused."""
+
+    url = '/accounts/signup/'
+
+    def errors(self, email):
+        """Return the sign-up page's errors for email."""
+        response = self.client.post(
+            self.url, signup_data(email=email)
+        )
+        return response.context['form'].errors.get('email')
+
+    def test_an_invalid_address_is_refused(self):
+        self.assertEqual(self.errors('not-an-email'),
+                         ['Enter a valid email address.'])
+
+    def test_a_disposable_address_is_refused(self):
+        self.assertEqual(self.errors('raj@mailinator.com'),
+                         [DISPOSABLE])
+        self.assertFalse(User.objects.exists())
+
+    @override_settings(
+        EMAIL_DOMAINS_ALLOWED=['mailinator.com']
+    )
+    def test_an_allowed_domain_is_accepted(self):
+        self.client.post(
+            self.url, signup_data(email='raj@mailinator.com')
+        )
+        self.assertTrue(User.objects.exists())
+
+
+PROVIDERS = {
+    'google': {'APPS': [{'client_id': 'test-id',
+                         'secret': 'test-secret'}]},
+    'github': {'APPS': [{'client_id': 'test-id',
+                         'secret': 'test-secret'}]},
+}
+
+
+def provider_sign_in(provider, email, uid='1'):
+    """Sign in as if the provider confirmed this email.
+
+    Returns the response and a client on that session.
+    """
+    request = RequestFactory().get('/')
+    request.session = SessionStore()
+    request.session.save()
+    request._messages = FallbackStorage(request)
+    request.user = AnonymousUser()
+    found = get_social_adapter().get_provider(request,
+                                              provider)
+    login = SocialLogin(
+        user=User(email=email),
+        account=SocialAccount(provider=provider, uid=uid,
+                              extra_data={'email': email}),
+        email_addresses=[EmailAddress(
+            email=email, verified=True, primary=True,
+        )],
+        provider=found,
+    )
+    with request_context(request):
+        response = complete_social_login(request, login)
+    request.session.save()
+    browser = Client()
+    key = request.session.session_key
+    browser.cookies['sessionid'] = key
+    return response, browser
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=PROVIDERS)
+class SocialSignInTests(TestCase):
+    """Signing in through a provider."""
+
+    def test_buttons_for_configured_providers(self):
+        response = self.client.get('/accounts/login/')
+        for name in ('Google', 'GitHub'):
+            self.assertContains(response, name)
+
+    def test_a_new_member_still_gives_name_and_zone(self):
+        response, browser = provider_sign_in(
+            'google', 'soni@example.org'
+        )
+        self.assertEqual(response['Location'],
+                         '/accounts/3rdparty/signup/')
+        page = browser.get(response['Location'])
+        self.assertContains(page, 'name="display_name"')
+        browser.post(response['Location'], {
+            'email': 'soni@example.org',
+            'display_name': 'Soni', 'timezone': '',
+        })
+        soni = User.objects.get()
+        self.assertEqual(soni.display_name, 'Soni')
+        account = soni.socialaccount_set.get()
+        self.assertEqual(account.provider, 'google')
+
+    def test_a_registered_email_is_asked_to_sign_in(self):
+        User.objects.create_user('sam@example.org', PASSWORD,
+                                 display_name='Sam')
+        response, browser = provider_sign_in(
+            'github', 'sam@example.org'
+        )
+        page = browser.post(response['Location'], {
+            'email': 'sam@example.org',
+            'display_name': 'Sam', 'timezone': '',
+        })
+        self.assertContains(
+            page, 'An account already exists with this email'
+        )
+        self.assertEqual(User.objects.count(), 1)
+        self.assertFalse(SocialAccount.objects.exists())
+
+    def test_a_signed_in_member_may_connect(self):
+        sam = User.objects.create_user(
+            'sam@example.org', PASSWORD, display_name='Sam'
+        )
+        self.client.force_login(sam)
+        response = self.client.get('/accounts/3rdparty/')
+        self.assertContains(response, 'GitHub')
+        self.assertContains(response, 'Google')

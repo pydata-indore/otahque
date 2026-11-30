@@ -55,9 +55,9 @@ if (not re.fullmatch(r'(?:[A-Za-z0-9_-]+/)+', ADMIN_URL)
         'not begin with events/ or static/; see .env.example.'
     )
 
-# Pages for signed-in people send everyone else here.
-# Chapter 27 points it at the members' sign-in page.
-LOGIN_URL = 'admin:login'
+# Pages for signed-in people send everyone else to the
+# members' sign-in page.
+LOGIN_URL = 'account_login'
 
 
 # Application definition
@@ -73,6 +73,11 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'events.apps.EventsConfig',
     'registrations.apps.RegistrationsConfig',
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
+    'allauth.socialaccount.providers.github',
 ]
 
 # Otahque's own user model, set before the first migration.
@@ -87,6 +92,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -195,3 +201,52 @@ MAILERS = {
         ),
     },
 }
+
+
+# Accounts: django-allauth, with Otahque's email-only User.
+# See docs/adr/ADR-003-accounts-allauth.md.
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = [
+    'email*', 'password1*', 'password2*',
+]
+ACCOUNT_SIGNUP_FORM_CLASS = 'accounts.forms.SignupForm'
+ACCOUNT_EMAIL_VERIFICATION = 'optional'
+
+
+# After signing in, members land on their own profile.
+LOGIN_REDIRECT_URL = 'accounts:profile'
+
+
+ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'
+
+# Domains accepted even when a disposable-address list
+# names them; separated by commas.
+EMAIL_DOMAINS_ALLOWED = config(
+    'DJANGO_EMAIL_DOMAINS_ALLOWED', default='', cast=Csv()
+)
+
+
+# A first sign-in with a provider still shows the sign-up
+# form, so every member gives a display name.
+SOCIALACCOUNT_AUTO_SIGNUP = False
+
+# Sign-in with Google and GitHub, only for the providers
+# whose client ID is in .env. Secrets never go in Git.
+SOCIALACCOUNT_PROVIDERS = {}
+for provider in ('google', 'github'):
+    client_id = config(
+        f'DJANGO_{provider.upper()}_CLIENT_ID', default=''
+    )
+    if client_id:
+        SOCIALACCOUNT_PROVIDERS[provider] = {'APPS': [{
+            'client_id': client_id,
+            'secret': config(
+                f'DJANGO_{provider.upper()}_SECRET'
+            ),
+        }]}

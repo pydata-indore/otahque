@@ -32,7 +32,8 @@ going through a pull request and a Qodo review before it reaches the book.
 | Django forms | 24 | Written during the hackathon; chapter drafted |
 | Editing an event, and the validation lifecycle | 25 | Written during the hackathon; chapter drafted |
 | Publishing, cancelling, and deleting an event | 26 | Written during the hackathon; chapter drafted |
-| Forms, accounts, permissions, registration | 27 to 34 | Planned |
+| Authentication and account workflows | 27 | Written during the hackathon; chapter drafted |
+| Forms, accounts, permissions, registration | 28 to 34 | Planned |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -56,7 +57,9 @@ listed in [docs/hackathon/](docs/hackathon/).
 ## Run it
 
 Once the code is merged, you need [uv](https://docs.astral.sh/uv/) 0.13.5. uv installs Python
-3.14.9 and the locked Django 6.1.2 and python-decouple 3.8.
+3.14.9 and the locked Django 6.1.2, python-decouple 3.8, and, from
+Chapter 27, django-allauth 65.22.1 and disposable-email-domains
+0.0.295.
 
 ```
 uv sync --locked
