@@ -37,7 +37,8 @@ database. The session holds only what may be lost.
   pages are skipped and stay in UTC (Chapter 23).
 - events/when.html shows the venue's time, and "Your
   time" when Event.differs_for() finds another UTC
-  offset at the start.
+  offset at the start or the end (a clock change can fall
+  between them).
 - EventForm and CopyForm clean under UTC (UtcCleaning);
   in_zone() reads typed times in the event's zone.
 

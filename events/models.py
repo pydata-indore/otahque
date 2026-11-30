@@ -163,16 +163,19 @@ class Event(models.Model):
         ).values_list('member__display_name', flat=True))
 
     def differs_for(self, zone=None):
-        """Return whether zone shows another start time.
+        """Return whether zone shows another start or end time.
 
         It is compared with the venue's zone; by default,
-        zone is the viewer's.
+        zone is the viewer's. The end is checked too, because
+        a clock change can fall between the two.
         """
         zone = zone or timezone.get_current_timezone()
-        start = self.starts_at
-        venue = start.astimezone(ZoneInfo(self.timezone))
-        return start.astimezone(zone).utcoffset() != (
-            venue.utcoffset()
+        venue = ZoneInfo(self.timezone)
+        return any(
+            moment.astimezone(zone).utcoffset()
+            != moment.astimezone(venue).utcoffset()
+            for moment in (self.starts_at, self.ends_at)
+            if moment is not None
         )
 
     def can_be_edited_by(self, user):
