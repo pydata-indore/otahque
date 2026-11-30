@@ -1301,6 +1301,32 @@ class EditFormTests(TestCase):
                      new_event_form()):
             self.assertNotIn('confirm_zone', form.fields)
 
+    def test_typed_seconds_are_kept(self):
+        # The admin can save a start with seconds; an edit that
+        # sends other seconds is a change, not a time left alone.
+        saved = self.clinic.starts_at + timedelta(seconds=30)
+        Event.objects.filter(pk=self.clinic.pk).update(
+            starts_at=saved
+        )
+        self.clinic.refresh_from_db()
+        form = edit_form(self.clinic,
+                         starts_at='2026-12-03T19:00:45')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['starts_at'].second,
+                         45)
+
+    def test_an_unknown_saved_zone_can_be_corrected(self):
+        Event.objects.filter(pk=self.clinic.pk).update(
+            timezone='Mars/Olympus'
+        )
+        self.clinic.refresh_from_db()
+        form = edit_form(self.clinic,
+                         timezone='America/New_York',
+                         confirm_zone='on')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().timezone,
+                         'America/New_York')
+
 
 class EditPageTests(TestCase):
     """Saving an edit: message, errors, and counts."""
