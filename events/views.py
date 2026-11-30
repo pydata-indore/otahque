@@ -38,11 +38,15 @@ def event_list(request):
     now = timezone.now()
     events = Event.objects.published().with_places()
     upcoming = events.upcoming(now)
+    past = events.past(now)
     if places_only:
         upcoming = upcoming.filter(places_left__gt=0)
+        # A past event cannot be joined, so it has no place
+        # left for anyone.
+        past = past.none()
     return render(request, 'events/list.html', {
         'upcoming': upcoming,
-        'past': events.past(now),
+        'past': past,
         'now': now,
         'places_only': places_only,
     })

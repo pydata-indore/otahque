@@ -21,8 +21,8 @@ database. The session holds only what may be lost.
 - /events/?places=1 saves places_only = True in the
   session; ?places=0 saves False; the same choice again
   saves nothing. A plain visit saves nothing, so no
-  session is made for a visitor. The filter leaves past
-  events, which cannot be joined, as they are.
+  session is made for a visitor. With the filter on, past
+  events, which cannot be joined, are left out.
 - Signing out flushes the session, and the filter with
   it. An expired session is the same as none.
 

@@ -2310,16 +2310,19 @@ class PlacesFilterTests(TestCase):
         self.assertContains(page, 'Django workshop')
         self.assertFalse(self.client.session['places_only'])
 
-    def test_the_note_says_the_filter_is_for_upcoming(self):
-        # Past events cannot be joined; the filter leaves them.
+    def test_the_filter_leaves_out_past_events(self):
+        # Past events cannot be joined, so the filter that shows
+        # only events with places left leaves them out.
         save_event(title='Old meetup',
                    starts_at=timezone.now() - timedelta(days=7))
         page = self.client.get('/events/?places=1')
-        self.assertContains(page, 'Old meetup')
+        self.assertNotContains(page, 'Old meetup')
         self.assertContains(
             page,
             'Showing only upcoming events with places left.',
         )
+        page = self.client.get('/events/?places=0')
+        self.assertContains(page, 'Old meetup')
 
     def test_the_same_choice_is_not_saved_again(self):
         self.client.get('/events/?places=1')
