@@ -15,14 +15,15 @@ def resolve_timezone(request):
     """Return the zone to show times in.
 
     The member's profile, then the browser's cookie,
-    then UTC.
+    then UTC. A zone tzdata does not know is skipped, so a
+    bad saved value cannot break every page.
     """
     user = request.user
     if user.is_authenticated:
         saved = Profile.objects.filter(
             user=user
         ).values_list('timezone', flat=True).first()
-        if saved:
+        if saved in KNOWN:
             return ZoneInfo(saved)
     name = request.COOKIES.get(COOKIE, '')
     if name in KNOWN:

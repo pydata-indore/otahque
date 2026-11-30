@@ -19,8 +19,10 @@ database. The session holds only what may be lost.
 ## The places filter
 
 - /events/?places=1 saves places_only = True in the
-  session; ?places=0 saves False. A plain visit saves
-  nothing, so no session is made for a visitor.
+  session; ?places=0 saves False; the same choice again
+  saves nothing. A plain visit saves nothing, so no
+  session is made for a visitor. The filter leaves past
+  events, which cannot be joined, as they are.
 - Signing out flushes the session, and the filter with
   it. An expired session is the same as none.
 
@@ -30,15 +32,15 @@ database. The session holds only what may be lost.
   max-age one year, SameSite=Lax; not HttpOnly, not
   signed: the browser writes it).
 - accounts.timezones.resolve_timezone(request): the
-  profile's zone, then the cookie if it names a real
-  zone, then UTC. to_user_time() converts one value.
+  profile's zone, then the cookie, each only if it names
+  a real zone, then UTC. to_user_time() converts one value.
 - accounts.middleware.TimezoneMiddleware, after
   AuthenticationMiddleware, activates that zone; admin
   pages are skipped and stay in UTC (Chapter 23).
 - events/when.html shows the venue's time, and "Your
-  time" when Event.differs_for() finds another UTC
-  offset at the start or the end (a clock change can fall
-  between them).
+  time" beside each time the viewer's zone shows at
+  another UTC offset (Event.start_differs() and
+  end_differs(); a clock change can fall between them).
 - EventForm and CopyForm clean under UTC (UtcCleaning);
   in_zone() reads typed times in the event's zone.
 

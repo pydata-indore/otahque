@@ -4,7 +4,10 @@
   {% timezone event.timezone %}
     {{ moment|date:shape }}
   {% endtimezone %}
-  {% if event.differs_for %}
+  {% if at and event.end_differs %}
+    <span class="your-time block text-sm">
+      Your time: {{ moment|date:shape }}</span>
+  {% elif not at and event.start_differs %}
     <span class="your-time block text-sm">
       Your time: {{ moment|date:shape }}</span>
   {% endif %}

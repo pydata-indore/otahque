@@ -162,21 +162,35 @@ class Event(models.Model):
             revoked_at__isnull=True
         ).values_list('member__display_name', flat=True))
 
+    def differs_at(self, moment, zone=None):
+        """Return whether zone shows moment at another time.
+
+        It is compared with the venue's zone; by default,
+        zone is the viewer's.
+        """
+        if moment is None:
+            return False
+        zone = zone or timezone.get_current_timezone()
+        venue = ZoneInfo(self.timezone)
+        return (moment.astimezone(zone).utcoffset()
+                != moment.astimezone(venue).utcoffset())
+
     def differs_for(self, zone=None):
         """Return whether zone shows another start or end time.
 
-        It is compared with the venue's zone; by default,
-        zone is the viewer's. The end is checked too, because
-        a clock change can fall between the two.
+        The end is checked too, because a clock change can fall
+        between the two.
         """
-        zone = zone or timezone.get_current_timezone()
-        venue = ZoneInfo(self.timezone)
-        return any(
-            moment.astimezone(zone).utcoffset()
-            != moment.astimezone(venue).utcoffset()
-            for moment in (self.starts_at, self.ends_at)
-            if moment is not None
-        )
+        return (self.differs_at(self.starts_at, zone)
+                or self.differs_at(self.ends_at, zone))
+
+    def start_differs(self):
+        """Return whether the viewer sees another start time."""
+        return self.differs_at(self.starts_at)
+
+    def end_differs(self):
+        """Return whether the viewer sees another end time."""
+        return self.differs_at(self.ends_at)
 
     def can_be_edited_by(self, user):
         """Return whether user organizes it with change_event."""
