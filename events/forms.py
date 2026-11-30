@@ -77,14 +77,20 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ['title', 'timezone', 'starts_at',
-                  'ends_at', 'location', 'capacity']
+        fields = ['title', 'description', 'timezone',
+                  'starts_at', 'ends_at', 'location',
+                  'capacity']
         labels = {'starts_at': 'Starts', 'ends_at': 'Ends'}
         help_texts = {
+            'description': 'Needed before the event can be '
+                           'published.',
             'location': 'A venue address, or Online.',
         }
-        widgets = {'starts_at': local_input(),
-                   'ends_at': local_input()}
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 5}),
+            'starts_at': local_input(),
+            'ends_at': local_input(),
+        }
 
     def __init__(self, *args, **kwargs):
         """Show saved times; ask before a zone change."""
@@ -197,3 +203,25 @@ class EventForm(forms.ModelForm):
         self.add_error('timezone', ValidationError(
             message, code='zone_changed', params=params,
         ))
+
+
+class CopyForm(forms.Form):
+    """The one thing a copy asks for: when it starts."""
+
+    starts_at = forms.DateTimeField(
+        label='New start', widget=local_input(),
+    )
+
+    def __init__(self, *args, event, **kwargs):
+        """Say which zone the new start is read in."""
+        super().__init__(*args, **kwargs)
+        self.event = event
+        self.fields['starts_at'].help_text = (
+            f'Read in {event.timezone}. The copy lasts as '
+            'long as the original.'
+        )
+
+    def clean_starts_at(self):
+        """Read the new start in the event's time zone."""
+        return in_zone(self.cleaned_data['starts_at'],
+                       self.event.timezone)

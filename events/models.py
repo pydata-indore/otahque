@@ -3,7 +3,8 @@ from zoneinfo import available_timezones
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
+from django.urls import reverse
 from django.utils import timezone
 
 
@@ -39,6 +40,22 @@ class EventQuerySet(models.QuerySet):
             '-ends_at'
         )
 
+    def organized_by(self, user):
+        """Return the events user organizes now, drafts first."""
+        draft_first = models.Case(
+            models.When(status=Event.Status.DRAFT, then=0),
+            models.When(
+                status=Event.Status.PUBLISHED, then=1
+            ),
+            default=2,
+        )
+        return self.filter(
+            organizer_assignments__member=user,
+            organizer_assignments__revoked_at__isnull=True,
+        ).annotate(
+            rank=draft_first
+        ).order_by('rank', 'starts_at')
+
     def with_places(self):
         """Add places_left: capacity minus active places."""
         taken = models.Count(
@@ -61,6 +78,7 @@ class Event(models.Model):
         CANCELLED = 'cancelled', 'Cancelled'
 
     title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     timezone = models.CharField(
@@ -108,6 +126,10 @@ class Event(models.Model):
     def __str__(self):
         return self.title
 
+    def get_absolute_url(self):
+        """Return the address of the event's own page."""
+        return reverse('events:detail', args=[self.pk])
+
     def add_organizer(self, member):
         """Make member a current organizer of this event."""
         return self.organizer_assignments.create(
@@ -125,10 +147,10 @@ class Event(models.Model):
     def is_visible_to(self, user):
         """Return whether user may see this event.
 
-        Published: everyone. Otherwise: organizers and
-        holders of the view_event permission.
+        Published and cancelled: everyone. A draft:
+        organizers and holders of view_event.
         """
-        if self.status == self.Status.PUBLISHED:
+        if self.status != self.Status.DRAFT:
             return True
         if user.has_perm('events.view_event'):
             return True
@@ -138,6 +160,78 @@ class Event(models.Model):
         """Return whether user organizes it with change_event."""
         return (user.has_perm('events.change_event')
                 and self.has_organizer(user))
+
+    def readiness_problems(self):
+        """List what stops this draft being published."""
+        problems = []
+        if not self.description.strip():
+            problems.append('Add a description.')
+        if self.starts_at <= timezone.now():
+            problems.append(
+                'Move the start to a time in the future.'
+            )
+        if not self.organizer_assignments.filter(
+                revoked_at__isnull=True).exists():
+            problems.append(
+                'Assign at least one current organizer.'
+            )
+        return problems
+
+    def publish(self):
+        """Publish a draft, or raise ValidationError."""
+        if self.status != self.Status.DRAFT:
+            raise ValidationError(
+                'Only a draft can be published.'
+            )
+        problems = self.readiness_problems()
+        if problems:
+            raise ValidationError(problems)
+        self.status = self.Status.PUBLISHED
+        self.save(update_fields=['status'])
+
+    def cancel(self):
+        """Cancel if published, or raise ValidationError."""
+        if self.status != self.Status.PUBLISHED:
+            raise ValidationError(
+                'Only a published event can be cancelled.'
+            )
+        self.status = self.Status.CANCELLED
+        self.save(update_fields=['status'])
+
+    def delete_draft(self):
+        """Delete a draft nobody registered for."""
+        if self.status != self.Status.DRAFT:
+            raise ValidationError(
+                'Only a draft can be deleted.'
+            )
+        if self.registrations.exists():
+            raise ValidationError(
+                'This draft has registrations, so it '
+                'is kept.'
+            )
+        with transaction.atomic():
+            self.organizer_assignments.all().delete()
+            self.delete()
+
+    def copy_as_draft(self, member, starts_at):
+        """Return a new draft with this event's details.
+
+        It starts at starts_at, organized by member.
+        """
+        with transaction.atomic():
+            copy = Event.objects.create(
+                title=self.title,
+                description=self.description,
+                timezone=self.timezone,
+                location=self.location,
+                capacity=self.capacity,
+                starts_at=starts_at,
+                ends_at=starts_at + (
+                    self.ends_at - self.starts_at
+                ),
+            )
+            copy.add_organizer(member)
+        return copy
 
     def places_taken(self):
         """Return how many members hold a place now."""

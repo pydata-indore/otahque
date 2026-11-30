@@ -15,7 +15,10 @@
     {% if messages %}
       <div role="status">
         {% for message in messages %}
-          <p class="alert alert-success">{{ message }}</p>
+          <p class="alert
+             {% if message.level_tag == 'error' %}alert-error
+             {% else %}alert-success{% endif %}">
+            {{ message }}</p>
         {% endfor %}
       </div>
     {% endif %}
