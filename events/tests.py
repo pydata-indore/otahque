@@ -2008,6 +2008,20 @@ class CopyTests(TestCase):
         cls.sai = member('sai@example.org')
         cls.raj = editor('raj@example.org')
 
+    def test_copying_needs_the_add_permission(self):
+        # A copy is a new event, so it needs what /events/new/
+        # needs, not only the right to change this one.
+        changer = member('lee@example.org', 'change_event')
+        event = future_draft(changer)
+        self.client.force_login(changer)
+        url = action_url('copy', event)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        response = self.client.post(
+            url, {'starts_at': '2027-02-04T19:00'}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Event.objects.count(), 1)
+
     def test_a_copy_is_a_new_draft_with_form_details(self):
         event = future_draft(
             self.sam, status=Event.Status.PUBLISHED,

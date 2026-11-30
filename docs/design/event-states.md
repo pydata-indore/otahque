@@ -14,7 +14,8 @@ the rule behind that one method with roles.
 - delete: a draft is removed. Refused when it is not a draft,
   or when any registration exists.
 - copy: any state to a new draft. Refused when the new start
-  is missing or unreadable.
+  is missing or unreadable. A copy is a new event, so it also
+  needs events.add_event, like the New event page.
 
 - There is no unpublish. Cancelled is final: run the event
   again by copying it.

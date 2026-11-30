@@ -173,8 +173,14 @@ def event_delete(request, event_id):
 @require_http_methods(['GET', 'POST'])
 @login_required
 def event_copy(request, event_id):
-    """Ask for a start, then copy the event as a draft."""
+    """Ask for a start, then copy the event as a draft.
+
+    A copy is a new event, so it also needs add_event, as the
+    New event page does.
+    """
     event = event_to_manage(request, event_id)
+    if not request.user.has_perm('events.add_event'):
+        raise PermissionDenied
     if request.method == 'POST':
         form = CopyForm(request.POST, event=event)
         if form.is_valid():
