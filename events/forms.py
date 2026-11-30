@@ -67,7 +67,7 @@ def reading(moment, zone_name):
 
 
 class EventForm(forms.ModelForm):
-    """Sam's new event. Status is not one of its fields."""
+    """An event, created or edited. Status is not a field."""
 
     timezone = forms.ChoiceField(
         choices=ZONE_CHOICES,
