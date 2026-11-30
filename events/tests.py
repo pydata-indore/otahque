@@ -1314,6 +1314,11 @@ class EditFormTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data['starts_at'].second,
                          45)
+        form = edit_form(self.clinic,
+                         starts_at='2026-12-03T19:00:00')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['starts_at'].second,
+                         0)
 
     def test_an_unknown_saved_zone_can_be_corrected(self):
         Event.objects.filter(pk=self.clinic.pk).update(
