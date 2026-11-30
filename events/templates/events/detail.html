@@ -6,24 +6,59 @@
 {% block content %}
   <article class="card space-y-4 border border-base-300
                   bg-base-100 p-6">
-    {% if event.status != 'published' %}
+    {% if event.status == 'draft' %}
       <p class="rounded-box border border-base-content
                 px-3 py-1 text-sm">
         {{ event.get_status_display }}: only its organizers
         and the administrator can see this page.</p>
+    {% elif event.status == 'cancelled' %}
+      <p><span class="badge badge-error">Cancelled</span>
+        This event is off.</p>
     {% endif %}
     <h1>{{ event.title }}</h1>
+    {% if event.description %}
+      <p>{{ event.description|linebreaksbr }}</p>
+    {% endif %}
     {% timezone event.timezone %}
       <p>From {{ event.starts_at|date:"l j F Y, H:i T" }}</p>
       <p>Until {{ event.ends_at|date:"l j F Y, H:i T" }}</p>
     {% endtimezone %}
     {% if now < event.ends_at %}
-      <p>{% include "events/places.html" %}</p>
+      {% if event.status != 'cancelled' %}
+        <p>{% include "events/places.html" %}</p>
+      {% endif %}
     {% endif %}
     <p>{{ event.location }}</p>
     {% if can_edit %}
-      <p><a href="{% url 'events:edit' event.pk %}">
-        Edit event</a></p>
+      <div class="space-y-3 border-t border-base-300 pt-4">
+        <p class="flex flex-wrap items-center gap-4">
+          <a href="{% url 'events:edit' event.pk %}">
+            Edit event</a>
+          <a href="{% url 'events:copy' event.pk %}">
+            Copy as a new draft</a>
+          {% if event.status == 'draft' %}
+            <a href="{% url 'events:delete' event.pk %}">
+              Delete draft</a>
+          {% endif %}
+        </p>
+        {% if event.status == 'draft' %}
+          <form method="post"
+                action="{% url 'events:publish' event.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">
+              Publish</button>
+          </form>
+        {% elif event.status == 'published' %}
+          <form method="post"
+                action="{% url 'events:cancel' event.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline">
+              Cancel event</button>
+            <span class="text-sm">Cancelling cannot be
+              undone. Members keep their places.</span>
+          </form>
+        {% endif %}
+      </div>
     {% endif %}
   </article>
   <p>

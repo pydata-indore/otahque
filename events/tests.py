@@ -4,18 +4,21 @@ from pathlib import Path
 
 from django.contrib import admin
 from django.contrib.admin.widgets import (
-    AdminDateWidget, FilteredSelectMultiple,
+    AdminDateWidget, AdminTextareaWidget, FilteredSelectMultiple,
 )
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import (
+    IntegrityError, connection, transaction,
+)
 from django.db.models import ProtectedError
 from django.forms import CheckboxInput
 from django.forms.renderers import get_default_renderer
 from django.template.loader import render_to_string
 from django.test import Client, SimpleTestCase, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import resolve, reverse
 from django.utils import timezone
 from registrations.models import Registration
@@ -181,21 +184,16 @@ class EventDetailTests(TestCase):
             response, 'Thursday 3 December 2026, 14:30 IST'
         )
 
-    def test_unpublished_events_are_hidden(self):
+    def test_drafts_are_hidden(self):
         response = self.client.get(
             f'/events/{self.event.pk}/'
         )
         self.assertContains(
             response, 'Leeds Central Library'
         )
-        for status in (Event.Status.DRAFT,
-                       Event.Status.CANCELLED):
-            with self.subTest(status=status):
-                event = save_event(status=status)
-                response = self.client.get(
-                    f'/events/{event.pk}/'
-                )
-                self.assertEqual(response.status_code, 404)
+        event = save_event(status=Event.Status.DRAFT)
+        response = self.client.get(f'/events/{event.pk}/')
+        self.assertEqual(response.status_code, 404)
 
     def test_missing_event(self):
         self.assertIs(
@@ -1051,8 +1049,9 @@ class FormMarkupTests(TestCase):
 
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
-        for text, count in (('class="fieldset"', 6),
+        for text, count in (('class="fieldset"', 7),
                             ('class="input w-full"', 5),
+                            ('class="textarea w-full"', 1),
                             ('class="select w-full"', 1)):
             self.assertContains(response, text, count=count)
         script = 'otahque/event-zone.js'
@@ -1081,6 +1080,7 @@ class FormMarkupTests(TestCase):
              'class="selectfilter"'),
             (CheckboxInput({'class': 'action-select'}),
              'class="action-select"'),
+            (AdminTextareaWidget(), 'class="vLargeTextField"'),
         ):
             with self.subTest(own=own):
                 html = widget.render(
@@ -1552,3 +1552,578 @@ class EditCsrfTests(TestCase):
             url, data | {'csrfmiddlewaretoken': token}
         )
         self.assertEqual(saved.status_code, 302)
+
+
+class DescriptionTests(TestCase):
+    """Descriptions: optional for drafts, shown on pages."""
+
+    def test_a_draft_saves_without_one(self):
+        form = new_event_form()
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().description, '')
+
+    def test_it_follows_the_title_and_is_saved(self):
+        names = list(EventForm().fields)
+        self.assertEqual(names[:2], ['title', 'description'])
+        form = new_event_form(description='For beginners.')
+        saved = form.save()
+        self.assertEqual(saved.description, 'For beginners.')
+
+    def test_the_page_keeps_line_breaks(self):
+        event = save_event(description='One.\nTwo & three.')
+        url = reverse('events:detail', args=[event.pk])
+        response = self.client.get(url)
+        self.assertContains(
+            response, 'One.<br>Two &amp; three.'
+        )
+
+
+class AbsoluteUrlTests(TestCase):
+    """An event knows the address of its own page."""
+
+    def test_an_event_knows_its_page(self):
+        event = save_event()
+        self.assertEqual(event.get_absolute_url(),
+                         f'/events/{event.pk}/')
+
+    def test_the_admin_offers_view_on_site(self):
+        boss = member('admin@example.org')
+        boss.is_staff = boss.is_superuser = True
+        boss.save()
+        event = save_event()
+        self.client.force_login(boss)
+        response = self.client.get(
+            admin_url(Event, 'change', event.pk)
+        )
+        self.assertContains(response, 'View on site')
+
+
+def future_draft(organizer=None, **changes):
+    """Create a complete draft that starts next week."""
+    fields = {
+        'status': Event.Status.DRAFT,
+        'starts_at': timezone.now() + timedelta(days=7),
+        'description': 'Bring a laptop and a question.',
+    }
+    event = save_event(**(fields | changes))
+    if organizer:
+        event.add_organizer(organizer)
+    return event
+
+
+def action_url(name, event):
+    """Return the address of the named action on event."""
+    return reverse(f'events:{name}', args=[event.pk])
+
+
+class MyEventsTests(TestCase):
+    """My events lists what a member organizes now."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.sai = member('sai@example.org')
+        cls.url = reverse('events:manage')
+        cls.draft = future_draft(cls.sam, title='Clinic')
+        cls.live = save_event(title='Meetup')
+        cls.live.add_organizer(cls.sam)
+        cls.off = save_event(
+            title='Walk', status=Event.Status.CANCELLED
+        )
+        cls.off.add_organizer(cls.sam)
+        save_event(title='Run by someone else')
+
+    def test_the_address(self):
+        self.assertEqual(self.url, '/events/manage/')
+
+    def test_visitor_and_plain_member_are_kept_out(self):
+        response = self.client.get(self.url)
+        sign_in = reverse('admin:login')
+        self.assertRedirects(
+            response, f'{sign_in}?next={self.url}',
+            fetch_redirect_response=False,
+        )
+        self.client.force_login(self.sai)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_drafts_first_with_tags_and_only_his_own(self):
+        self.client.force_login(self.sam)
+        response = self.client.get(self.url)
+        html = response.content.decode()
+        order = [html.index(t) for t in
+                 ('Clinic', 'Meetup', 'Walk')]
+        self.assertEqual(order, sorted(order))
+        self.assertNotContains(response, 'someone else')
+        for tag in ('Draft', 'Published', 'Cancelled'):
+            self.assertContains(response, f'{tag}</span>')
+
+    def test_a_revoked_assignment_leaves_the_list(self):
+        place = self.live.organizer_assignments.get()
+        place.revoked_at = timezone.now()
+        place.save()
+        self.client.force_login(self.sam)
+        response = self.client.get(self.url)
+        self.assertNotContains(response, 'Meetup')
+
+    def test_more_events_do_not_mean_more_queries(self):
+        self.client.force_login(self.sam)
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(self.url)
+        for number in range(5):
+            future_draft(self.sam, title=f'Extra {number}')
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(self.url)
+        self.assertEqual(len(few), len(many))
+
+
+class ReadinessTests(TestCase):
+    """What stops a draft from being published."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+
+    def test_a_complete_draft_has_no_problems(self):
+        event = future_draft(self.sam)
+        self.assertEqual(event.readiness_problems(), [])
+
+    def test_every_missing_detail_is_named(self):
+        event = future_draft(
+            description='  ',
+            starts_at=timezone.now() - timedelta(days=1),
+        )
+        self.assertEqual(event.readiness_problems(), [
+            'Add a description.',
+            'Move the start to a time in the future.',
+            'Assign at least one current organizer.',
+        ])
+
+    def test_a_refused_publish_changes_nothing(self):
+        event = future_draft(self.sam, description='')
+        with self.assertRaises(ValidationError) as caught:
+            event.publish()
+        self.assertEqual(caught.exception.messages,
+                         ['Add a description.'])
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.DRAFT)
+
+
+class PublishTests(TestCase):
+    """Who may publish, and what publishing needs."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.sai = member('sai@example.org')
+
+    def post(self, event, person):
+        """Sign in as person and publish event."""
+        self.client.force_login(person)
+        return self.client.post(action_url('publish', event))
+
+    def status(self, url):
+        """Return the status code of a GET to url."""
+        return self.client.get(url).status_code
+
+    def test_an_organizer_publishes_a_complete_draft(self):
+        event = future_draft(self.sam)
+        response = self.post(event, self.sam)
+        self.assertRedirects(
+            response, event.get_absolute_url(),
+            fetch_redirect_response=False,
+        )
+        event.refresh_from_db()
+        self.assertEqual(
+            event.status, Event.Status.PUBLISHED
+        )
+        page = self.client.get(event.get_absolute_url())
+        self.assertContains(page, 'Published.')
+
+    def test_missing_details_are_shown_and_it_stays_a_draft(
+            self):
+        event = future_draft(
+            self.sam, description='',
+            starts_at=timezone.now() - timedelta(days=1),
+        )
+        self.post(event, self.sam)
+        page = self.client.get(event.get_absolute_url())
+        self.assertContains(page, 'Add a description.')
+        self.assertContains(
+            page, 'Move the start to a time in the future.'
+        )
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.DRAFT)
+
+    def test_a_member_who_may_not_edit_is_refused(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        response = self.post(event, self.sai)
+        self.assertEqual(response.status_code, 403)
+
+    def test_a_hidden_draft_is_not_found(self):
+        event = future_draft(self.sam)
+        response = self.post(event, self.sai)
+        self.assertEqual(response.status_code, 404)
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.DRAFT)
+
+    def test_a_published_event_is_not_published_again(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        response = self.post(event, self.sam)
+        page = self.client.get(response['Location'])
+        self.assertContains(
+            page, 'Only a draft can be published.'
+        )
+
+    def test_a_get_does_not_publish(self):
+        event = future_draft(self.sam)
+        self.client.force_login(self.sam)
+        response = self.client.get(
+            action_url('publish', event)
+        )
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response['Allow'], 'POST')
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.DRAFT)
+
+    def test_visitors_see_it_once_it_is_published(self):
+        event = future_draft(self.sam)
+        url = event.get_absolute_url()
+        self.assertEqual(self.status(url), 404)
+        self.post(event, self.sam)
+        self.client.logout()
+        self.assertEqual(self.status(url), 200)
+
+    def test_the_button_is_for_organizers_of_drafts(self):
+        draft = future_draft(self.sam)
+        live = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        self.client.force_login(self.sam)
+        page = self.client.get(draft.get_absolute_url())
+        self.assertContains(
+            page, f'action="{action_url("publish", draft)}"'
+        )
+        page = self.client.get(live.get_absolute_url())
+        self.assertNotContains(
+            page, f'action="{action_url("publish", live)}"'
+        )
+
+
+class CancelTests(TestCase):
+    """Cancelling published events, and who may."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.sai = member('sai@example.org')
+
+    def cancel(self, event, person):
+        """Sign in as person and cancel event."""
+        self.client.force_login(person)
+        return self.client.post(action_url('cancel', event))
+
+    def test_an_organizer_cancels_a_published_event(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        response = self.cancel(event, self.sam)
+        self.assertRedirects(
+            response, event.get_absolute_url(),
+            fetch_redirect_response=False,
+        )
+        event.refresh_from_db()
+        self.assertEqual(
+            event.status, Event.Status.CANCELLED
+        )
+
+    def test_a_draft_cannot_be_cancelled(self):
+        event = future_draft(self.sam)
+        response = self.cancel(event, self.sam)
+        page = self.client.get(response['Location'])
+        self.assertContains(
+            page, 'Only a published event can be cancelled.'
+        )
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.DRAFT)
+
+    def test_everyone_sees_the_tag_and_no_places(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        self.cancel(event, self.sam)
+        self.client.logout()
+        page = self.client.get(event.get_absolute_url())
+        self.assertContains(page, '>Cancelled</span>')
+        self.assertNotContains(page, 'places')
+
+    def test_registrations_are_kept(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        place = Registration.objects.create(
+            event=event, member=self.sai
+        )
+        self.cancel(event, self.sam)
+        place.refresh_from_db()
+        self.assertEqual(place.status,
+                         Registration.Status.ACTIVE)
+        self.client.force_login(self.sai)
+        page = self.client.get(event.get_absolute_url())
+        self.assertContains(page, '>Cancelled</span>')
+
+    def test_it_leaves_the_event_list(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED,
+            title='Gone',
+        )
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Gone')
+        self.cancel(event, self.sam)
+        self.client.logout()
+        page = self.client.get('/events/')
+        self.assertNotContains(page, 'Gone')
+
+    def test_a_non_organizer_and_a_get_are_refused(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        response = self.cancel(event, self.sai)
+        self.assertEqual(response.status_code, 403)
+        self.client.force_login(self.sam)
+        response = self.client.get(
+            action_url('cancel', event)
+        )
+        self.assertEqual(response.status_code, 405)
+        event.refresh_from_db()
+        self.assertEqual(
+            event.status, Event.Status.PUBLISHED
+        )
+
+
+class DeleteTests(TestCase):
+    """Only a draft nobody registered for is deleted."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.sai = member('sai@example.org')
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def kept(self, event):
+        """Return whether event is still in the database."""
+        return Event.objects.filter(pk=event.pk).exists()
+
+    def test_a_get_shows_the_page_and_deletes_nothing(self):
+        draft = future_draft(self.sam)
+        response = self.client.get(
+            action_url('delete', draft)
+        )
+        self.assertTemplateUsed(
+            response, 'events/delete.html'
+        )
+        self.assertContains(response, 'cannot be undone')
+        self.assertTrue(self.kept(draft))
+
+    def test_a_post_deletes_the_draft_and_assignments(self):
+        draft = future_draft(self.sam)
+        response = self.client.post(
+            action_url('delete', draft)
+        )
+        self.assertRedirects(
+            response, reverse('events:manage'),
+            fetch_redirect_response=False,
+        )
+        self.assertFalse(self.kept(draft))
+        self.assertFalse(
+            OrganizerAssignment.objects.exists()
+        )
+        page = self.client.get(reverse('events:manage'))
+        self.assertContains(page, 'Draft deleted.')
+
+    def test_a_draft_with_registrations_is_kept(self):
+        draft = future_draft(self.sam)
+        Registration.objects.create(
+            event=draft, member=self.sai
+        )
+        response = self.client.post(
+            action_url('delete', draft)
+        )
+        page = self.client.get(response['Location'])
+        self.assertContains(page, 'has registrations')
+        self.assertTrue(self.kept(draft))
+        places = draft.organizer_assignments.count()
+        self.assertEqual(places, 1)
+
+    def test_published_and_cancelled_events_are_kept(self):
+        for status in (Event.Status.PUBLISHED,
+                       Event.Status.CANCELLED):
+            with self.subTest(status=status):
+                event = future_draft(self.sam, status=status)
+                for send in (self.client.get,
+                             self.client.post):
+                    response = send(
+                        action_url('delete', event)
+                    )
+                    code = response.status_code
+                    self.assertEqual(code, 302)
+                self.assertTrue(self.kept(event))
+
+    def test_a_non_organizer_is_refused(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        self.client.force_login(self.sai)
+        for send in (self.client.get, self.client.post):
+            response = send(action_url('delete', event))
+            self.assertEqual(response.status_code, 403)
+        self.assertTrue(self.kept(event))
+
+    def test_another_method_is_refused(self):
+        draft = future_draft(self.sam)
+        url = action_url('delete', draft)
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(self.kept(draft))
+
+
+class CopyTests(TestCase):
+    """A copy is a new draft starting when asked."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.sai = member('sai@example.org')
+        cls.raj = editor('raj@example.org')
+
+    def test_a_copy_is_a_new_draft_with_form_details(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED,
+            title='Weekly clinic', timezone='Asia/Kolkata',
+            capacity=25, location='Online',
+        )
+        event.add_organizer(self.raj)
+        Registration.objects.create(
+            event=event, member=self.sai
+        )
+        self.client.force_login(self.sam)
+        response = self.client.post(
+            action_url('copy', event),
+            {'starts_at': '2027-02-04T19:00'},
+        )
+        copy = Event.objects.exclude(pk=event.pk).get()
+        self.assertRedirects(
+            response, reverse('events:edit', args=[copy.pk]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(copy.status, Event.Status.DRAFT)
+        self.assertEqual(
+            (copy.title, copy.description, copy.location,
+             copy.timezone, copy.capacity),
+            (event.title, event.description, event.location,
+             event.timezone, event.capacity),
+        )
+        self.assertEqual(copy.ends_at - copy.starts_at,
+                         event.ends_at - event.starts_at)
+        self.assertEqual(
+            copy.starts_at,
+            datetime(2027, 2, 4, 13, 30, tzinfo=UTC),
+        )
+        self.assertFalse(copy.registrations.exists())
+        members = [a.member for a in
+                   copy.organizer_assignments.all()]
+        self.assertEqual(members, [self.sam])
+
+    def test_a_cancelled_event_can_be_copied(self):
+        event = future_draft(
+            self.sam, status=Event.Status.CANCELLED
+        )
+        self.client.force_login(self.sam)
+        self.client.post(action_url('copy', event),
+                         {'starts_at': '2027-02-04T19:00'})
+        self.assertEqual(Event.objects.count(), 2)
+        event.refresh_from_db()
+        self.assertEqual(
+            event.status, Event.Status.CANCELLED
+        )
+
+    def test_a_bad_start_copies_nothing(self):
+        event = future_draft(self.sam)
+        self.client.force_login(self.sam)
+        page = self.client.get(action_url('copy', event))
+        self.assertContains(page, 'type="datetime-local"')
+        response = self.client.post(
+            action_url('copy', event), {'starts_at': ''}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Event.objects.count(), 1)
+
+    def test_a_non_organizer_is_refused(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        self.client.force_login(self.sai)
+        for send in (self.client.get, self.client.post):
+            response = send(action_url('copy', event))
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(Event.objects.count(), 1)
+
+
+class ActionCsrfTests(TestCase):
+    """Each action refuses a post without the token."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+
+    def send(self, name, event, data=None):
+        """Post without, then with, the page's token."""
+        data = data or {}
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.sam)
+        url = action_url(name, event)
+        refused = browser.post(url, data)
+        self.assertEqual(refused.status_code, 403)
+        self.assertEqual(Event.objects.count(), 1)
+        page = browser.get(url if name == 'copy'
+                           else event.get_absolute_url())
+        token = str(page.context['csrf_token'])
+        sent = browser.post(
+            url, data | {'csrfmiddlewaretoken': token}
+        )
+        self.assertEqual(sent.status_code, 302)
+
+    def test_publish_needs_the_token(self):
+        event = future_draft(self.sam)
+        self.send('publish', event)
+        event.refresh_from_db()
+        self.assertEqual(
+            event.status, Event.Status.PUBLISHED
+        )
+
+    def test_cancel_needs_the_token(self):
+        event = future_draft(
+            self.sam, status=Event.Status.PUBLISHED
+        )
+        self.send('cancel', event)
+        event.refresh_from_db()
+        self.assertEqual(
+            event.status, Event.Status.CANCELLED
+        )
+
+    def test_delete_needs_the_token(self):
+        event = future_draft(self.sam)
+        self.send('delete', event)
+        self.assertFalse(Event.objects.exists())
+
+    def test_copy_needs_the_token(self):
+        event = future_draft(self.sam)
+        self.send('copy', event,
+                  {'starts_at': '2027-02-04T19:00'})
+        self.assertEqual(Event.objects.count(), 2)

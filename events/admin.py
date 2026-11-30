@@ -44,7 +44,8 @@ class EventAdmin(admin.ModelAdmin):
     list_filter = ['status']
     search_fields = ['title', 'location']
     ordering = ['-starts_at']
-    fields = ['title', 'status', 'starts_at', 'ends_at',
+    fields = ['title', 'description', 'status',
+              'starts_at', 'ends_at',
               'timezone', 'local_start', 'location',
               'capacity']
     readonly_fields = ['local_start']
