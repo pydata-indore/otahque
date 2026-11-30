@@ -33,7 +33,8 @@ going through a pull request and a Qodo review before it reaches the book.
 | Editing an event, and the validation lifecycle | 25 | Written during the hackathon; chapter drafted |
 | Publishing, cancelling, and deleting an event | 26 | Written during the hackathon; chapter drafted |
 | Authentication and account workflows | 27 | Written during the hackathon; chapter drafted |
-| Forms, accounts, permissions, registration | 28 to 34 | Planned |
+| Sessions, cookies, and time zones | 28 | Written during the hackathon; chapter drafted |
+| Forms, accounts, permissions, registration | 29 to 34 | Planned |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

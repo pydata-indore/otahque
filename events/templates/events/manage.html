@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load tz %}
 
 {% block title %}My events | Otahque{% endblock %}
 
@@ -22,10 +21,8 @@
             <span class="badge badge-error">Cancelled</span>
           {% endif %}
         </p>
-        {% timezone event.timezone %}
-          <p class="text-sm">
-            {{ event.starts_at|date:"D j M Y, H:i T" }}</p>
-        {% endtimezone %}
+        <p class="text-sm">
+          {% include "events/when.html" %}</p>
         <p class="flex flex-wrap items-center gap-4 text-sm">
           <a href="{% url 'events:edit' event.pk %}">Edit</a>
           <a href="{% url 'events:copy' event.pk %}">Copy</a>

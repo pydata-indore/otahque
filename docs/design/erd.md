@@ -12,10 +12,16 @@ erDiagram
     EVENT ||--o{ REGISTRATION : "has"
     MEMBER ||--o{ ORGANIZER_ASSIGNMENT : "holds"
     EVENT ||--o{ ORGANIZER_ASSIGNMENT : "is run through"
+    MEMBER ||--o| PROFILE : "has"
     MEMBER {
         int id PK
         text email UK
         text display_name
+    }
+    PROFILE {
+        int id PK
+        int user_id FK
+        text timezone "IANA name, blank = not set"
     }
     EVENT {
         int id PK

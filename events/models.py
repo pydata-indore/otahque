@@ -1,5 +1,5 @@
 """Models for Otahque's events."""
-from zoneinfo import available_timezones
+from zoneinfo import ZoneInfo, available_timezones
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -161,6 +161,19 @@ class Event(models.Model):
         return list(self.organizer_assignments.filter(
             revoked_at__isnull=True
         ).values_list('member__display_name', flat=True))
+
+    def differs_for(self, zone=None):
+        """Return whether zone shows another start time.
+
+        It is compared with the venue's zone; by default,
+        zone is the viewer's.
+        """
+        zone = zone or timezone.get_current_timezone()
+        start = self.starts_at
+        venue = start.astimezone(ZoneInfo(self.timezone))
+        return start.astimezone(zone).utcoffset() != (
+            venue.utcoffset()
+        )
 
     def can_be_edited_by(self, user):
         """Return whether user organizes it with change_event."""
