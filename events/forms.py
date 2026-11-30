@@ -1,6 +1,8 @@
 """The events app's forms."""
 from datetime import UTC
-from zoneinfo import ZoneInfo, available_timezones
+from zoneinfo import (
+    ZoneInfo, ZoneInfoNotFoundError, available_timezones,
+)
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -48,6 +50,14 @@ def in_zone(value, zone_name):
     )
 
 
+def known_zone(name):
+    """Return the zone called name, or None if there is none."""
+    try:
+        return ZoneInfo(name)
+    except (ValueError, ZoneInfoNotFoundError):
+        return None
+
+
 def reading(moment, zone_name):
     """Say when moment is, in zone_name and in UTC."""
     local = moment.astimezone(ZoneInfo(zone_name))
@@ -93,8 +103,14 @@ class EventForm(forms.ModelForm):
             )
 
     def show_saved_times(self):
-        """Show stored times as typed in the event's zone."""
-        zone = ZoneInfo(self.saved_zone)
+        """Show stored times as typed in the event's zone.
+
+        A zone saved without validation, from the shell, is
+        skipped, so the page still opens to correct it.
+        """
+        zone = known_zone(self.saved_zone)
+        if zone is None:
+            return
         for name in ('starts_at', 'ends_at'):
             moment = getattr(self.instance, name)
             local = moment.astimezone(zone)
@@ -144,11 +160,16 @@ class EventForm(forms.ModelForm):
         return data
 
     def read_time(self, name, value, zone):
-        """Keep a time left alone; read others in zone."""
+        """Keep a time left alone; read others in zone.
+
+        A time sent with seconds was typed, not left alone.
+        """
         typed = timezone.make_naive(value)
-        unchanged = (zone == self.saved_zone and
-                     typed.strftime(BOX_FORMAT)
-                     == self.shown[name])
+        unchanged = (zone == self.saved_zone
+                     and not typed.second
+                     and not typed.microsecond
+                     and typed.strftime(BOX_FORMAT)
+                     == self.shown.get(name))
         if unchanged:
             return getattr(self.instance, name)
         return in_zone(value, zone)
@@ -165,8 +186,11 @@ class EventForm(forms.ModelForm):
             message = ('Saved now: %(saved)s. With this '
                        'zone: %(new)s. ' + message)
             params = {
-                'saved': reading(self.instance.starts_at,
-                                 self.saved_zone),
+                'saved': reading(
+                    self.instance.starts_at,
+                    self.saved_zone
+                    if known_zone(self.saved_zone) else 'UTC',
+                ),
                 'new': reading(starts, zone),
             }
         self.add_error('timezone', ValidationError(
