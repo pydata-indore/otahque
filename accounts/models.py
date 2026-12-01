@@ -78,6 +78,11 @@ class Profile(models.Model):
     # Chapter 42: shown beside the member's name on the
     # events they organize; a copy Otahque made.
     photo = models.ImageField(upload_to=photo_name, blank=True)
+    # Chapter 43: organizers' announcements may be turned
+    # off; messages about the member's own place may not.
+    announcement_emails = models.BooleanField(
+        'email me announcements', default=True,
+    )
 
     def __str__(self):
         return f'Profile of {self.user}'

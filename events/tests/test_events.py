@@ -592,9 +592,10 @@ class PlacesLeftTests(TestCase):
             'badge-warning">Full</span>', html=True,
         )
         self.assertNotContains(response, 'of 5 places left')
-        # The registration panel counts places again, and
-        # the gallery is read (Chapter 42).
-        with self.assertNumQueries(4):
+        # The registration panel counts places again; the
+        # gallery (Chapter 42) and the public announcements
+        # (Chapter 43) are read.
+        with self.assertNumQueries(5):
             response = self.client.get(
                 f'/events/{self.meetup.pk}/'
             )

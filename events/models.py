@@ -1,8 +1,10 @@
 """Models for Otahque's events."""
+from datetime import timedelta
 from zoneinfo import ZoneInfo, available_timezones
 
 from allauth.account.utils import has_verified_email
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -32,6 +34,10 @@ CAPACITY_MESSAGE = 'Capacity must be more than 0.'
 GALLERY_LIMIT = 12
 GALLERY_FULL = ('This gallery has 12 photos, the most it can '
                 'hold. Remove one first.')
+# Announcements per event in any 24 hours (Chapter 43).
+ANNOUNCE_LIMIT = 3
+ANNOUNCE_FULL = ('This event has sent 3 announcements in the '
+                 'last 24 hours, the most it may. Try later.')
 ORGANIZERS = 'Organizers'
 ADDED = AuditEvent.Action.ADD_ORGANIZER
 REMOVED = AuditEvent.Action.REMOVE_ORGANIZER
@@ -581,6 +587,47 @@ class Event(models.Model):
                 position=event.photos.count() + 1,
             )
 
+    def holders(self):
+        """Return the members who hold an active place."""
+        return get_user_model().objects.filter(
+            registrations__event=self,
+            registrations__status='active',
+        ).order_by('pk')
+
+    def announcement_recipients(self):
+        """Return the holders who want announcements.
+
+        A member who never opened their profile has no
+        Profile row, and gets announcements by default.
+        """
+        return self.holders().exclude(
+            profile__announcement_emails=False,
+        )
+
+    def announce(self, author, body, public):
+        """Store an announcement, or raise ValidationError.
+
+        Only a published event may announce, at most
+        ANNOUNCE_LIMIT times in 24 hours, counted under the
+        lock, so two quick sends cannot both be the fourth.
+        """
+        with transaction.atomic():
+            event = self.locked()
+            if event.status != self.Status.PUBLISHED:
+                raise ValidationError(
+                    'Only a published event can send '
+                    'announcements.'
+                )
+            day_ago = timezone.now() - timedelta(days=1)
+            recent = event.announcements.filter(
+                sent_at__gt=day_ago
+            )
+            if recent.count() >= ANNOUNCE_LIMIT:
+                raise ValidationError(ANNOUNCE_FULL)
+            return event.announcements.create(
+                author=author, body=body, public=public,
+            )
+
     def places_taken(self):
         """Return how many members hold a place now."""
         return self.registrations.active().count()
@@ -759,6 +806,32 @@ class EventPhoto(models.Model):
         with transaction.atomic():
             delete_later(self.image)
             self.delete()
+
+
+class Announcement(models.Model):
+    """A short message from an event's organizers."""
+
+    event = models.ForeignKey(
+        Event, on_delete=models.CASCADE,
+        related_name='announcements',
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, related_name='+',
+    )
+    body = models.TextField(max_length=1000)
+    public = models.BooleanField(
+        'show on the event page', default=False,
+        help_text='Unticked: emailed to members with places '
+                  'only.',
+    )
+    sent_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-sent_at', '-pk']
+
+    def __str__(self):
+        return f'Announcement for {self.event}'
 
 
 class OrganizerAssignment(models.Model):

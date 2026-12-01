@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Announcements for {{ event.title }} |
+  Otahque{% endblock %}
+
+{% block content %}
+  <h1>Announcements for {{ event.title }}</h1>
+  <p class="notice-card">This goes by email to
+    {{ recipients }} member{{ recipients|pluralize }} holding
+    places, each their own copy. Members can turn
+    announcements off; emails about their own places always
+    arrive. At most 3 in 24 hours.</p>
+  <form method="post" class="card space-y-4 border
+        border-base-300 bg-base-100 p-6">
+    {% csrf_token %}
+    {{ form }}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        Send announcement</button>
+    </div>
+  </form>
+  {% if announcements %}
+    <h2 class="text-lg font-semibold">Sent</h2>
+    <ul class="space-y-3">
+      {% for item in announcements %}
+        <li class="announcement-card">
+          <p class="text-sm">{{ item.sent_at|date:"j F, H:i" }}
+            {{ item.sent_at|date:"T" }} ·
+            {% if item.public %}On the event page{% else %}
+            Emailed only{% endif %}</p>
+          <p>{{ item.body|linebreaksbr }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <p>
+    <a href="{{ event.get_absolute_url }}">
+      Back to the event</a>
+  </p>
+{% endblock %}

@@ -31,10 +31,12 @@ from django.views.decorators.http import (
 from audit.models import AuditEvent, record
 from registrations.forms import QuestionFormSet
 
+from . import emails
+from .emails import after_commit
 from .forms import (
-    CopyForm, EventFilterForm, EventForm, GalleryPhotoForm,
-    MyEventsForm, OrganizerForm, PictureForm,
-    RemoveOrganizerForm, VersionForm,
+    AnnouncementForm, CopyForm, EventFilterForm, EventForm,
+    GalleryPhotoForm, MyEventsForm, OrganizerForm,
+    PictureForm, RemoveOrganizerForm, VersionForm,
 )
 from .images import replace
 from .models import (
@@ -166,13 +168,15 @@ class EventDetailView(DetailView):
         return event
 
     def get_context_data(self, **kwargs):
-        """Add the time, edit link, photos, and the panel."""
+        """Add the time, links, pictures, news, and panel."""
         now = timezone.now()
         user = self.request.user
         return super().get_context_data(**kwargs) | {
             'now': now,
             'can_edit': self.object.can_be_edited_by(user),
             'photos': self.object.photos.all(),
+            'announcements': self.object.announcements.filter(
+                public=True)[:5],
         } | registration_panel(self.object, user, now)
 
 
@@ -299,6 +303,11 @@ def save_edit(request, event):
             changed.append('questions')
         record(request.user, Action.EDIT_EVENT, event,
                fields=changed)
+        # Chapter 43: tell members holding places, after
+        # commit, if the time or the place changed.
+        told = [name for name in changed if name in emails.TOLD]
+        if told and event.status == Event.Status.PUBLISHED:
+            after_commit(emails.event_changed, event, told)
     return None
 
 
@@ -430,6 +439,7 @@ def event_cancel(request, event_id):
             event.cancel()
             record(request.user, Action.CANCEL_EVENT,
                    event)
+            after_commit(emails.event_cancelled, event)
     except ValidationError as error:
         refuse(request, error)
     else:
@@ -668,3 +678,33 @@ def remove_photo(request, event_id, photo_id):
     photo = get_object_or_404(event.photos, pk=photo_id)
     photo.remove()
     return saved(request, event, 'photos', 'Photo removed.')
+
+
+@require_http_methods(['GET', 'POST'])
+def event_announcements(request, event_id):
+    """Write to the members who hold places, for organizers.
+
+    The announcement is stored, recorded, and emailed after
+    commit, one message to each member who wants them.
+    """
+    event = event_to_manage(request, event_id, Action.ANNOUNCE)
+    form = AnnouncementForm()
+    if request.method == 'POST':
+        form = AnnouncementForm(request.POST)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    sent = event.announce(
+                        request.user, **form.cleaned_data)
+                    record(request.user, Action.ANNOUNCE, event)
+                    after_commit(emails.announced, sent)
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(request, 'Announcement sent.')
+                return redirect('events:announcements', event.pk)
+    return render(request, 'events/announcements.html', {
+        'event': event, 'form': form,
+        'announcements': event.announcements.all(),
+        'recipients': event.announcement_recipients().count(),
+    })

@@ -42,6 +42,7 @@
           <p>{{ event.description|linebreaksbr }}</p>
         {% endif %}
         {% include "events/facts.html" %}
+        {% include "events/announcement_cards.html" %}
         {% include "events/gallery.html" %}
       </div>
       {% include "registrations/panel.html" %}
@@ -55,6 +56,8 @@
             Copy as a new draft</a>
           <a href="{% url 'events:pictures' event.pk %}">
             Cover and photos</a>
+          <a href="{% url 'events:announcements' event.pk %}">
+            Announcements</a>
           {% if event.status == 'draft' %}
             <a href="{% url 'events:delete' event.pk %}">
               Delete draft</a>
