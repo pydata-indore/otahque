@@ -182,8 +182,8 @@ class EventDetailTests(TestCase):
 
     def test_missing_event(self):
         self.assertIs(
-            resolve('/events/999/').func,
-            views.event_detail,
+            resolve('/events/999/').func.view_class,
+            views.EventDetailView,
         )
         response = self.client.get('/events/999/')
         self.assertEqual(response.status_code, 404)

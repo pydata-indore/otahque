@@ -110,6 +110,29 @@
   }
 
   /* A form's buttons side by side, at their natural width. */
+  /* Labelled facts, such as an event's time and place
+     (Chapter 35): one column on phones, label and value
+     side by side from 40rem. */
+  .facts {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+  }
+  .facts dt {
+    padding-top: 0.125rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .facts dd {
+    margin: 0 0 0.75rem;
+  }
+  @media (width >= 40rem) {
+    .facts {
+      grid-template-columns: max-content 1fr;
+    }
+    .facts dd {
+      margin: 0;
+    }
+  }
   .form-actions {
     display: flex;
     flex-wrap: wrap;
