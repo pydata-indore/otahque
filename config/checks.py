@@ -10,6 +10,8 @@ from django.core.checks import Error, Warning, register
 
 # Django's own default, from django/conf/global_settings.py.
 DJANGO_FROM_EMAIL = 'webmaster@localhost'
+# Otahque's own default for SITE_URL (Chapter 43).
+LOCAL_SITE_URL = 'http://127.0.0.1:8000'
 
 
 @register('otahque')
@@ -50,4 +52,17 @@ def check_from_email(app_configs, **kwargs):
         hint='Set DJANGO_FROM_EMAIL to an address members can '
              'reply to.',
         id='otahque.W003',
+    )]
+
+
+@register('otahque', deploy=True)
+def check_site_url(app_configs, **kwargs):
+    """Warn when links in emails would point to a laptop."""
+    if settings.SITE_URL != LOCAL_SITE_URL:
+        return []
+    return [Warning(
+        f'Links in emails would point to {LOCAL_SITE_URL}.',
+        hint='Set DJANGO_SITE_URL to the address members '
+             'use, such as https://otahque.tech.',
+        id='otahque.W004',
     )]

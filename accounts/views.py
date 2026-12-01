@@ -35,6 +35,7 @@ class ProfileView(FormView):
             'company': profile.company,
             'college': profile.college,
             'website': profile.website,
+            'announcement_emails': profile.announcement_emails,
         }
 
     def get_context_data(self, **kwargs):

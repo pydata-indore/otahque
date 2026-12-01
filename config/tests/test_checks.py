@@ -30,7 +30,7 @@ class TimeZoneCheckTests(SimpleTestCase):
 
 
 class DeployCheckTests(SimpleTestCase):
-    """otahque.W002 and W003 describe production settings."""
+    """otahque.W002 to W004 describe production settings."""
 
     @override_settings(ADMIN_URL='admin/')
     def test_the_default_admin_address(self):
@@ -50,8 +50,19 @@ class DeployCheckTests(SimpleTestCase):
     def test_a_real_from_address(self):
         self.assertEqual(checks.check_from_email(None), [])
 
+    # Chapter 43: links in emails.
+    @override_settings(SITE_URL='http://127.0.0.1:8000')
+    def test_this_computers_site_url(self):
+        self.assertEqual(ids(checks.check_site_url(None)),
+                         ['otahque.W004'])
+
+    @override_settings(SITE_URL='https://otahque.tech')
+    def test_a_real_site_url(self):
+        self.assertEqual(checks.check_site_url(None), [])
+
     @override_settings(ADMIN_URL='admin/',
-                       DEFAULT_FROM_EMAIL='webmaster@localhost')
+                       DEFAULT_FROM_EMAIL='webmaster@localhost',
+                       SITE_URL='http://127.0.0.1:8000')
     def test_they_run_only_with_deploy(self):
         quiet, loud = io.StringIO(), io.StringIO()
         call_command('check', '--tag', 'otahque',
@@ -61,3 +72,4 @@ class DeployCheckTests(SimpleTestCase):
         self.assertIn('no issues', quiet.getvalue())
         self.assertIn('otahque.W002', loud.getvalue())
         self.assertIn('otahque.W003', loud.getvalue())
+        self.assertIn('otahque.W004', loud.getvalue())

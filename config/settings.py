@@ -65,6 +65,10 @@ LOGIN_URL = 'account_login'
 SITE_NAME = 'Otahque'
 SUPPORT_EMAIL = config('DJANGO_SUPPORT_EMAIL',
                        default='support@otahque.example')
+# Where links in emails point (Chapter 43). An email sent by
+# a background task has no request to take it from.
+SITE_URL = config('DJANGO_SITE_URL',
+                  default='http://127.0.0.1:8000')
 
 
 # Application definition
@@ -253,14 +257,29 @@ STORAGES = {
 # Email
 # See the Chapter 6 reference README for official sources.
 
-MAILERS = {
-    'default': {
-        'BACKEND': (
-            'django.core.mail.backends.console.'
-            'EmailBackend'
-        ),
-    },
-}
+# Chapter 43: on a laptop, Mailpit catches every message:
+# start it, and set DJANGO_MAILER=mailpit in .env. Without
+# it, the console prints each message instead. A real
+# provider replaces both at deployment (Chapter 63).
+if config('DJANGO_MAILER', default='console') == 'mailpit':
+    MAILERS = {
+        'default': {
+            'BACKEND': (
+                'django.core.mail.backends.smtp.EmailBackend'
+            ),
+            'OPTIONS': {'host': '127.0.0.1', 'port': 1025,
+                        'timeout': 5},
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': (
+                'django.core.mail.backends.console.'
+                'EmailBackend'
+            ),
+        },
+    }
 
 # The address Otahque's emails come from. Empty or unset
 # means Django's default, webmaster@localhost, which makes
