@@ -1,0 +1,55 @@
+"""Otahque's own system checks (Chapter 40).
+
+Django runs every registered check before runserver,
+migrate, and the tests, and on manage.py check. Checks
+registered with deploy=True run only on check --deploy,
+the command a release runs (Chapter 63): they describe
+production settings, which a laptop and the tests do
+not have.
+"""
+from django.conf import settings
+from django.core.checks import Error, Warning, register
+
+# Django's own default, from django/conf/global_settings.py.
+DJANGO_FROM_EMAIL = 'webmaster@localhost'
+
+
+@register('otahque')
+def check_time_zone(app_configs, **kwargs):
+    """Require aware times, shown in UTC by default."""
+    if settings.USE_TZ and settings.TIME_ZONE == 'UTC':
+        return []
+    return [Error(
+        'Otahque stores and, by default, shows times in UTC.',
+        hint="Set USE_TZ = True and TIME_ZONE = 'UTC'; each "
+             'member chooses their own zone (Chapter 28).',
+        id='otahque.E001',
+    )]
+
+
+@register('otahque', deploy=True)
+def check_admin_url(app_configs, **kwargs):
+    """Warn when the admin is at the address everyone tries."""
+    if settings.ADMIN_URL != 'admin/':
+        return []
+    return [Warning(
+        'The admin is at /admin/, the first address an '
+        'attacker tries.',
+        hint='Set DJANGO_ADMIN_URL to a path that is hard to '
+             'guess (Chapter 23).',
+        id='otahque.W002',
+    )]
+
+
+@register('otahque', deploy=True)
+def check_from_email(app_configs, **kwargs):
+    """Warn when emails would come from Django's default."""
+    if settings.DEFAULT_FROM_EMAIL != DJANGO_FROM_EMAIL:
+        return []
+    return [Warning(
+        f'Emails would be sent from {DJANGO_FROM_EMAIL}, '
+        'which nobody reads.',
+        hint='Set DJANGO_FROM_EMAIL to an address members can '
+             'reply to.',
+        id='otahque.W003',
+    )]
