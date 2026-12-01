@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'events.apps.EventsConfig',
     'registrations.apps.RegistrationsConfig',
+    'audit.apps.AuditConfig',
     'allauth',
     'allauth.account',
     'allauth.socialaccount',

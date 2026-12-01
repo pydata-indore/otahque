@@ -1,7 +1,6 @@
+{% load otahque_widgets %}
 <select name="{{ widget.name }}"
-        {% if not widget.attrs.class %}class="select w-full"
-        {% endif %}
-        {% include "django/forms/widgets/attrs.html" %}>
+        {{ widget.attrs|with_class:"select w-full" }}>
 {% spaceless %}
 {% for group, choices, index in widget.optgroups %}
   {% if group %}<optgroup label="{{ group }}">{% endif %}

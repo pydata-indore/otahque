@@ -2,8 +2,8 @@
 
 Status: Drafted in Chapter 26, for review. Not approved.
 Who may act: current organizers who hold events.change_event
-(Event.can_be_edited_by, Chapter 25). Chapter 30 replaces
-the rule behind that one method with roles.
+(Event.can_be_edited_by, Chapter 25), through the Organizers
+group since Chapter 30; see permissions.md.
 
 ## States and moves
 
@@ -54,7 +54,8 @@ the rule behind that one method with roles.
 
 ## Open
 
-- Audit records of each move: Chapter 30.
+- Done (Chapter 30): each move, and each refused attempt,
+  is an AuditEvent.
 - Telling members of a cancellation: Chapters 43-44.
 - A version check for two organizers acting at once:
   Chapter 33.

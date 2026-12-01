@@ -244,23 +244,21 @@ class UserAdminTests(TestCase):
         helper = self.staff_helper()
         url = admin_url(User, 'change', helper.pk)
         response = self.client.get(url)
-        self.assertNotContains(response, 'name="groups"')
+        # From Chapter 30 the Organizers group may change here;
+        # every other group is kept by the form's group rule.
         self.assertNotContains(
             response, 'name="user_permissions"'
         )
-        group = Group.objects.create(name='Organizers')
         delete = Permission.objects.get(codename='delete_event')
         self.client.post(url, {
             'email': 'helper@example.org',
             'display_name': 'Helper K',
             'is_active': 'on',
             'is_staff': 'on',
-            'groups': [group.pk],
             'user_permissions': [delete.pk],
         })
         helper.refresh_from_db()
         self.assertEqual(helper.display_name, 'Helper K')
-        self.assertFalse(helper.groups.exists())
         self.assertFalse(
             helper.user_permissions.filter(pk=delete.pk).exists()
         )
@@ -1270,3 +1268,38 @@ class SecretLogTests(ResetCase):
         text = '\n'.join(logs.output)
         self.assertNotIn(NEW_PASSWORD, text)
         self.assertNotIn(link.split('/')[-2], text)
+
+
+# Chapter 30: the two groups the migration creates.
+GROUPS = {
+    'Administrators': [
+        'accounts.change_user', 'accounts.view_user',
+        'admin.view_logentry', 'audit.view_auditevent',
+        'events.change_event',
+        'events.add_organizerassignment',
+        'events.change_organizerassignment',
+        'events.view_organizerassignment',
+        'events.delete_event', 'events.manage_organizers',
+        'events.view_event',
+        'registrations.view_registration',
+    ],
+    'Organizers': [
+        'events.add_event', 'events.change_event',
+    ],
+}
+
+
+class GroupTests(TestCase):
+    """The two groups and the permissions they hold."""
+
+    def test_two_groups_with_exactly_these_permissions(self):
+        found = {
+            group.name: sorted(
+                f'{p.content_type.app_label}.{p.codename}'
+                for p in group.permissions.all()
+            )
+            for group in Group.objects.all()
+        }
+        expected = {name: sorted(perms)
+                    for name, perms in GROUPS.items()}
+        self.assertEqual(found, expected)
