@@ -110,8 +110,14 @@ class UserAdmin(admin.ModelAdmin):
         return False
 
     def save_related(self, request, form, formsets, change):
-        """Record joining or leaving Organizers."""
+        """Record joining or leaving Organizers.
+
+        The member's row is locked first, as a grant locks
+        it, so no assignment can slip in between the group
+        change and the revocations below.
+        """
         member = form.instance
+        User.objects.select_for_update().get(pk=member.pk)
         organizers = member.groups.filter(name=ORGANIZERS)
         before = organizers.exists()
         super().save_related(request, form, formsets, change)

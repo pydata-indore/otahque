@@ -267,6 +267,15 @@ class Event(models.Model):
             raise already
         try:
             with transaction.atomic():
+                # The member's row is locked, as leaving the
+                # Organizers group locks it: a grant and a
+                # removal take turns, and the group is read
+                # again here, after any removal.
+                member = type(member).objects.select_for_update(
+                ).get(pk=member.pk)
+                problem = organizer_problem(member)
+                if problem:
+                    raise ValidationError(problem)
                 assignment = self.add_organizer(member)
                 record(by, ADDED, self, member=member.pk)
         except IntegrityError:
