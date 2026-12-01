@@ -1,0 +1,126 @@
+"""Emails as deliveries, sent by a task (Chapter 44)."""
+from datetime import timedelta
+
+from django.core import mail
+from django.db import transaction
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from events.emails import place_confirmed, reminder
+from events.models import Delivery
+from events.tasks import RETRIES, requeue_stale, send_delivery
+from events.tests.test_email_failures import BROKEN
+from registrations.tests.test_registrations import (
+    soon, verified,
+)
+
+# The dummy backend keeps what is enqueued, and runs nothing.
+QUEUE_ONLY = {'default': {
+    'BACKEND': 'django.tasks.backends.dummy.DummyBackend',
+}}
+
+
+def enqueued():
+    """Return the tasks the dummy backend was given."""
+    return send_delivery.get_backend().results
+
+
+@override_settings(TASKS=QUEUE_ONLY)
+class QueueTests(TestCase):
+    """A change writes a delivery; the request sends nothing."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sai = verified('sai@example.org')
+        cls.event = soon()
+
+    def setUp(self):
+        self.client.force_login(self.sai)
+        enqueued().clear()
+
+    def test_registering_queues_and_sends_nothing(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('registrations:register',
+                                     args=[self.event.pk]))
+        delivery = Delivery.objects.get()
+        self.assertEqual(delivery.status, 'queued')
+        place = self.event.registrations.get()
+        self.assertEqual(delivery.key,
+                         f'confirmed:{place.pk}:{self.sai.pk}')
+        self.assertEqual([r.args for r in enqueued()],
+                         [[delivery.pk]])
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_rolled_back_change_queues_nothing(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic():
+                place = self.event.register(self.sai,
+                                            timezone.now())
+                place_confirmed(place)
+                transaction.set_rollback(True)
+        self.assertFalse(Delivery.objects.exists())
+        self.assertEqual(enqueued(), [])
+
+
+@override_settings(TASKS=QUEUE_ONLY)
+class SendTests(TestCase):
+    """The task sends a delivery once, or retries it."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sai = verified('sai@example.org')
+        cls.event = soon()
+        cls.place = cls.event.register(cls.sai, timezone.now())
+
+    def setUp(self):
+        enqueued().clear()
+        self.delivery, _ = reminder(self.event, self.sai, 24)
+
+    def test_running_twice_sends_once(self):
+        send_delivery.call(self.delivery.pk)
+        send_delivery.call(self.delivery.pk)
+        self.assertEqual(len(mail.outbox), 1)
+        self.delivery.refresh_from_db()
+        self.assertEqual(self.delivery.status, 'sent')
+
+    def test_a_cancelled_place_is_not_reminded(self):
+        self.place.cancel(timezone.now())
+        self.assertEqual(send_delivery.call(self.delivery.pk),
+                         'skipped')
+        self.assertEqual(mail.outbox, [])
+
+    @override_settings(MAILERS=BROKEN)
+    def test_a_failure_is_retried_then_given_up(self):
+        with self.assertLogs('otahque.email', 'ERROR'):
+            with self.captureOnCommitCallbacks(execute=True):
+                send_delivery.call(self.delivery.pk)
+        self.delivery.refresh_from_db()
+        self.assertEqual(self.delivery.status, 'queued')
+        self.assertEqual(self.delivery.attempts, 1)
+        wait = enqueued()[-1].task.run_after - timezone.now()
+        self.assertAlmostEqual(wait.total_seconds(), 60, delta=5)
+        with self.assertLogs('otahque.email', 'ERROR'):
+            for _ in RETRIES:
+                send_delivery.call(self.delivery.pk)
+        self.delivery.refresh_from_db()
+        self.assertEqual(self.delivery.status, 'failed')
+        self.assertEqual(self.delivery.attempts, 4)
+
+
+@override_settings(TASKS=QUEUE_ONLY)
+class StaleTests(TestCase):
+    """A delivery whose task was lost is enqueued again."""
+
+    def test_an_old_queued_delivery_is_enqueued_again(self):
+        sai = verified('sai@example.org')
+        event = soon()
+        delivery, _ = reminder(event, sai, 24)
+        enqueued().clear()
+        Delivery.objects.update(
+            due_at=timezone.now() - timedelta(minutes=20))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(requeue_stale(timezone.now()), 1)
+        self.assertEqual([r.args for r in enqueued()],
+                         [[delivery.pk]])
+        self.assertEqual(requeue_stale(timezone.now()), 0)

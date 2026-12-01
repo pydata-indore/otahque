@@ -25,7 +25,8 @@ the same lines (templates/emails/message.txt and .html).
 - Sent after commit (transaction.on_commit), so a
   rolled-back change sends nothing.
 - A failed send is logged with the member's id, not their
-  address, and undoes nothing. Chapter 44 adds retries.
+  address, and undoes nothing. Since Chapter 44 it is
+  retried after 1, 5, and 25 minutes, then marked failed.
 - Links start with SITE_URL (DJANGO_SITE_URL); check
   --deploy warns while it is this computer's (W004).
 - Announcements: published events only; at most 3 in 24
@@ -42,7 +43,16 @@ SMTP 127.0.0.1:1025, inbox http://127.0.0.1:8025). With
 DJANGO_MAILER=console, messages are printed instead. The
 tests use Django's locmem backend: mail.outbox.
 
+## Deliveries and reminders (Chapter 44)
+
+- Each email is a Delivery: one member, a unique key, its
+  words fixed when queued, and a status (queued, sent,
+  failed, or skipped when no longer wanted). See
+  docs/adr/ADR-007-background-work.md.
+- Reminders, chosen per event: 7 days, 24 hours, 2 hours
+  before; new events have 24 hours. Only members who held
+  their place before a reminder's time get it, once.
+
 ## Not yet
 
-- Retries, delivery records, reminders: Chapter 44.
 - A real provider, SPF, DKIM, and DMARC: Chapter 63.

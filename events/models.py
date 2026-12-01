@@ -34,6 +34,18 @@ CAPACITY_MESSAGE = 'Capacity must be more than 0.'
 GALLERY_LIMIT = 12
 GALLERY_FULL = ('This gallery has 12 photos, the most it can '
                 'hold. Remove one first.')
+# Reminders an organizer may choose, in hours before the
+# start (Chapter 44); new events have one, a day before.
+REMINDER_CHOICES = [(168, '7 days before'),
+                    (24, '24 hours before'),
+                    (2, '2 hours before')]
+
+
+def default_reminders():
+    """Return the reminders a new event starts with."""
+    return [24]
+
+
 # Announcements per event in any 24 hours (Chapter 43).
 ANNOUNCE_LIMIT = 3
 ANNOUNCE_FULL = ('This event has sent 3 announcements in the '
@@ -268,6 +280,10 @@ class Event(models.Model):
     asks_website = models.BooleanField(
         'ask for their website', default=False
     )
+    # Chapter 44: hours before the start when holders are
+    # reminded, from REMINDER_CHOICES.
+    reminders = models.JSONField(default=default_reminders,
+                                 blank=True)
     # Chapter 42: the picture at the top of the event page,
     # always a copy Otahque made (events/images.py).
     cover = models.ImageField(upload_to=cover_name, blank=True)
@@ -874,6 +890,68 @@ class Announcement(models.Model):
 
     def __str__(self):
         return f'Announcement for {self.event}'
+
+
+class Delivery(models.Model):
+    """One email to one member, and what became of it.
+
+    Written in the same transaction as the change it is
+    about (Chapter 44); a task sends it after commit. key
+    is unique, so the same email is never queued twice.
+    """
+
+    class Status(models.TextChoices):
+        """Where a delivery is."""
+
+        QUEUED = 'queued', 'Queued'
+        SENT = 'sent', 'Sent'
+        FAILED = 'failed', 'Failed'
+        SKIPPED = 'skipped', 'Not needed any more'
+
+    key = models.CharField(max_length=120, unique=True)
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='+',
+    )
+    event = models.ForeignKey(
+        Event, on_delete=models.CASCADE,
+        related_name='deliveries',
+    )
+    announcement = models.ForeignKey(
+        Announcement, on_delete=models.CASCADE, null=True,
+        blank=True, related_name='deliveries',
+    )
+    # What the email says, fixed when it is queued.
+    subject = models.CharField(max_length=200)
+    lines = models.JSONField(default=list)
+    path = models.CharField(max_length=200)
+    # Whether it must still be sent: 'place' checks the
+    # member still holds a place in a published event.
+    needs = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=10, choices=Status,
+                              default=Status.QUEUED)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=200, blank=True)
+    # When it should next be tried: now, or after a retry's
+    # wait; send_due_reminders queues it again if it is
+    # still queued ten minutes later.
+    due_at = models.DateTimeField(default=timezone.now)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['due_at', 'pk']
+        verbose_name_plural = 'deliveries'
+
+    def __str__(self):
+        return self.key
+
+    def still_wanted(self):
+        """Return whether the email should still be sent."""
+        if self.needs != 'place':
+            return True
+        return (self.event.status == Event.Status.PUBLISHED
+                and self.event.holders().filter(
+                    pk=self.member_id).exists())
 
 
 class OrganizerAssignment(models.Model):

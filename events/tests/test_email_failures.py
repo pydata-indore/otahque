@@ -2,6 +2,7 @@
 from django.core.mail.backends.base import BaseEmailBackend
 from django.test import TestCase, override_settings
 
+from config.helpers import RUN_TASKS_NOW
 from events.tests.test_emails import register
 from registrations.models import Registration
 from registrations.tests.test_registrations import (
@@ -23,6 +24,8 @@ BROKEN = {'default': {
 }}
 
 
+# Chapter 44: emails are sent by tasks; run them at once.
+@override_settings(TASKS=RUN_TASKS_NOW)
 class FailureTests(TestCase):
     """A failed send is logged, and undoes nothing."""
 

@@ -1,9 +1,10 @@
-"""Otahque's emails to members (Chapter 43).
+"""Otahque's emails to members (Chapters 43 and 44).
 
-One function per message. Each sends one email to each
-member, so nobody sees another member's address, and is
-called with after_commit(), once the change it describes
-has really been saved.
+One function per message. Each queues one email to each
+member, so nobody sees another member's address. Since
+Chapter 44 the functions are called inside the change's
+transaction: they write Delivery rows, and a task sends
+each one after commit (events/tasks.py).
 """
 import logging
 import smtplib
@@ -13,6 +14,8 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.template.loader import render_to_string
+
+from . import tasks
 
 log = logging.getLogger('otahque.email')
 
@@ -63,28 +66,36 @@ def when(event):
 
 
 def place_confirmed(registration):
-    """Tell a member they have a place."""
+    """Queue the email that tells a member they have a place."""
     event = registration.event
-    send(registration.member, f'You have a place: {event}', [
-        f'You have a place at {event}, {when(event)}, '
-        f'at {event.location}.',
-        'If you cannot come, cancel your place on the '
-        'event page, so someone else can have it.',
-    ], event.get_absolute_url())
+    tasks.queue(
+        registration.member, event, 'confirmed', registration.pk,
+        f'You have a place: {event}', [
+            f'You have a place at {event}, {when(event)}, '
+            f'at {event.location}.',
+            'If you cannot come, cancel your place on the '
+            'event page, so someone else can have it.',
+        ])
 
 
 def place_cancelled(registration):
-    """Tell a member their place is cancelled."""
+    """Queue the email that confirms a cancelled place."""
     event = registration.event
-    send(registration.member, f'Place cancelled: {event}', [
-        f'Your place at {event} is cancelled.',
-        'If that was a mistake, register again while places '
-        'are left.',
-    ], event.get_absolute_url())
+    tasks.queue(
+        registration.member, event, 'cancelled', registration.pk,
+        f'Place cancelled: {event}', [
+            f'Your place at {event} is cancelled.',
+            'If that was a mistake, register again while '
+            'places are left.',
+        ])
 
 
 def event_changed(event, fields):
-    """Tell every holder that the time or place changed."""
+    """Queue an email to every holder: the time or place moved.
+
+    Each saved version of the event is its own email, so a
+    second change is told too.
+    """
     lines = [
         f'{event} has changed. It now starts {when(event)}, '
         f'at {event.location}.',
@@ -92,26 +103,49 @@ def event_changed(event, fields):
         'cancel it on the event page.',
     ]
     for member in event.holders():
-        send(member, f'Changed: {event}', lines,
-             event.get_absolute_url())
+        tasks.queue(member, event, 'changed',
+                    f'{event.pk}v{event.version}',
+                    f'Changed: {event}', lines, needs='place')
 
 
 def event_cancelled(event):
-    """Tell every holder that the event is off."""
+    """Queue an email to every holder: the event is off."""
     lines = [f'{event}, on {when(event)}, is cancelled. '
              'The organizers are sorry.']
     for member in event.holders():
-        send(member, f'Cancelled: {event}', lines,
-             event.get_absolute_url())
+        tasks.queue(member, event, 'event_cancelled', event.pk,
+                    f'Cancelled: {event}', lines)
 
 
 def announced(announcement):
-    """Send an announcement to each holder who wants them."""
+    """Queue an announcement for each holder who wants them."""
     event = announcement.event
     lines = announcement.body.splitlines() + [
         f'From the organizers of {event}. You can stop '
         'announcements on your profile page.',
     ]
     for member in event.announcement_recipients():
-        send(member, f'From the organizers: {event}', lines,
-             event.get_absolute_url())
+        tasks.queue(member, event, 'announcement',
+                    announcement.pk,
+                    f'From the organizers: {event}', lines,
+                    needs='place', announcement=announcement)
+
+
+# How each reminder speaks of the time left (Chapter 44).
+LEFT = {168: 'in a week', 24: 'tomorrow', 2: 'in two hours'}
+
+
+def reminder(event, member, hours):
+    """Queue a reminder; return (delivery, whether new).
+
+    Its key has no time in it, so moving the event does not
+    send a reminder twice.
+    """
+    return tasks.queue(
+        member, event, 'reminder', f'{event.pk}h{hours}',
+        f'Reminder: {event} is {LEFT[hours]}', [
+            f'{event} starts {when(event)}, at '
+            f'{event.location}.',
+            'If you cannot come, cancel your place, so '
+            'someone else can have it.',
+        ], needs='place')

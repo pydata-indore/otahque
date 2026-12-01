@@ -1,15 +1,17 @@
 """Holders hear when their event changes (Chapter 43)."""
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from config.helpers import as_sent, in_group
+from config.helpers import RUN_TASKS_NOW, as_sent, in_group
 from registrations.tests.test_registrations import (
     soon, verified,
 )
 
 
+# Chapter 44: emails are sent by tasks; run them at once.
+@override_settings(TASKS=RUN_TASKS_NOW)
 class EventEmailTests(TestCase):
     """Holders hear about a changed or cancelled event."""
 

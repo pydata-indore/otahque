@@ -32,7 +32,6 @@ from audit.models import AuditEvent, record
 from registrations.forms import QuestionFormSet
 
 from . import emails
-from .emails import after_commit
 from .forms import (
     AnnouncementForm, CopyForm, EventFilterForm, EventForm,
     GalleryPhotoForm, MyEventsForm, OrganizerForm,
@@ -303,11 +302,12 @@ def save_edit(request, event):
             changed.append('questions')
         record(request.user, Action.EDIT_EVENT, event,
                fields=changed)
-        # Chapter 43: tell members holding places, after
-        # commit, if the time or the place changed.
+        # Chapter 43: tell members holding places if the time
+        # or the place changed; since Chapter 44, queued in
+        # this transaction and sent by a task after commit.
         told = [name for name in changed if name in emails.TOLD]
         if told and event.status == Event.Status.PUBLISHED:
-            after_commit(emails.event_changed, event, told)
+            emails.event_changed(event, told)
     return None
 
 
@@ -439,7 +439,7 @@ def event_cancel(request, event_id):
             event.cancel()
             record(request.user, Action.CANCEL_EVENT,
                    event)
-            after_commit(emails.event_cancelled, event)
+            emails.event_cancelled(event)
     except ValidationError as error:
         refuse(request, error)
     else:
@@ -680,6 +680,21 @@ def remove_photo(request, event_id, photo_id):
     return saved(request, event, 'photos', 'Photo removed.')
 
 
+def with_counts(announcements):
+    """Add how many of each one's emails are in each state.
+
+    "Sent" means a mail server accepted it, not that the
+    member received it (Chapter 43).
+    """
+    def count(status):
+        return models.Count('deliveries', filter=models.Q(
+            deliveries__status=status))
+    return announcements.annotate(
+        sent=count('sent'), queued=count('queued'),
+        failed=count('failed'),
+    )
+
+
 @require_http_methods(['GET', 'POST'])
 def event_announcements(request, event_id):
     """Write to the members who hold places, for organizers.
@@ -697,7 +712,7 @@ def event_announcements(request, event_id):
                     sent = event.announce(
                         request.user, **form.cleaned_data)
                     record(request.user, Action.ANNOUNCE, event)
-                    after_commit(emails.announced, sent)
+                    emails.announced(sent)
             except ValidationError as error:
                 form.add_error(None, error)
             else:
@@ -705,6 +720,6 @@ def event_announcements(request, event_id):
                 return redirect('events:announcements', event.pk)
     return render(request, 'events/announcements.html', {
         'event': event, 'form': form,
-        'announcements': event.announcements.all(),
+        'announcements': with_counts(event.announcements),
         'recipients': event.announcement_recipients().count(),
     })
