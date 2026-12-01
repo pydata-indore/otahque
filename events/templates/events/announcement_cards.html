@@ -1,0 +1,14 @@
+{# Public announcements on the event page (Chapter 43). #}
+{% if announcements %}
+  <section class="space-y-3" aria-labelledby="news">
+    <h2 id="news" class="text-lg font-semibold">
+      From the organizers</h2>
+    {% for item in announcements %}
+      <article class="announcement-card">
+        <p class="text-sm">{{ item.sent_at|date:"j F, H:i" }}
+          {{ item.sent_at|date:"T" }}</p>
+        <p>{{ item.body|linebreaksbr }}</p>
+      </article>
+    {% endfor %}
+  </section>
+{% endif %}

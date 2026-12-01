@@ -63,6 +63,12 @@ class ProfileForm(forms.Form):
         required=False, label='Website (optional)',
         assume_scheme='https',
     )
+    announcement_emails = forms.BooleanField(
+        required=False,
+        label="Email me organizers' announcements",
+        help_text='Emails about your own places, and changes '
+                  'to their events, are always sent.',
+    )
 
     def save(self, user):
         """Save the name to the user, the rest to Profile."""
@@ -70,7 +76,8 @@ class ProfileForm(forms.Form):
         user.save(update_fields=['display_name'])
         profile = Profile.of(user)
         for name in ('timezone', 'phone', 'company',
-                     'college', 'website'):
+                     'college', 'website',
+                     'announcement_emails'):
             setattr(profile, name, self.cleaned_data[name])
         profile.full_clean()
         profile.save()

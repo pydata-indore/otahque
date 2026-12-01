@@ -29,6 +29,8 @@ urlpatterns = [
          views.event_pictures, name='pictures'),
     path('events/<int:event_id>/pictures/<int:photo_id>/'
          'remove/', views.remove_photo, name='remove_photo'),
+    path('events/<int:event_id>/announcements/',
+         views.event_announcements, name='announcements'),
     path('events/organizers/', views.organizer_events,
          name='organizer_events'),
     path('events/<int:event_id>/organizers/',

@@ -19,6 +19,8 @@ from django.views.decorators.http import (
 )
 
 from audit.models import AuditEvent, record
+from events import emails
+from events.emails import after_commit
 from events.models import (
     LOCK_NOT_AVAILABLE, LOCK_TIMEOUT, REASONS, Event,
 )
@@ -47,7 +49,8 @@ def take_place(request, event, answers=None):
     the member is sent to the details page.
     """
     try:
-        event.register(request.user, timezone.now(), answers)
+        place = event.register(request.user, timezone.now(),
+                               answers)
     except ValidationError as error:
         codes = [e.code for e in error.error_list]
         if set(codes) <= {'phone_missing', 'answers_needed'}:
@@ -65,6 +68,7 @@ def take_place(request, event, answers=None):
                 messages.error(request, message)
     else:
         messages.success(request, 'You have a place.')
+        after_commit(emails.place_confirmed, place)
     return redirect(event)
 
 
@@ -203,7 +207,9 @@ def say_cancelled(request, registration, changed):
     if not changed:
         messages.info(request,
                       'This place was already cancelled.')
-    elif registration.is_late():
+        return
+    after_commit(emails.place_cancelled, registration)
+    if registration.is_late():
         messages.success(request, 'Place cancelled. It '
                          'counts as a late cancellation.')
     else:

@@ -1,0 +1,8 @@
+{% autoescape off %}Hello {{ member.display_name }},
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+Open the event page: {{ link }}
+
+{{ site_name }}
+{% endautoescape %}

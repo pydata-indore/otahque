@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from .images import cleaned_image
-from .models import CAPACITY_MESSAGE, Event
+from .models import CAPACITY_MESSAGE, Announcement, Event
 
 ZONE_CHOICES = [('', 'Choose a time zone')] + [
     (name, name) for name in sorted(available_timezones())
@@ -390,3 +390,17 @@ class GalleryPhotoForm(PictureForm):
         help_text='What the photo shows, for people who '
                   'cannot see it.',
     )
+
+
+class AnnouncementForm(forms.ModelForm):
+    """What organizers write to members (Chapter 43)."""
+
+    class Meta:
+        model = Announcement
+        fields = ['body', 'public']
+        labels = {'body': 'Message'}
+        help_texts = {
+            'body': 'Plain text, at most 1,000 characters. '
+                    'Each member gets their own copy.',
+        }
+        widgets = {'body': forms.Textarea(attrs={'rows': 5})}

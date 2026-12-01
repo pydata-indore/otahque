@@ -48,6 +48,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Signals, application lifecycle, and system checks | 40 | Written during the hackathon; chapter drafted |
 | Management commands and data import/export | 41 | Written during the hackathon; chapter drafted |
 | File uploads and storage | 42 | Written during the hackathon; chapter drafted |
+| Email delivery and templates | 43 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

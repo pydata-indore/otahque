@@ -45,6 +45,7 @@ class AuditEvent(models.Model):
         DOWNLOAD_ATTENDEES = (
             'download_attendees', 'Download an attendee list'
         )
+        ANNOUNCE = 'announce', 'Send an announcement'
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""
