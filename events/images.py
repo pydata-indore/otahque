@@ -1,9 +1,9 @@
-"""The checks every uploaded picture passes (Chapter 42).
+"""The checks every uploaded picture passes (Chapter 42)."""
 
-Covers, members' photos, and gallery photos all come here.
-A picture is a file from a stranger's computer, so Otahque
-keeps only a new copy that it made itself.
-"""
+# Covers, members' photos, and gallery photos all come here.
+# A picture is a file from a stranger's computer, so Otahque
+# keeps only a new copy that it made itself.
+
 import io
 import uuid
 import warnings

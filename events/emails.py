@@ -1,11 +1,11 @@
-"""Otahque's emails to members (Chapters 43 and 44).
+"""Otahque's emails to members (Chapters 43 and 44)."""
 
-One function per message. Each queues one email to each
-member, so nobody sees another member's address. Since
-Chapter 44 the functions are called inside the change's
-transaction: they write Delivery rows, and a task sends
-each one after commit (events/tasks.py).
-"""
+# One function per message. Each queues one email to each
+# member, so nobody sees another member's address. Since
+# Chapter 44 the functions are called inside the change's
+# transaction: they write Delivery rows, and a task sends
+# each one after commit (events/tasks.py).
+
 import logging
 import smtplib
 from zoneinfo import ZoneInfo
@@ -50,9 +50,11 @@ def send(member, subject, lines, path):
     message.attach_alternative(html, 'text/html')
     try:
         message.send()
-    except (smtplib.SMTPException, OSError):
-        log.exception('email not sent to member %s: %s',
-                      member.pk, subject)
+    except (smtplib.SMTPException, OSError) as error:
+        # Only the error's type: its text, such as a refused
+        # recipient's, can hold the address.
+        log.error('email not sent to member %s: %s (%s)',
+                  member.pk, subject, type(error).__name__)
         return False
     return True
 

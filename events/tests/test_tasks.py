@@ -1,5 +1,7 @@
 """Emails as deliveries, sent by a task (Chapter 44)."""
+from contextlib import contextmanager
 from datetime import timedelta
+from unittest import mock
 
 from django.core import mail
 from django.db import transaction
@@ -124,3 +126,24 @@ class StaleTests(TestCase):
         self.assertEqual([r.args for r in enqueued()],
                          [[delivery.pk]])
         self.assertEqual(requeue_stale(timezone.now()), 0)
+
+    def test_a_retry_time_set_meanwhile_is_kept(self):
+        sai = verified('sai@example.org')
+        delivery, _ = reminder(soon(), sai, 24)
+        old = timezone.now() - timedelta(minutes=20)
+        retry = timezone.now() + timedelta(minutes=5)
+        Delivery.objects.update(due_at=old)
+        atomic = transaction.atomic
+
+        @contextmanager
+        def worker_first():
+            """Let a worker set a retry time, then go on."""
+            Delivery.objects.update(due_at=retry)
+            with atomic():
+                yield
+
+        with mock.patch('events.tasks.transaction.atomic',
+                        worker_first):
+            self.assertEqual(requeue_stale(timezone.now()), 0)
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.due_at, retry)
