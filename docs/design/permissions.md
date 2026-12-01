@@ -113,3 +113,14 @@ the migration registrations 0005_administrators).
 - Chapter 50: the same rules behind the API.
 - Chapter 70: volunteers, a role separate from
   organizers.
+
+## Sign-in by default (Chapter 39)
+
+LoginRequiredMiddleware sends a visitor to sign in for
+every page whose view is not marked login_not_required.
+Public: the home page, the event list, and the event
+page, listed in config/tests/test_requests.py (PUBLIC),
+and allauth's own pages. The per-view sign-in checks
+(LoginRequiredMixin, login_required) were removed;
+permission checks stay in the views. A visitor now gets
+the sign-in page for every method on every other page.

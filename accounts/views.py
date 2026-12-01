@@ -2,7 +2,6 @@
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect
 from django.views.generic import FormView
 
@@ -10,7 +9,7 @@ from .forms import ProfileForm
 from .models import Profile
 
 
-class ProfileView(LoginRequiredMixin, FormView):
+class ProfileView(FormView):
     """Show the signed-in member's profile; no id is read."""
 
     form_class = ProfileForm

@@ -1,7 +1,7 @@
 """Pages for members' places and organizers' lists."""
+import logging
+
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import (
     get_object_or_404, redirect, render,
@@ -27,6 +27,7 @@ from .forms import DetailsForm, MyPlacesForm
 from .models import Registration
 
 Action = AuditEvent.Action
+log = logging.getLogger('otahque.registrations')
 
 
 def event_for(request, event_id):
@@ -53,6 +54,11 @@ def take_place(request, event, answers=None):
         if codes == ['already_registered']:
             messages.info(request, REASONS['already_registered'])
         else:
+            if 'busy' in codes:
+                # The member will ask what went wrong: one
+                # line, with this request's id (Chapter 39).
+                log.warning('register busy: event %s',
+                            event.pk)
             for message in error.messages:
                 messages.error(request, message)
     else:
@@ -61,23 +67,21 @@ def take_place(request, event, answers=None):
 
 
 @require_POST
-@login_required
 def register(request, event_id):
     """Register the signed-in member for the event."""
     return take_place(request, event_for(request, event_id))
 
 
 @method_decorator(
-    [require_http_methods(['GET', 'POST']), login_required],
-    name='dispatch',
+    require_http_methods(['GET', 'POST']), name='dispatch',
 )
 class RegistrationDetailsView(View):
     """Ask for what an event needs, then register.
 
     The phone number and profile facts the event asks for,
     then its own questions (Chapter 38). The list runs in
-    order, as the function's decorators did: the method
-    check, sign-in, then dispatch() loads the event.
+    order: sign-in (the middleware), the method check,
+    then dispatch() loads the event.
     """
 
     def dispatch(self, request, *args, **kwargs):
@@ -111,7 +115,7 @@ class RegistrationDetailsView(View):
         )
 
 
-class MyRegistrationsView(LoginRequiredMixin, ListView):
+class MyRegistrationsView(ListView):
     """The signed-in member's places, twelve to a page.
 
     Places held at events to come are listed first, soonest
@@ -145,7 +149,7 @@ class MyRegistrationsView(LoginRequiredMixin, ListView):
         }
 
 
-class CancelRegistrationView(LoginRequiredMixin, DetailView):
+class CancelRegistrationView(DetailView):
     """Confirm, then cancel the member's own place.
 
     get_object() answers someone else's place as if it were
@@ -215,7 +219,7 @@ def own_place(request, registration_id, action):
     return registration
 
 
-class AnswersView(LoginRequiredMixin, FormView):
+class AnswersView(FormView):
     """Change your answers to an event's questions.
 
     Until the event starts; agreements are not changed
@@ -226,9 +230,7 @@ class AnswersView(LoginRequiredMixin, FormView):
     http_method_names = ['get', 'post']
 
     def dispatch(self, request, *args, **kwargs):
-        """Refuse after the start, once signed in."""
-        if not request.user.is_authenticated:
-            return super().dispatch(request, *args, **kwargs)
+        """Refuse another member's place, or after the start."""
         self.place = own_place(request,
                                kwargs['registration_id'],
                                Action.CHANGE_ANSWERS)
@@ -327,7 +329,7 @@ def shown(value):
     return '' if value is None else str(value)
 
 
-class AttendeesView(LoginRequiredMixin, ListView):
+class AttendeesView(ListView):
     """The attendee list, for the event's organizers.
 
     One column per profile fact the event asks for, and

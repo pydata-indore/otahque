@@ -154,3 +154,16 @@ declare it, and Chapter 39's middleware does the same.
   answers until the event starts.
 - RegistrationDetailsView builds its form at run time
   from the event's questions.
+
+## Update, Chapter 39
+
+- LoginRequiredMiddleware answers visitors first, so
+  rule 2's LoginRequiredMixin is gone from every view,
+  and login_required from every function. Rule 2 for
+  editing views becomes: ManageEventMixin, then the
+  generic view, with http_method_names = ['get', 'post'].
+- home, EventListView, and EventDetailView are marked
+  login_not_required, the classes on dispatch().
+- Register and the details page answer a visitor with
+  the sign-in page for every method: eleven table rows
+  changed, declared in registrations/tests/test_methods.py.
