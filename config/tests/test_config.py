@@ -2,7 +2,6 @@
 import os
 import subprocess
 import sys
-from datetime import timedelta
 from io import StringIO
 
 from django.conf import settings
@@ -18,7 +17,7 @@ from audit.models import AuditEvent
 from events.models import (
     ORGANIZERS, Event, OrganizerAssignment,
 )
-from events.tests import (
+from config.helpers import (
     admin_url, event_form, remove_selected, save_event,
 )
 
@@ -39,32 +38,6 @@ class MigrationTests(TestCase):
             self.fail(
                 'Missing migrations:\n' + output.getvalue()
             )
-
-
-class AdminUrlTests(SimpleTestCase):
-    """The admin's address comes from DJANGO_ADMIN_URL."""
-
-    def test_admin_lives_at_admin_url(self):
-        self.assertEqual(reverse('admin:index'),
-                         '/' + settings.ADMIN_URL)
-        self.assertEqual(admin.site.site_header,
-                         'Otahque administration')
-
-    def test_a_badly_formed_path_stops_the_project(self):
-        for value in ('admin', '/admin/', 'events/',
-                      'accounts/', 'private/<slug:name>/'):
-            with self.subTest(value=value):
-                env = dict(os.environ, DJANGO_ADMIN_URL=value)
-                done = subprocess.run(
-                    [sys.executable, 'manage.py', 'check'],
-                    cwd=settings.BASE_DIR, env=env,
-                    capture_output=True, text=True,
-                )
-                self.assertNotEqual(done.returncode, 0)
-                self.assertIn(
-                    'DJANGO_ADMIN_URL must end with / and not '
-                    'start with it', done.stderr,
-                )
 
 
 class AdminAccessTests(TestCase):
@@ -359,3 +332,29 @@ class WidgetClassTests(TestCase):
                 response, f'class="input w-full {name}"',
                 count=5,
             )
+
+
+class AdminUrlTests(SimpleTestCase):
+    """The admin's address comes from DJANGO_ADMIN_URL."""
+
+    def test_admin_lives_at_admin_url(self):
+        self.assertEqual(reverse('admin:index'),
+                         '/' + settings.ADMIN_URL)
+        self.assertEqual(admin.site.site_header,
+                         'Otahque administration')
+
+    def test_a_badly_formed_path_stops_the_project(self):
+        for value in ('admin', '/admin/', 'events/',
+                      'accounts/', 'private/<slug:name>/'):
+            with self.subTest(value=value):
+                env = dict(os.environ, DJANGO_ADMIN_URL=value)
+                done = subprocess.run(
+                    [sys.executable, 'manage.py', 'check'],
+                    cwd=settings.BASE_DIR, env=env,
+                    capture_output=True, text=True,
+                )
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn(
+                    'DJANGO_ADMIN_URL must end with / and not '
+                    'start with it', done.stderr,
+                )

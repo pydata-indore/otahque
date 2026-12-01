@@ -40,6 +40,7 @@ erDiagram
         datetime registration_closes_at "needed to publish"
         datetime cancellation_deadline "needed to publish"
         bool phone_required
+        int version "grows by one on each edit"
     }
     REGISTRATION {
         int id PK

@@ -25,40 +25,20 @@ from django.test import Client, SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import resolve, reverse
 from django.utils import timezone
-from registrations.models import Registration
 
-from . import views
-from .forms import CopyForm, EventForm
-from .models import ORGANIZERS, Event, OrganizerAssignment
+from events import views
+from events.forms import CopyForm, EventForm
+from events.models import (
+    ORGANIZERS, Event, OrganizerAssignment,
+)
 from audit.models import AuditEvent
+from config.helpers import (
+    SAI_PASSWORD, admin_url, as_sent, event_form, in_group,
+    outcome, remove_selected, save_event,
+)
 from registrations.models import Registration
 
 User = get_user_model()
-
-
-def save_event(**changes):
-    """Save a published event; keywords replace defaults."""
-    fields = {
-        'title': 'Python meetup',
-        'starts_at': datetime(2026, 11, 19, 18, 30,
-                              tzinfo=UTC),
-        'timezone': 'Europe/London',
-        'location': 'Leeds Central Library',
-        'capacity': 40,
-        'status': Event.Status.PUBLISHED,
-    }
-    fields.update(changes)
-    fields.setdefault(
-        'ends_at', fields['starts_at'] + timedelta(hours=2)
-    )
-    return Event.objects.create(**fields)
-
-
-def admin_url(model, page, *args):
-    """Return an admin page's address, such as an event's."""
-    meta = model._meta
-    name = f'admin:{meta.app_label}_{meta.model_name}_{page}'
-    return reverse(name, args=args)
 
 
 def layout_pages(event):
@@ -109,7 +89,7 @@ class RoutingTests(TestCase):
 
 
 class EventListTests(TestCase):
-    """Upcoming published events first, then past ones."""
+    """The list: upcoming first, then past, published only."""
 
     @classmethod
     def setUpTestData(cls):
@@ -282,6 +262,18 @@ class LayoutTests(TestCase):
                     html=True,
                 )
 
+    def test_a_skip_link_comes_first(self):
+        link = ('<a href="#main" class="skip-link">'
+                'Skip to the main content</a>')
+        for url, template, title in self.pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, link, html=True)
+                page = response.content.decode()
+                self.assertLess(page.index('skip-link'),
+                                page.index('site-nav'))
+                self.assertIn('<main id="main"', page)
+
 
 class EventRowPartialTests(SimpleTestCase):
     """The event row partial renders one event."""
@@ -343,6 +335,43 @@ class DesignSystemTests(SimpleTestCase):
         )
 
 
+class EventModelTests(TestCase):
+    """The Event model's rules, checked with the database."""
+
+    def make_event(self, **changes):
+        """Make a valid unsaved event with these changes."""
+        fields = {
+            'title': 'Python meetup',
+            'starts_at': datetime(2026, 11, 19, 18, 30,
+                                  tzinfo=UTC),
+            'ends_at': datetime(2026, 11, 19, 20, 30,
+                                tzinfo=UTC),
+            'timezone': 'Europe/London',
+            'location': 'Virtual',
+            'capacity': 40,
+        }
+        fields.update(changes)
+        return Event(**fields)
+
+    def test_str_is_title(self):
+        event = self.make_event()
+        self.assertEqual(str(event), 'Python meetup')
+
+    def test_status_starts_draft_and_is_checked(self):
+        event = self.make_event()
+        self.assertEqual(event.status, Event.Status.DRAFT)
+        event.full_clean()
+        event.status = 'archived'
+        with self.assertRaises(ValidationError) as caught:
+            event.full_clean()
+        self.assertEqual(
+            caught.exception.message_dict,
+            {'status': [
+                "Value 'archived' is not a valid choice."
+            ]},
+        )
+
+
 class OrganizerAssignmentTests(TestCase):
     """An assignment links an organizer to an event."""
 
@@ -386,49 +415,8 @@ class OrganizerAssignmentTests(TestCase):
         )
 
 
-class EventModelTests(TestCase):
-    """The Event model's rules, on unsaved events.
-
-    A TestCase from Chapter 21: full_clean() now checks the
-    constraints, and that needs the database.
-    """
-
-    def make_event(self, **changes):
-        """Make a valid unsaved event with these changes."""
-        fields = {
-            'title': 'Python meetup',
-            'starts_at': datetime(2026, 11, 19, 18, 30,
-                                  tzinfo=UTC),
-            'ends_at': datetime(2026, 11, 19, 20, 30,
-                                tzinfo=UTC),
-            'timezone': 'Europe/London',
-            'location': 'Virtual',
-            'capacity': 40,
-        }
-        fields.update(changes)
-        return Event(**fields)
-
-    def test_str_is_title(self):
-        event = self.make_event()
-        self.assertEqual(str(event), 'Python meetup')
-
-    def test_status_starts_draft_and_is_checked(self):
-        event = self.make_event()
-        self.assertEqual(event.status, Event.Status.DRAFT)
-        event.full_clean()
-        event.status = 'archived'
-        with self.assertRaises(ValidationError) as caught:
-            event.full_clean()
-        self.assertEqual(
-            caught.exception.message_dict,
-            {'status': [
-                "Value 'archived' is not a valid choice."
-            ]},
-        )
-
-
 class EventRuleTests(TestCase):
-    """The database refuses rows that break a rule."""
+    """Database constraints refuse impossible events."""
 
     def test_capacity_must_be_more_than_zero(self):
         with self.assertRaises(IntegrityError):
@@ -501,7 +489,7 @@ class EventRuleTests(TestCase):
 
 
 class EventQuerySetTests(TestCase):
-    """Named questions about events, in one place."""
+    """The named questions EventQuerySet answers."""
 
     @classmethod
     def setUpTestData(cls):
@@ -558,7 +546,7 @@ class EventQuerySetTests(TestCase):
 
 
 class PlacesLeftTests(TestCase):
-    """Places left, counted in the query each page runs."""
+    """Places left, counted in one query, on list and page."""
 
     @classmethod
     def setUpTestData(cls):
@@ -617,26 +605,6 @@ class PlacesLeftTests(TestCase):
         self.assertNotContains(response, 'class="places')
 
 
-def event_form(event, **changes):
-    """Build what the admin's event page sends; UTC times."""
-    data = {
-        'title': event.title,
-        'status': event.status,
-        'starts_at_0': f'{event.starts_at:%Y-%m-%d}',
-        'starts_at_1': f'{event.starts_at:%H:%M}',
-        'ends_at_0': f'{event.ends_at:%Y-%m-%d}',
-        'ends_at_1': f'{event.ends_at:%H:%M}',
-        'timezone': event.timezone,
-        'location': event.location,
-        'capacity': event.capacity,
-        'registrations-TOTAL_FORMS': 0,
-        'registrations-INITIAL_FORMS': 0,
-        'seen_version': event.version,
-    }
-    data.update(changes)
-    return data
-
-
 class EventAdminTests(TestCase):
     """The event pages: list, UTC times, rules, history."""
 
@@ -664,17 +632,6 @@ class EventAdminTests(TestCase):
         self.client.force_login(self.sam)
         self.url = admin_url(Event, 'change',
                              self.workshop.pk)
-
-    def test_events_are_deleted_on_the_site_only(self):
-        draft = Event.objects.get(title='Spring planning')
-        for event in (self.workshop, draft):
-            with self.subTest(event=event.title):
-                page = self.client.get(
-                    admin_url(Event, 'delete', event.pk))
-                self.assertEqual(page.status_code, 403)
-        listing = self.client.get(
-            admin_url(Event, 'changelist'))
-        self.assertNotContains(listing, 'delete_selected')
 
     def test_list_shows_drafts_local_start_and_places(self):
         response = self.client.get(
@@ -740,15 +697,16 @@ class EventAdminTests(TestCase):
         self.place.refresh_from_db()
         self.assertEqual(self.place.status, 'active')
 
-
-def remove_selected(client, *assignments):
-    """Run the admin's Remove selected organizers action."""
-    return client.post(
-        admin_url(OrganizerAssignment, 'changelist'),
-        {'action': 'remove_selected',
-         '_selected_action': [a.pk for a in assignments]},
-        follow=True,
-    )
+    def test_events_are_deleted_on_the_site_only(self):
+        draft = Event.objects.get(title='Spring planning')
+        for event in (self.workshop, draft):
+            with self.subTest(event=event.title):
+                page = self.client.get(
+                    admin_url(Event, 'delete', event.pk))
+                self.assertEqual(page.status_code, 403)
+        listing = self.client.get(
+            admin_url(Event, 'changelist'))
+        self.assertNotContains(listing, 'delete_selected')
 
 
 class OrganizerAssignmentAdminTests(TestCase):
@@ -833,6 +791,7 @@ class OrganizerAssignmentAdminTests(TestCase):
         self.assertIn(
             'revoked_at',
             model_admin.get_readonly_fields(None, current))
+
 
 NEW_EVENT = {
     'title': 'Online Django clinic',
@@ -1132,7 +1091,7 @@ def editor(email='sam@example.org'):
 
 
 def save_clinic(organizer):
-    """Save Sam's clinic as a draft through EventForm."""
+    """Sam's clinic, saved as a draft through EventForm."""
     clinic = EventForm(NEW_EVENT).save()
     clinic.add_organizer(organizer)
     return clinic
@@ -1209,21 +1168,6 @@ class EditAccessTests(TestCase):
                 response = self.client.get(page)
                 self.assertContains(response, link,
                                     count=count)
-
-
-def as_sent(event, **changes):
-    """Return what the edit page sends, before any change."""
-    form = EventForm(instance=event)
-    data = {}
-    for name in form.fields:
-        value = form[name].value()
-        if isinstance(value, datetime):
-            value = f'{value:%Y-%m-%dT%H:%M}'
-        # A blank time is sent as an empty box.
-        data[name] = '' if value is None else value
-    # The version the page was opened at (Chapter 33).
-    data['version'] = event.version
-    return data | changes
 
 
 def edit_form(event, **changes):
@@ -1398,22 +1342,6 @@ class EditPageTests(TestCase):
             response, '<h1>Django clinic</h1>', html=True
         )
 
-    def test_typed_markup_is_shown_escaped(self):
-        markup = '<b>Sam</b> & co'
-        Event.objects.filter(pk=self.clinic.pk).update(
-            title=markup
-        )
-        for response in (
-            self.client.get(self.url),
-            self.client.post(self.url, as_sent(
-                self.clinic, title=markup, capacity='0'
-            )),
-        ):
-            self.assertNotContains(response, markup)
-            self.assertContains(
-                response, '&lt;b&gt;Sam&lt;/b&gt; &amp; co'
-            )
-
     def test_invalid_edit_keeps_values_saves_nothing(self):
         data = as_sent(self.clinic, title='Django clinic',
                        ends_at='2026-12-03T18:00')
@@ -1453,6 +1381,22 @@ class EditPageTests(TestCase):
                  cancelled_at=timezone.now())
         response = self.client.get(self.url)
         self.assertContains(response, 'Places taken: 2.')
+
+    def test_typed_markup_is_shown_escaped(self):
+        markup = '<b>Sam</b> & co'
+        Event.objects.filter(pk=self.clinic.pk).update(
+            title=markup
+        )
+        for response in (
+            self.client.get(self.url),
+            self.client.post(self.url, as_sent(
+                self.clinic, title=markup, capacity='0'
+            )),
+        ):
+            self.assertNotContains(response, markup)
+            self.assertContains(
+                response, '&lt;b&gt;Sam&lt;/b&gt; &amp; co'
+            )
 
 
 BELOW = ('Capacity cannot be below the places already '
@@ -2059,20 +2003,6 @@ class CopyTests(TestCase):
         cls.sai = member('sai@example.org')
         cls.raj = editor('raj@example.org')
 
-    def test_copying_needs_the_add_permission(self):
-        # A copy is a new event, so it needs what /events/new/
-        # needs, not only the right to change this one.
-        changer = member('lee@example.org', 'change_event')
-        event = future_draft(changer)
-        self.client.force_login(changer)
-        url = action_url('copy', event)
-        self.assertEqual(self.client.get(url).status_code, 403)
-        response = self.client.post(
-            url, {'starts_at': '2027-02-04T19:00'}
-        )
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(Event.objects.count(), 1)
-
     def test_a_copy_is_a_new_draft_with_form_details(self):
         event = future_draft(
             self.sam, status=Event.Status.PUBLISHED,
@@ -2143,6 +2073,20 @@ class CopyTests(TestCase):
         for send in (self.client.get, self.client.post):
             response = send(action_url('copy', event))
             self.assertEqual(response.status_code, 403)
+        self.assertEqual(Event.objects.count(), 1)
+
+    def test_copying_needs_the_add_permission(self):
+        # A copy is a new event, so it needs what /events/new/
+        # needs, not only the right to change this one.
+        changer = member('lee@example.org', 'change_event')
+        event = future_draft(changer)
+        self.client.force_login(changer)
+        url = action_url('copy', event)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        response = self.client.post(
+            url, {'starts_at': '2027-02-04T19:00'}
+        )
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(Event.objects.count(), 1)
 
 
@@ -2226,9 +2170,6 @@ class OrganizedByTests(TestCase):
         self.place.revoked_at = timezone.now()
         self.place.save()
         self.assertNotContains(self.page(), 'Organized by')
-
-
-SAI_PASSWORD = 'a-long-safe-pass-123'
 
 
 class SessionCookieTests(TestCase):
@@ -2359,6 +2300,22 @@ class PlacesFilterTests(TestCase):
         self.assertContains(page, 'Django workshop')
         self.assertFalse(self.client.session['places_only'])
 
+    def test_viewing_alone_saves_no_session(self):
+        response = self.client.get('/events/')
+        self.assertNotIn('sessionid', response.cookies)
+        self.assertFalse(Session.objects.exists())
+
+    def test_places_are_read_from_the_database(self):
+        self.client.get('/events/?places=1')
+        self.assertNotContains(self.client.get('/events/'),
+                               'Django workshop')
+        self.full.registrations.update(
+            status=Registration.Status.CANCELLED,
+            cancelled_at=timezone.now(),
+        )
+        page = self.client.get('/events/')
+        self.assertContains(page, 'Django workshop')
+
     def test_the_filter_leaves_out_past_events(self):
         # Past events cannot be joined, so the filter that shows
         # only events with places left leaves them out.
@@ -2379,22 +2336,6 @@ class PlacesFilterTests(TestCase):
         self.client.get('/events/?places=1')
         self.assertEqual(Session.objects.get().expire_date,
                          saved)
-
-    def test_viewing_alone_saves_no_session(self):
-        response = self.client.get('/events/')
-        self.assertNotIn('sessionid', response.cookies)
-        self.assertFalse(Session.objects.exists())
-
-    def test_places_are_read_from_the_database(self):
-        self.client.get('/events/?places=1')
-        self.assertNotContains(self.client.get('/events/'),
-                               'Django workshop')
-        self.full.registrations.update(
-            status=Registration.Status.CANCELLED,
-            cancelled_at=timezone.now(),
-        )
-        page = self.client.get('/events/')
-        self.assertContains(page, 'Django workshop')
 
 
 class SessionEndTests(TestCase):
@@ -2559,16 +2500,6 @@ class BothTimesTests(TestCase):
         self.assertTrue(night.differs_for(ZoneInfo('UTC')))
 
 
-def in_group(email, group, **flags):
-    """Add a member with SAI_PASSWORD to the named group."""
-    name = email.split('@')[0].title()
-    user = User.objects.create_user(
-        email, SAI_PASSWORD, display_name=name, **flags
-    )
-    user.groups.add(Group.objects.get(name=group))
-    return user
-
-
 class PermissionCacheTests(TestCase):
     """A user's permissions are cached until refetched."""
 
@@ -2608,15 +2539,6 @@ MATRIX = [
     # Last: this row publishes the draft.
     ('organizer', 'ok', 'ok', 'ok', 'ok'),
 ]
-
-
-def outcome(response):
-    """Name a response as the matrix names it."""
-    code = response.status_code
-    if code == 302 and response.url.startswith(
-            reverse('account_login')):
-        return 'sign in'
-    return {200: 'ok', 302: 'ok'}.get(code, str(code))
 
 
 class PermissionMatrixTests(TestCase):
