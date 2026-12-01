@@ -2699,6 +2699,16 @@ class OrganizerRuleTests(TestCase):
                     ValidationError, 'already organizes'):
                 self.event.grant_organizer(self.soni, self.admin)
 
+    def test_the_group_is_read_again_under_the_lock(self):
+        # Soni leaves Organizers between the first check and
+        # the insert; the second check, under the lock, sees it.
+        with mock.patch('events.models.organizer_problem',
+                        side_effect=[None, 'Soni left.']):
+            with self.assertRaisesMessage(ValidationError,
+                                          'Soni left.'):
+                self.event.grant_organizer(self.soni, self.admin)
+        self.assertFalse(self.event.has_organizer(self.soni))
+
     def test_only_the_organizers_group_may_organize(self):
         sai = member('sai@example.org')
         with self.assertRaisesMessage(
