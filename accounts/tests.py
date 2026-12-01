@@ -904,6 +904,19 @@ class AccountEmailTests(ResetCase):
         self.assertIn('one hour', body)
         self.assertNotIn('testserver!', body)
 
+    def test_the_notice_is_plain_text(self):
+        sign_in(self.client)
+        mail.outbox.clear()
+        self.client.post(
+            reverse('account_change_password'), {
+            'oldpassword': PASSWORD,
+            'password1': NEW_PASSWORD,
+            'password2': NEW_PASSWORD},
+            HTTP_USER_AGENT='<b>Sai & co</b>')
+        notice = mail.outbox[0]
+        self.assertIn('- Browser: <b>Sai & co</b>', notice.body)
+        self.assertEqual(notice.alternatives, [])
+
     def test_a_change_sends_a_notice(self):
         sign_in(self.client)
         mail.outbox.clear()
@@ -1116,6 +1129,13 @@ class TwoFactorTests(TwoFactorCase):
         self.assertContains(
             page, 'verified your email address')
         self.assertFalse(Authenticator.objects.exists())
+
+    def test_no_address_record_also_asks_to_confirm(self):
+        member()
+        sign_in(self.client)
+        profile = self.client.get(reverse('accounts:profile'))
+        self.assertContains(
+            profile, 'Confirm your email address first')
 
     def test_the_profile_says_on_or_off(self):
         confirmed()

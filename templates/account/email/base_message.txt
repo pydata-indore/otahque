@@ -1,4 +1,7 @@
-{% autoescape off %}Hello from Otahque.
+{% comment %}
+These emails are plain text: no reader renders them as HTML, so
+escaping would only show &lt; and &amp; where < and & were.
+{% endcomment %}{% autoescape off %}Hello from Otahque.
 
 {% block content %}{% endblock content %}
 
