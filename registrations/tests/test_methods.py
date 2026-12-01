@@ -8,6 +8,7 @@ from django.test import TestCase
 
 from config.helpers import answers
 from events.models import Event
+from events.tests.test_methods import SIGNED_OUT_FIRST
 
 from .test_registrations import soon, url, verified
 
@@ -66,3 +67,16 @@ class MethodTableTests(TestCase):
 
     def test_register(self):
         self.check(url('register', self.open.pk), REGISTER)
+
+
+class MyRegistrationsMethodTests(TestCase):
+    """My registrations' answer to each method, pinned."""
+
+    def test_my_registrations(self):
+        sai = verified('sai@example.org')
+        for method, signed_out, signed_in in SIGNED_OUT_FIRST:
+            with self.subTest(method):
+                self.assertEqual(
+                    answers('/registrations/', sai, method),
+                    (signed_out, signed_in),
+                )

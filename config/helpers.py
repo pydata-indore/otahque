@@ -40,6 +40,20 @@ def save_event(**changes):
     return Event.objects.create(**fields)
 
 
+def save_events(count, first, gap=timedelta(days=1),
+                **changes):
+    """Save count published events, gap apart from first.
+
+    Titles are numbered from 1 in start order, so a test
+    can read the order a page shows them in.
+    """
+    return [
+        save_event(title=f'Event {n + 1:03}',
+                   starts_at=first + n * gap, **changes)
+        for n in range(count)
+    ]
+
+
 def in_group(email, group, **flags):
     """Add a member with SAI_PASSWORD to the named group."""
     name = email.split('@')[0].title()

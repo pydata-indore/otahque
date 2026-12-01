@@ -7,8 +7,9 @@ Status: Drafted in Chapter 28, for review. Not approved.
 - sessionid cookie: the session key only. Two weeks;
   until the browser closes for a member who signs in
   without ticking Remember me. HttpOnly, SameSite=Lax.
-- django_session row: who is signed in, and
-  places_only. Two weeks from the last change.
+- django_session row: who is signed in, places_only,
+  and event_parts (Chapter 36). Two weeks from the last
+  change.
 - messages cookie: signed messages, until shown.
 - otahque_tz cookie: the browser's zone, one year.
 - Database: events, registrations, and profiles.
@@ -25,6 +26,11 @@ database. The session holds only what may be lost.
   events, which cannot be joined, are left out.
 - Signing out flushes the session, and the filter with
   it. An expired session is the same as none.
+- Chapter 36: the list's form also sends show (On now,
+  Upcoming, Past), saved as event_parts. The filters are
+  in the address, so a filtered page can be shared; a
+  plain /events/ uses the saved choice. A value that is
+  not a choice is ignored and nothing is saved.
 
 ## Time zones
 

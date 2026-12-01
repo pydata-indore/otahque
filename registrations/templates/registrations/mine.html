@@ -4,22 +4,31 @@
 
 {% block content %}
   <h1>My registrations</h1>
-  <h2>Upcoming</h2>
-  <ul class="space-y-3">
-    {% for place in current %}
-      {% include "registrations/row.html" %}
-    {% empty %}
-      <li>No upcoming places.
-        <a href="{% url 'events:list' %}">Find an
-          event</a>.</li>
-    {% endfor %}
-  </ul>
-  <h2 class="mt-8">Earlier and cancelled</h2>
-  <ul class="space-y-3">
-    {% for place in earlier %}
-      {% include "registrations/row.html" %}
-    {% empty %}
-      <li>Nothing yet.</li>
-    {% endfor %}
-  </ul>
+  <form method="get" class="filters">
+    {% include "includes/show.html" %}
+    <button type="submit" class="btn btn-sm">Filter</button>
+  </form>
+  {% regroup page_obj by earlier as groups %}
+  {% for group in groups %}
+    {% if group.grouper %}
+      <h2 class="list-heading mt-8">Earlier and cancelled</h2>
+    {% else %}
+      <h2 class="list-heading">Upcoming</h2>
+    {% endif %}
+    <ul class="event-cards">
+      {% for place in group.list %}
+        {% include "registrations/row.html" %}
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <p class="event-card">
+      {% if form.parts %}
+        No places match these filters.
+      {% else %}
+        No places yet.
+        <a href="{% url 'events:list' %}">Find an event</a>.
+      {% endif %}
+    </p>
+  {% endfor %}
+  {% include "includes/pagination.html" %}
 {% endblock %}
