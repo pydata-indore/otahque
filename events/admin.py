@@ -55,7 +55,9 @@ class EventAdmin(admin.ModelAdmin):
               'capacity', 'registration_opens_at',
               'registration_closes_at',
               'cancellation_deadline', 'phone_required']
-    readonly_fields = ['local_start']
+    # Status changes only through the site's Publish and Cancel
+    # pages, which check readiness and record the change.
+    readonly_fields = ['local_start', 'status']
     inlines = [RegistrationInline]
     actions = None
 

@@ -63,7 +63,7 @@ def moved(moment, by):
 
 
 def organizer_problem(member):
-    """Why member cannot organize events, or None."""
+    """Return why member cannot organize events, or None."""
     if not member.is_active:
         return 'This member’s account is not active.'
     if not member.groups.filter(name=ORGANIZERS).exists():
@@ -260,13 +260,19 @@ class Event(models.Model):
             record(by, ADDED, self, REFUSED,
                    member=member.pk)
             raise ValidationError(problem)
+        already = ValidationError(
+            'This member already organizes this event.'
+        )
         if self.has_organizer(member):
-            raise ValidationError(
-                'This member already organizes this event.'
-            )
-        with transaction.atomic():
-            assignment = self.add_organizer(member)
-            record(by, ADDED, self, member=member.pk)
+            raise already
+        try:
+            with transaction.atomic():
+                assignment = self.add_organizer(member)
+                record(by, ADDED, self, member=member.pk)
+        except IntegrityError:
+            # Another request added them first; the database
+            # rule refused this one.
+            raise already from None
         return assignment
 
     def is_visible_to(self, user):
@@ -564,21 +570,26 @@ class OrganizerAssignment(models.Model):
         Otherwise raise ValidationError. Both are recorded.
         """
         event = self.event
-        others = event.organizer_assignments.filter(
-            revoked_at__isnull=True
-        ).exclude(pk=self.pk)
-        if (event.status != Event.Status.CANCELLED
-                and not others.exists()):
+        with transaction.atomic():
+            # Locked, so two removals of different organizers
+            # take turns and cannot both leave the other.
+            Event.objects.select_for_update().get(pk=event.pk)
+            others = event.organizer_assignments.filter(
+                revoked_at__isnull=True
+            ).exclude(pk=self.pk)
+            refused = (event.status != Event.Status.CANCELLED
+                       and not others.exists())
+            if not refused:
+                self.revoked_at = timezone.now()
+                self.save(update_fields=['revoked_at'])
+                record(by, REMOVED, event, member=self.member_id)
+        if refused:
             record(by, REMOVED, event, REFUSED,
                    member=self.member_id)
             raise ValidationError(
                 'Assign another organizer before removing '
                 'the last one.'
             )
-        with transaction.atomic():
-            self.revoked_at = timezone.now()
-            self.save(update_fields=['revoked_at'])
-            record(by, REMOVED, event, member=self.member_id)
 
     def validate_constraints(self, exclude=None):
         """Check every rule, even for fields a form omits."""
