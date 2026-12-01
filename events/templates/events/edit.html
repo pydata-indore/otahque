@@ -13,6 +13,8 @@
   <form method="post" class="card space-y-4 border
         border-base-300 bg-base-100 p-6">
     {% csrf_token %}
+    <input type="hidden" name="version"
+           value="{{ form.instance.version }}">
     <div class="form-grid">{{ form }}</div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">
