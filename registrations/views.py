@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
+from django.db import transaction
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -255,19 +256,25 @@ class AnswersView(LoginRequiredMixin, FormView):
         An answer to a question no longer asked stays, as the
         attendee list still shows it.
         """
-        now = timezone.now()
-        # Checked again: the form may finish after the start.
-        if now >= self.place.event.starts_at:
-            messages.error(self.request,
-                           'The event has started, so answers '
-                           'can no longer change.')
-            return redirect('registrations:mine')
         asked = {question.key for question in form.questions}
-        kept = {key: value for key, value
-                in self.place.answers.items()
-                if isinstance(value, dict) or key not in asked}
-        self.place.answers = kept | form.answers(now)
-        self.place.save(update_fields=['answers'])
+        with transaction.atomic():
+            # Read again under a lock: another tab may have
+            # saved, or the start may have moved, meanwhile.
+            place = (Registration.objects.select_for_update()
+                     .select_related('event')
+                     .get(pk=self.place.pk))
+            now = timezone.now()
+            if now >= place.event.starts_at:
+                messages.error(self.request,
+                               'The event has started, so '
+                               'answers can no longer change.')
+                return redirect('registrations:mine')
+            kept = {key: value for key, value
+                    in place.answers.items()
+                    if isinstance(value, dict)
+                    or key not in asked}
+            place.answers = kept | form.answers(now)
+            place.save(update_fields=['answers'])
         messages.success(self.request, 'Answers saved.')
         return redirect('registrations:mine')
 

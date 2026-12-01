@@ -1,8 +1,8 @@
-"""How the six editing pages answer every method (37).
+"""How the six editing pages answer every method (37)."""
 
-Written while they were functions; the rows that changed
-when they became classes are declared in the tables.
-"""
+# Written while they were functions; the rows that changed
+# when they became classes are declared in the tables.
+
 from datetime import timedelta
 
 from django.test import TestCase
