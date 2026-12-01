@@ -56,9 +56,12 @@ def text_of(fragment):
 
 
 def chapter_pages(chapter):
-    """Return the chapter's section pages in reading order.
+    """Return (section, html) pairs in reading order.
 
-    The chapter page itself prints no code; its sections do.
+    The site prints a chapter on one page, /chapters/chapterNN/,
+    with a <section aria-labelledby="section-N-M"> per section.
+    Older builds split it into section pages, linked from
+    chapterNN.html; those are read when the page links them.
     """
     name = f"chapter{chapter:02d}"
     index = fetch(f"{SITE}{name}.html")
@@ -68,15 +71,30 @@ def chapter_pages(chapter):
     found = {}
     for link, number in re.findall(pattern, index):
         found[int(number)] = SITE + link
-    return [found[key] for key in sorted(found)]
+    if found:
+        return [
+            (found[key].rsplit("/", 1)[1].removesuffix(".html"),
+             fetch(found[key]))
+            for key in sorted(found)
+        ]
+    page = fetch(f"{SITE}{name}/")
+    parts = re.split(
+        r'(?=<section [^>]*aria-labelledby="section-)', page)
+    pages = []
+    for part in parts:
+        match = re.match(
+            r'<section [^>]*aria-labelledby='
+            r'"(section-[\d-]+)"', part)
+        if match:
+            pages.append((match[1], part))
+    return pages
 
 
 def read_listings(pages):
     """Return every file listing, in book order."""
     listings = []
-    for page in pages:
-        section = page.rsplit("/", 1)[1].removesuffix(".html")
-        for label, code in LISTING.findall(fetch(page)):
+    for section, page in pages:
+        for label, code in LISTING.findall(page):
             label = " ".join(text_of(label).split())
             path, _, note = label.partition(" (")
             listings.append({
@@ -225,7 +243,9 @@ def write_report(chapter, pages, listings, results, out):
         (out / "listings" / name).write_text(
             "\n".join(item["lines"]) + "\n", encoding="utf-8"
         )
-    data = {"chapter": chapter, "pages": pages, "files": results}
+    data = {"chapter": chapter,
+            "pages": [name for name, _ in pages],
+            "files": results}
     (out / "report.json").write_text(
         json.dumps(data, indent=2), encoding="utf-8"
     )

@@ -73,7 +73,7 @@ class ListingTests(unittest.TestCase):
         with offline():
             pages = check_listings.chapter_pages(23)
             listings = check_listings.read_listings(pages)
-        self.assertTrue(pages[0].endswith("section-23-1.html"))
+        self.assertEqual(pages[0][0], "section-23-1")
         self.assertEqual(
             [(item["path"], item["qualifier"])
              for item in listings],
@@ -82,6 +82,39 @@ class ListingTests(unittest.TestCase):
         )
         self.assertEqual(listings[0]["lines"][0],
                          '"""Admin."""')
+
+
+class OnePageTests(unittest.TestCase):
+    """A chapter printed on one page is split by its sections."""
+
+    def test_sections_come_from_one_page(self):
+        page = (
+            '<section class="chapter-part" '
+            'aria-labelledby="section-24-1">'
+            + listing("app/forms.py", "one\n")
+            + '</section><section class="chapter-part" '
+            'aria-labelledby="section-24-2">'
+            + listing("app/forms.py (replaced)", "two\n")
+            + "</section>"
+        )
+        site = {"chapter24.html": "<p>moved</p>",
+                "chapter24/": page}
+
+        def fetch(url):
+            """Return the page for url from site."""
+            return site[url.removeprefix(check_listings.SITE)]
+
+        with mock.patch.object(check_listings, "fetch", fetch):
+            pages = check_listings.chapter_pages(24)
+            listings = check_listings.read_listings(pages)
+        self.assertEqual([name for name, _ in pages],
+                         ["section-24-1", "section-24-2"])
+        self.assertEqual(
+            [(item["section"], item["lines"])
+             for item in listings],
+            [("section-24-1", ["one"]),
+             ("section-24-2", ["two"])],
+        )
 
 
 class CheckFileTests(unittest.TestCase):
