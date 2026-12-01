@@ -12,10 +12,9 @@ on:
         description: Issue number to work on
         required: true
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+# No access by default: each job names the access it needs, so
+# a job added later starts with none.
+permissions: {}
 
 concurrency:
   group: agent-${{ github.event.issue.number || inputs.issue }}
@@ -28,6 +27,12 @@ jobs:
       github.event.label.name == 'ready-for-agent'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # Pushes the branch, opens the pull request, and comments on
+    # and labels the issue.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     # Set by the runner when Qodo's comment shows the gate met.
     outputs:
       pr: ${{ steps.run.outputs.pr }}
