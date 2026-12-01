@@ -7,8 +7,7 @@
   <h1>Delete {{ event.title }}?</h1>
   <p>This draft and its organizer list will be removed. It
      cannot be undone.</p>
-  <form method="post" class="card space-y-4 border
-        border-base-300 bg-base-100 p-6">
+  <form method="post" class="danger-zone">
     {% csrf_token %}
     <button type="submit" class="btn btn-error">
       Delete draft</button>

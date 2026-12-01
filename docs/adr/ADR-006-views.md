@@ -112,3 +112,34 @@ Four views converted, each after its method table:
   shows answers the same".
 - my_registrations became MyRegistrationsView
   (ListView with LoginRequiredMixin).
+
+## Update, Chapter 37
+
+Superseded in part by the user's decision of 24 November
+2026: every view becomes a class over time, converted
+when a chapter next changes it. "Small functions for
+one-off actions" (option C) no longer describes the end
+state; the views listed above as "stays" convert when a
+chapter changes them.
+
+Converted here, each after its method table:
+
+- event_create became EventCreateView (CreateView); its
+  add_event check stays a recorded refusal, in dispatch().
+- event_edit became EventUpdateView (UpdateView); post()
+  keeps save_edit(), so the form is checked on the
+  locked row (Chapter 33).
+- event_delete became EventDeleteView (DeleteView) with
+  http_method_names = ['get', 'post']: DeleteView would
+  answer DELETE without form_valid().
+- event_copy became EventCopyView (FormView).
+- cancel_registration became CancelRegistrationView
+  (DetailView with post()).
+- profile became ProfileView (FormView).
+
+Rule 2 for editing views: LoginRequiredMixin first, then
+ManageEventMixin, then the generic view, with
+http_method_names = ['get', 'post']. A signed-out
+visitor now gets the sign-in page for every method,
+where the functions answered 405 first; the tables
+declare it, and Chapter 39's middleware does the same.
