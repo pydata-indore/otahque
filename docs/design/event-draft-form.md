@@ -7,8 +7,8 @@ Visitors cannot propose events.
 
 ## Request path
 
-- GET /events/new/: login_required, then
-  permission_required(add_event, raise 403); an unbound
+- GET /events/new/: sign-in (LoginRequiredMiddleware,
+  Chapter 39), then add_event (403, recorded); an unbound
   EventForm; events/form.html.
 - POST /events/new/: the same checks; CsrfViewMiddleware
   refuses a missing or wrong token with 403 first.
@@ -23,7 +23,7 @@ Visitors cannot propose events.
   published for all; otherwise holders of view_event
   and current organizers; 404 for everyone else. An
   Edit event link for can_be_edited_by(user).
-- GET and POST /events/<id>/edit/: login_required;
+- GET and POST /events/<id>/edit/: sign-in;
   404 unless is_visible_to(user); 403 unless
   can_be_edited_by(user) (change_event and a current
   assignment). EventForm(request.POST, instance=event):

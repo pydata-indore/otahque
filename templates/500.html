@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+{# Rendered without a RequestContext (config/views.py): #}
+{# no user, no navigation, only what the view passes. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>Something went wrong · {{ site_name }}</title>
+  <link rel="stylesheet"
+        href="{% static 'otahque/site.css' %}">
+</head>
+<body>
+  <main id="main"
+        class="mx-auto w-full max-w-6xl px-4 pt-6 pb-12">
+    <section class="problem-card" aria-labelledby="problem">
+      <h1 id="problem">Something went wrong</h1>
+      <p>{{ site_name }} could not finish this page. Nothing
+        you did caused it. Please try again in a minute.</p>
+      <p>If it happens again, write to
+        <a href="mailto:{{ support_email }}">
+          {{ support_email }}</a> and quote this reference:</p>
+      <p class="reference"><code>{{ request_id }}</code></p>
+      <a href="/" class="btn btn-primary">Go to the home
+        page</a>
+    </section>
+  </main>
+</body>
+</html>

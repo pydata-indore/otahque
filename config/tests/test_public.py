@@ -1,0 +1,50 @@
+"""Sign-in by default, and the pages that are public.
+
+Chapter 39: LoginRequiredMiddleware sends a visitor to
+sign in unless the view is marked login_not_required.
+"""
+from importlib import import_module
+
+from django.test import TestCase
+from django.urls import reverse
+
+# The pages anyone may open, signed in or not.
+PUBLIC = {'events:home', 'events:list', 'events:detail'}
+
+
+def own_pages():
+    """Yield each page of Otahque's apps: name, route, view."""
+    for app in ('accounts', 'events', 'registrations'):
+        urls = import_module(f'{app}.urls')
+        for pattern in urls.urlpatterns:
+            yield (f'{app}:{pattern.name}', str(pattern.pattern),
+                   pattern.callback)
+
+
+class LoginByDefaultTests(TestCase):
+    """Every page needs sign-in unless it is listed public."""
+
+    def test_exactly_these_pages_are_public(self):
+        public = {name for name, _, view in own_pages()
+                  if not getattr(view, 'login_required', True)}
+        self.assertEqual(public, PUBLIC)
+
+    def test_a_visitor_is_sent_to_sign_in_elsewhere(self):
+        sign_in = reverse('account_login')
+        for name, route, _ in own_pages():
+            if name in PUBLIC:
+                continue
+            args = [1] * route.count('<int:')
+            with self.subTest(name):
+                address = reverse(name, args=args)
+                page = self.client.get(address)
+                self.assertRedirects(
+                    page, f'{sign_in}?next={address}',
+                    fetch_redirect_response=False,
+                )
+
+    def test_public_pages_open_signed_out(self):
+        for name in ('events:home', 'events:list'):
+            with self.subTest(name):
+                page = self.client.get(reverse(name))
+                self.assertEqual(page.status_code, 200)
