@@ -37,7 +37,7 @@ class SignupForm(forms.Form):
 
 
 class ProfileForm(forms.Form):
-    """The signed-in member's name, zone, and phone."""
+    """The member's name, zone, phone, and facts."""
 
     display_name = forms.CharField(
         max_length=100, help_text=NAME_HELP,
@@ -50,31 +50,30 @@ class ProfileForm(forms.Form):
         required=False, label='Phone number (optional)',
         help_text=PHONE_HELP,
     )
+    # Facts an event may ask for (Chapter 38).
+    company = forms.CharField(
+        max_length=100, required=False,
+        label='Company (optional)',
+    )
+    college = forms.CharField(
+        max_length=100, required=False,
+        label='College (optional)',
+    )
+    website = forms.URLField(
+        required=False, label='Website (optional)',
+        assume_scheme='https',
+    )
 
     def save(self, user):
         """Save the name to the user, the rest to Profile."""
         user.display_name = self.cleaned_data['display_name']
         user.save(update_fields=['display_name'])
         profile = Profile.of(user)
-        profile.timezone = self.cleaned_data['timezone']
-        profile.phone = self.cleaned_data['phone']
+        for name in ('timezone', 'phone', 'company',
+                     'college', 'website'):
+            setattr(profile, name, self.cleaned_data[name])
         profile.full_clean()
         profile.save()
-
-
-class PhoneForm(forms.Form):
-    """The phone number an event asks for, once."""
-
-    phone = PhoneNumberField(
-        label='Phone number', help_text=PHONE_HELP,
-    )
-
-    def save(self, user):
-        """Keep the number on the member's Profile."""
-        profile = Profile.of(user)
-        profile.phone = self.cleaned_data['phone']
-        profile.full_clean()
-        profile.save(update_fields=['phone'])
 
 
 class OneUseActivateTOTPForm(ActivateTOTPForm):

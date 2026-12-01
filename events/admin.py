@@ -8,7 +8,9 @@ from django.http import HttpResponseRedirect
 from django.utils import timezone
 
 from audit.models import AuditEvent, record
-from registrations.models import Registration
+from registrations.models import (
+    Registration, RegistrationQuestion,
+)
 
 from .models import (
     REASONS, Event, OrganizerAssignment, organizer_problem,
@@ -39,6 +41,48 @@ class RegistrationInline(admin.TabularInline):
         """Fetch each registration's member at once."""
         queryset = super().get_queryset(request)
         return queryset.select_related('member')
+
+
+class QuestionInline(admin.TabularInline):
+    """An event's questions, for the administrator to read.
+
+    Organizers change them on the site's edit page.
+    """
+
+    model = RegistrationQuestion
+    fields = ['label', 'kind', 'required', 'archived']
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        """Questions are added on the site, not here."""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Read-only here."""
+        return False
+
+
+class WhenFilter(admin.SimpleListFilter):
+    """Upcoming or past, by the end time, as on the site."""
+
+    title = 'when'
+    parameter_name = 'when'
+
+    def lookups(self, request, model_admin):
+        """Offer the two choices."""
+        return [('upcoming', 'Not yet ended'),
+                ('past', 'Ended')]
+
+    def queryset(self, request, queryset):
+        """Narrow the list to the choice, if any."""
+        now = timezone.now()
+        if self.value() == 'upcoming':
+            return queryset.filter(ends_at__gt=now)
+        if self.value() == 'past':
+            return queryset.filter(ends_at__lte=now)
+        return queryset
 
 
 class EventAdminForm(forms.ModelForm):
@@ -75,21 +119,23 @@ class EventAdmin(admin.ModelAdmin):
 
     list_display = ['title', 'status', 'start_utc',
                     'local_start', 'places', 'capacity']
-    list_filter = ['status']
+    list_filter = ['status', WhenFilter]
     search_fields = ['title', 'location']
     ordering = ['-starts_at']
+    date_hierarchy = 'starts_at'
     fields = ['title', 'description', 'status',
               'starts_at', 'ends_at',
               'timezone', 'local_start', 'location',
               'capacity', 'registration_opens_at',
               'registration_closes_at',
               'cancellation_deadline', 'phone_required',
+              'asks_company', 'asks_college', 'asks_website',
               'seen_version']
     # Status changes only through the site's Publish and Cancel
     # pages, which check readiness and record the change.
     readonly_fields = ['local_start', 'status']
     form = EventAdminForm
-    inlines = [RegistrationInline]
+    inlines = [QuestionInline, RegistrationInline]
     actions = None
 
     def get_queryset(self, request):
@@ -203,6 +249,7 @@ class OrganizerAssignmentAdmin(admin.ModelAdmin):
         ('revoked_at', admin.EmptyFieldListFilter),
     ]
     list_select_related = ['event', 'member']
+    autocomplete_fields = ['event', 'member']
     form = AssignmentForm
     actions = ['remove_selected']
 

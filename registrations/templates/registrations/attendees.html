@@ -11,18 +11,29 @@
   <p class="text-sm">Contact details are for running this
      event only. Do not copy them elsewhere.</p>
   {% if places %}
-    <div class="overflow-x-auto">
+    <div class="table-card" role="region" tabindex="0"
+         aria-labelledby="attendees-caption">
       <table class="table">
+        <caption id="attendees-caption" class="sr-only">
+          Attendees, with their answers</caption>
         <thead>
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Phone</th>
             <th scope="col">Registered</th>
+            {% for name in facts %}
+              <th scope="col">{{ name|capfirst }}</th>
+            {% endfor %}
+            {% for question in questions %}
+              <th scope="col">{{ question.label }}
+                {% if question.archived %}(removed){% endif %}
+              </th>
+            {% endfor %}
           </tr>
         </thead>
         <tbody>
-          {% for place in places %}
+          {% for place, fact_values, answers in rows %}
             {% with person=place.member %}
             <tr>
               <td>{{ person.display_name }}</td>
@@ -34,6 +45,12 @@
               {% endwith %}
               <td>{{ place.registered_at|date:"j M Y, H:i" }}
               </td>
+              {% for value in fact_values %}
+                <td>{{ value }}</td>
+              {% endfor %}
+              {% for value in answers %}
+                <td>{{ value }}</td>
+              {% endfor %}
             </tr>
             {% endwith %}
           {% endfor %}

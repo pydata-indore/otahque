@@ -679,7 +679,8 @@ class EventAdminTests(TestCase):
         self.assertEqual(self.workshop.capacity, 40)
 
     def test_registrations_are_read_only_history(self):
-        with self.assertNumQueries(5):
+        # Six: the questions inline is one more (Chapter 38).
+        with self.assertNumQueries(6):
             response = self.client.get(self.url)
         self.assertContains(response, 'sai@example.org')
         self.assertNotContains(
@@ -1035,7 +1036,7 @@ class FormMarkupTests(TestCase):
 
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
-        for text, count in (('class="fieldset"', 11),
+        for text, count in (('class="fieldset"', 14),
                             ('class="input w-full"', 8),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 1)):
@@ -1528,9 +1529,10 @@ class EditMarkupTests(TestCase):
                                     data)
         described = ('aria-describedby="id_timezone_helptext'
                      ' id_timezone_error"')
-        # Two tick boxes: the new zone and the phone setting.
+        # Five tick boxes: the new zone, the phone setting,
+        # and the three facts to ask for (Chapter 38).
         self.assertContains(response, 'class="checkbox"',
-                            count=2)
+                            count=5)
         for text in ('for="id_confirm_zone"',
                      'aria-invalid="true"', described):
             self.assertContains(response, text, count=1)

@@ -25,6 +25,9 @@ class ProfileView(LoginRequiredMixin, FormView):
             'display_name': user.display_name,
             'timezone': profile.timezone,
             'phone': profile.phone,
+            'company': profile.company,
+            'college': profile.college,
+            'website': profile.website,
         }
 
     def get_context_data(self, **kwargs):

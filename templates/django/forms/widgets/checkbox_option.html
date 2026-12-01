@@ -1,0 +1,9 @@
+{% load otahque_widgets %}
+<label class="flex items-center gap-2"
+       {% if widget.attrs.id %}
+       for="{{ widget.attrs.id }}"{% endif %}>
+  <input type="{{ widget.type }}" name="{{ widget.name }}"
+         {% if widget.value != None %}
+         value="{{ widget.value|stringformat:'s' }}"{% endif %}
+         {{ widget.attrs|with_class:"checkbox checkbox-sm" }}>
+  {{ widget.label }}</label>

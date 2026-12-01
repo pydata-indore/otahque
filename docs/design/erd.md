@@ -108,6 +108,16 @@ Answered in Chapter 31: contact details are the email
 and an optional phone number on the Profile, which an
 event may require; registration times are on Event.
 
+Chapter 38 adds, for review:
+- Profile: company, college, website, beside phone.
+  Event: asks_company, asks_college, asks_website.
+- RegistrationQuestion: event, label, help text, kind,
+  required, choices, position, archived, added at. An
+  event has at most ten unarchived questions.
+- Registration.answers: one JSON value, keyed by
+  q_<id>. Fixed facts are columns; each event's
+  own questions are answers (D38.4, the hybrid).
+
 ## Out of scope for this release
 
 - Category and tag: not first-release requirements.

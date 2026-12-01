@@ -590,18 +590,18 @@ class PhonePageTests(TestCase):
     def test_the_page_asks_for_the_number(self):
         page = self.client.get(self.event.get_absolute_url())
         self.assertContains(
-            page, f'href="{url("phone", self.event.pk)}"'
+            page, f'href="{url("details", self.event.pk)}"'
         )
         response = self.client.post(
             url('register', self.event.pk)
         )
         self.assertRedirects(response,
-                             url('phone', self.event.pk))
+                             url('details', self.event.pk))
         self.assertFalse(Registration.objects.exists())
 
     def test_a_bad_number_saves_nothing(self):
         response = self.client.post(
-            url('phone', self.event.pk), {'phone': '12345'}
+            url('details', self.event.pk), {'phone': '12345'}
         )
         self.assertContains(response, 'Enter a valid phone')
         self.assertFalse(Registration.objects.exists())
@@ -609,7 +609,7 @@ class PhonePageTests(TestCase):
 
     def test_the_number_is_kept_and_the_place_made(self):
         response = self.client.post(
-            url('phone', self.event.pk),
+            url('details', self.event.pk),
             {'phone': '98765 43210'},
         )
         self.assertRedirects(response,

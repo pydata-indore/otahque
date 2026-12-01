@@ -1291,6 +1291,8 @@ GROUPS = {
         'events.delete_event', 'events.manage_organizers',
         'events.view_event',
         'registrations.view_registration',
+        # Chapter 38: each event's questions, in the admin.
+        'registrations.view_registrationquestion',
     ],
     'Organizers': [
         'events.add_event', 'events.change_event',
