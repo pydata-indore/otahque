@@ -468,6 +468,40 @@
     gap: 0.5rem;
   }
 
+  /* Controls that only work with JavaScript, such as Add
+     question (Chapter 45): site.js marks the page. */
+  html:not(.js) .needs-js {
+    display: none;
+  }
+
+  /* Parts htmx swaps in (Chapter 45) fade in, and the
+     panel keeps its height, so the page does not jump.
+     The cancel dialog is a card with a red edge. */
+  .registration-panel {
+    min-height: 9rem;
+  }
+  .results,
+  .registration-panel,
+  .question-card {
+    transition: opacity 200ms ease-out;
+  }
+  .results.htmx-added,
+  .registration-panel.htmx-added,
+  .question-card.htmx-added {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .results,
+    .registration-panel,
+    .question-card {
+      transition: none;
+    }
+  }
+  .modal-box {
+    border: 1px solid var(--color-base-300);
+    border-top: 6px solid var(--color-error);
+  }
+
   .form-actions {
     display: flex;
     flex-wrap: wrap;
@@ -479,6 +513,19 @@
 /* daisyUI styles form fields inside the utilities layer,
    so rules that change those fields sit there too. */
 @layer utilities {
+  /* While htmx waits (Chapter 45): a spinner, after
+     daisyUI's .loading, and the old results dimmed. */
+  .htmx-indicator {
+    display: none;
+  }
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    display: inline-block;
+  }
+  .results.htmx-request {
+    opacity: 0.55;
+  }
+
   .fieldset :is(.input, .select, .checkbox) {
     --input-color: #6b7686;
   }

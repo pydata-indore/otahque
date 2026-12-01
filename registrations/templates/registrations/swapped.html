@@ -1,0 +1,7 @@
+{# What htmx gets after Register or Cancel (Chapter 45): #}
+{# the panel, the places left out of band, and the      #}
+{# messages for the live region, which reads them out.  #}
+{% include "registrations/panel.html" %}
+{% include "events/facts.html#places-left" %}
+<p id="live" hx-swap-oob="innerHTML">
+  {% for note in notes %}{{ note }} {% endfor %}</p>

@@ -6,6 +6,7 @@ dependencies = [
     "disposable-email-domains==0.0.295",
     "django==6.1.2",
     "django-allauth[mfa,socialaccount]==65.22.1",
+    "django-htmx==1.29.0",
     "django-phonenumber-field[phonenumbers]==9.0.0",
     "django-tasks-db==0.13.0",
     "phonenumbers==9.0.44",

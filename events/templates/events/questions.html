@@ -6,8 +6,9 @@
      age range rather than a date of birth.</p>
   {{ questions.management_form }}
   {{ questions.non_form_errors }}
-  <ol class="question-cards">
+  <ol id="question-cards" class="question-cards">
     {% for question in questions %}
+      {% partialdef question-card inline %}
       <li class="question-card">
         {% for hidden in question.hidden_fields %}
           {{ hidden }}
@@ -24,6 +25,25 @@
           {% endif %}
         </div>
       </li>
+      {% endpartialdef %}
     {% endfor %}
   </ol>
+  {# Chapter 45: one more blank question, numbered by the #}
+  {# server; without JavaScript, save to get another.    #}
+  {% partialdef add-question inline %}
+  <p id="add-question" class="needs-js"
+     {% if swapped %}hx-swap-oob="true"{% endif %}>
+    {% if more_questions %}
+      <button type="button" class="btn btn-sm btn-outline"
+              hx-get="{% url 'events:question_row' event.pk %}"
+              hx-include="#id_questions-TOTAL_FORMS"
+              hx-target="#question-cards" hx-swap="beforeend">
+        {% include "includes/spinner.html" %}
+        Add question</button>
+    {% else %}
+      <span class="text-sm">Ten questions is the most an
+        event can ask.</span>
+    {% endif %}
+  </p>
+  {% endpartialdef %}
 </fieldset>

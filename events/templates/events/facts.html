@@ -11,7 +11,12 @@
   {% if now and now < event.ends_at %}
     {% if event.status != 'cancelled' %}
       <dt>Places</dt>
-      <dd>{% include "events/places.html" %}</dd>
+      <dd>{% partialdef places-left inline %}
+        {# Chapter 45: replaced out of band after a swap. #}
+        <span id="places-left"
+              {% if swapped %}hx-swap-oob="true"{% endif %}>
+          {% include "events/places.html" %}</span>
+        {% endpartialdef %}</dd>
     {% endif %}
   {% endif %}
 </dl>

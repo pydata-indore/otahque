@@ -8,10 +8,20 @@
   <title>{% block title %}Otahque{% endblock %}</title>
   <link rel="stylesheet"
         href="{% static 'otahque/site.css' %}">
+  {# Chapter 45: htmx, served by Otahque and pinned; no  #}
+  {# copies of pages kept in the browser, no eval.        #}
+  <meta name="htmx-config" content='{
+    "historyCacheSize": 0, "refreshOnHistoryMiss": true,
+    "allowEval": false, "allowScriptTags": false,
+    "includeIndicatorStyles": false}'>
+  <script src="{% static 'otahque/htmx-2.0.11.min.js' %}"
+          defer></script>
   <script src="{% static 'otahque/site.js' %}"
           defer></script>
 </head>
-<body>
+{# htmx sends the CSRF token with requests that are not #}
+{# forms; a form sends its own field.                   #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {# First on the page: Tab once, Enter, and the keyboard #}
   {# skips the navigation (Chapter 34). #}
   <a href="#main" class="skip-link">Skip to the main
@@ -37,6 +47,9 @@
         {% endfor %}
       </div>
     {% endif %}
+    {# Read out by screen readers when a part of the page #}
+    {# changes in place (Chapter 45).                     #}
+    <p id="live" class="sr-only" aria-live="polite"></p>
     {% block page %}
       {% block content %}{% endblock %}
     {% endblock %}

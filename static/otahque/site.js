@@ -1,5 +1,9 @@
 // Otahque's script for every page (Chapter 28).
 
+// Chapter 45: controls marked needs-js show only when
+// this script runs.
+document.documentElement.classList.add('js');
+
 // Tell the server this browser's time zone. The cookie is
 // a display preference: the server checks it is a real
 // zone name, and a member's profile zone comes first.
@@ -18,3 +22,39 @@ for (const button of
     button.closest('.alert').remove();
   });
 }
+
+// Chapter 45: after htmx swaps in part of a page, move
+// the keyboard to the heading it marks with data-focus.
+document.addEventListener('htmx:afterSettle', () => {
+  const heading = document.querySelector('[data-focus]');
+  if (heading) {
+    heading.removeAttribute('data-focus');
+    heading.focus();
+  }
+});
+
+// Where the browser has invoker commands (commandfor),
+// show the button that opens a dialog; elsewhere, keep
+// the link to the page that asks the same question.
+const invokers = 'commandForElement'
+  in HTMLButtonElement.prototype;
+
+function enhance(root) {
+  if (!invokers) {
+    return;
+  }
+  for (const button of
+       root.querySelectorAll('[data-invoker]')) {
+    button.hidden = false;
+  }
+  for (const link of
+       root.querySelectorAll('[data-fallback]')) {
+    link.hidden = true;
+  }
+}
+
+enhance(document);
+// htmx:load fires for every part htmx puts on the page.
+document.addEventListener('htmx:load', (event) => {
+  enhance(event.detail.elt);
+});

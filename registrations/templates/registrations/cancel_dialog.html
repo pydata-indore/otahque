@@ -1,0 +1,43 @@
+{# Chapter 45: a link to the confirmation page, or, where #}
+{# the browser has invoker commands, a button that opens #}
+{# the same question in a dialog. site.js picks one.     #}
+{% url 'registrations:cancel' place.pk as cancel %}
+<p>
+  <a href="{{ cancel }}" data-fallback>Cancel my place</a>
+  <button type="button" class="btn btn-outline btn-sm"
+          commandfor="cancel-place" command="show-modal"
+          data-invoker hidden>Cancel my place</button>
+</p>
+<dialog id="cancel-place" class="modal"
+        aria-labelledby="cancel-title">
+  <div class="modal-box space-y-4">
+    <h3 id="cancel-title" class="text-lg font-semibold">
+      Cancel your place at {{ event.title }}?</h3>
+    {% if started %}
+      <p>The event has started, so this place can no longer
+         be cancelled.</p>
+    {% else %}
+      <p>Your place is released for someone else. If
+         registration has closed, you cannot take it
+         back.</p>
+      {% if late %}
+        <p class="notice-card">The cancellation deadline has
+          passed, so this counts as a late cancellation.</p>
+      {% endif %}
+    {% endif %}
+    <form method="post" action="{{ cancel }}"
+          hx-post="{{ cancel }}" class="modal-action"
+          hx-target="#registration-panel" hx-swap="outerHTML"
+          hx-disabled-elt="find button">
+      {% csrf_token %}
+      <button type="button" class="btn" autofocus
+              commandfor="cancel-place" command="close">
+        Keep my place</button>
+      {% if not started %}
+        <button type="submit" class="btn btn-error">
+          {% include "includes/spinner.html" %}
+          Cancel my place</button>
+      {% endif %}
+    </form>
+  </div>
+</dialog>

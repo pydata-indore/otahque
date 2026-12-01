@@ -1,0 +1,10 @@
+{# What "Add question" gets (Chapter 45): the new card, #}
+{# appended to the list; then, out of band, the form   #}
+{# count, one higher, and the button or the limit.     #}
+{% if question %}
+  {% include "events/questions.html#question-card" %}
+{% endif %}
+<input type="hidden" name="{{ prefix }}-TOTAL_FORMS"
+       id="id_{{ prefix }}-TOTAL_FORMS" value="{{ total }}"
+       hx-swap-oob="true">
+{% include "events/questions.html#add-question" %}
