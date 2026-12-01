@@ -4,13 +4,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
+from django.http import HttpResponseRedirect
 from django.utils import timezone
 
 from audit.models import AuditEvent, record
 from registrations.models import Registration
 
 from .models import (
-    Event, OrganizerAssignment, organizer_problem,
+    REASONS, Event, OrganizerAssignment, organizer_problem,
 )
 
 UTC_HELP = "In UTC, not the event's own time zone."
@@ -123,10 +124,23 @@ class EventAdmin(admin.ModelAdmin):
         event = super().get_object(request, object_id,
                                    from_field)
         if event is not None and request.method == 'POST':
-            return Event.objects.select_for_update().get(
-                pk=event.pk
-            )
+            # locked() waits at most LOCK_TIMEOUT, as the
+            # site's pages do, then raises "busy".
+            return event.locked()
         return event
+
+    def changeform_view(self, request, object_id=None,
+                        form_url='', extra_context=None):
+        """Show the form, or say Otahque is busy and reload."""
+        try:
+            return super().changeform_view(
+                request, object_id, form_url, extra_context
+            )
+        except ValidationError as error:
+            if error.messages != [REASONS['busy']]:
+                raise
+            messages.error(request, REASONS['busy'])
+            return HttpResponseRedirect(request.path)
 
     def save_model(self, request, obj, form, change):
         """Count this save as a new version of the event."""
