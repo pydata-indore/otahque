@@ -18,9 +18,31 @@
     <button type="submit" class="btn btn-primary">
       Save profile</button>
   </form>
-  <p class="flex flex-wrap gap-4">
-    <a href="{% url 'account_email' %}">Email addresses</a>
-    <a href="{% url 'socialaccount_connections' %}">
-      Connected accounts</a>
-  </p>
+  <h2 class="mt-8">Account security</h2>
+  <ul class="space-y-2">
+    <li>
+      {% if user.has_usable_password %}
+        <a href="{% url 'account_change_password' %}">
+          Change password</a>
+      {% else %}
+        You have no password yet.
+        <a href="{% url 'account_set_password' %}">
+          Set a password</a>
+      {% endif %}
+    </li>
+    <li>
+      <a href="{% url 'mfa_index' %}">Two-factor sign-in</a>:
+      <strong>{{ two_factor|yesno:"on,off" }}</strong>
+      {% if unconfirmed and not two_factor %}
+        <span class="block text-sm">
+          Confirm your email address first, from
+          <a href="{% url 'account_email' %}">Email
+            addresses</a>.</span>
+      {% endif %}
+    </li>
+    <li><a href="{% url 'account_email' %}">
+      Email addresses</a></li>
+    <li><a href="{% url 'socialaccount_connections' %}">
+      Connected accounts</a></li>
+  </ul>
 {% endblock %}

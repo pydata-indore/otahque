@@ -1,12 +1,16 @@
 """Tests for the accounts app."""
 import base64
+import logging
+import re
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 from zoneinfo import ZoneInfo
 
 from allauth.account.models import EmailAddress
 from allauth.core.context import request_context
+from allauth.mfa.models import Authenticator
+from allauth.mfa.totp.internal import auth as totp
 from allauth.socialaccount.adapter import (
     get_adapter as get_social_adapter,
 )
@@ -21,11 +25,18 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import (
     AnonymousUser, Group, Permission,
 )
+from django.contrib.auth.password_validation import (
+    validate_password,
+)
+from django.contrib.auth.tokens import (
+    PasswordResetTokenGenerator,
+)
 from django.contrib.messages.storage.fallback import (
     FallbackStorage,
 )
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail, signing
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import (
@@ -728,3 +739,514 @@ class SigningTests(SimpleTestCase):
                                SECRET_KEY_FALLBACKS=[old]):
             self.assertEqual(signing.loads(value, salt=SALT),
                              'x')
+
+
+NEW_PASSWORD = 'violet kettle harbour'
+
+
+def member(email='sai@example.org', **flags):
+    """Create a member with the test password."""
+    return User.objects.create_user(
+        email, PASSWORD, display_name='Sai', **flags)
+
+
+def sign_in(client, email='sai@example.org',
+            password=PASSWORD):
+    """Sign in on allauth's page with a password."""
+    return client.post(reverse('account_login'), {
+        'login': email, 'password': password})
+
+
+def subjects():
+    """Return the subjects of the emails sent so far."""
+    return [message.subject for message in mail.outbox]
+
+
+class PasswordRuleTests(SimpleTestCase):
+    """Passwords need at least 15 characters."""
+
+    def test_fourteen_characters_are_refused(self):
+        with self.assertRaisesMessage(
+                ValidationError, 'at least 15 characters'):
+            validate_password('harbour kettle')
+
+    def test_fifteen_characters_are_accepted(self):
+        validate_password('harbour kettles')
+
+
+class PasswordChangeTests(TestCase):
+    """Changing a password; other browsers sign out."""
+
+    def setUp(self):
+        cache.clear()
+        self.sai = member()
+        sign_in(self.client)
+        mail.outbox.clear()
+
+    def change(self, current):
+        """Post the change form, giving current."""
+        return self.client.post(
+            reverse('account_change_password'), {
+                'oldpassword': current,
+                'password1': NEW_PASSWORD,
+                'password2': NEW_PASSWORD})
+
+    def test_wrong_current_password_is_refused(self):
+        response = self.change('not my password')
+        self.assertContains(
+            response, 'Please type your current password.')
+        self.sai.refresh_from_db()
+        self.assertTrue(self.sai.check_password(PASSWORD))
+
+    def test_other_browsers_are_signed_out(self):
+        laptop = Client()
+        sign_in(laptop)
+        self.change(PASSWORD)
+        profile = reverse('accounts:profile')
+        self.assertEqual(
+            self.client.get(profile).status_code, 200)
+        self.assertEqual(
+            laptop.get(profile).status_code, 302)
+
+
+LINK = re.compile(
+    r'http://testserver(/accounts/password/reset/key/\S+/)')
+
+
+class ResetCase(TestCase):
+    """A member, Sai, and helpers for password resets."""
+
+    def setUp(self):
+        cache.clear()
+        self.sai = member()
+        member('old@example.org', is_active=False)
+
+    def ask(self, email='sai@example.org'):
+        """Ask for a reset email for email."""
+        mail.outbox.clear()
+        return self.client.post(
+            reverse('account_reset_password'),
+            {'email': email})
+
+    def link(self):
+        """Return the reset link in the first email."""
+        return LINK.search(mail.outbox[0].body).group(1)
+
+    def set_new_password(self, client, link):
+        """Follow link and set the new password."""
+        # The key moves from the address into the session.
+        page = client.get(link)
+        return client.post(page.url, {
+            'password1': NEW_PASSWORD,
+            'password2': NEW_PASSWORD})
+
+
+class ResetTests(ResetCase):
+    """Resets: the same page for all, one-hour links."""
+
+    def test_every_address_gets_the_same_page(self):
+        done = reverse('account_reset_password_done')
+        for email in ('sai@example.org',
+                      'nobody@example.org',
+                      'old@example.org'):
+            self.assertRedirects(self.ask(email), done)
+
+    def test_only_a_member_gets_an_email(self):
+        self.ask()
+        self.assertEqual(len(mail.outbox), 1)
+        for email in ('nobody@example.org',
+                      'old@example.org'):
+            self.ask(email)
+            self.assertEqual(mail.outbox, [])
+
+    def test_the_link_works_once(self):
+        self.ask()
+        link = self.link()
+        self.assertRedirects(
+            self.set_new_password(self.client, link),
+            reverse('account_reset_password_from_key_done'))
+        response = Client().get(link, follow=True)
+        self.assertTrue(response.context['token_fail'])
+
+    def test_the_link_lasts_one_hour(self):
+        self.ask()
+        link = self.link()
+        for minutes, fails in ((59, False), (61, True)):
+            later = (datetime.now()
+                     + timedelta(minutes=minutes))
+            with mock.patch.object(
+                    PasswordResetTokenGenerator, '_now',
+                    return_value=later):
+                response = Client().get(link, follow=True)
+            failed = response.context.get('token_fail')
+            self.assertEqual(bool(failed), fails)
+
+    def test_a_reset_does_not_sign_in(self):
+        self.ask()
+        self.set_new_password(self.client, self.link())
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+        self.sai.refresh_from_db()
+        self.assertFalse(self.sai.check_password(PASSWORD))
+        sign_in(self.client, password=NEW_PASSWORD)
+        self.assertIn('_auth_user_id', self.client.session)
+
+
+class AccountEmailTests(ResetCase):
+    """Otahque's reset email and its change notices."""
+
+    def test_the_reset_email_is_otahques(self):
+        self.ask()
+        self.assertEqual(
+            subjects(), ['[Otahque] Password Reset Email'])
+        body = mail.outbox[0].body
+        self.assertIn('Hello from Otahque.', body)
+        self.assertIn('one hour', body)
+        self.assertNotIn('testserver!', body)
+
+    def test_a_change_sends_a_notice(self):
+        sign_in(self.client)
+        mail.outbox.clear()
+        self.client.post(
+            reverse('account_change_password'), {
+            'oldpassword': PASSWORD,
+            'password1': NEW_PASSWORD,
+            'password2': NEW_PASSWORD})
+        self.assertEqual(
+            subjects(), ['[Otahque] Password Changed'])
+        self.assertIn('A notice about your Otahque account',
+                      mail.outbox[0].body)
+
+    def test_a_reset_sends_a_notice(self):
+        self.ask()
+        link = self.link()
+        mail.outbox.clear()
+        self.set_new_password(self.client, link)
+        self.assertEqual(
+            subjects(), ['[Otahque] Password Reset'])
+
+
+class SetPasswordTests(TestCase):
+    """Members without a password may set one."""
+
+    def setUp(self):
+        self.raj = User.objects.create_user(
+            'raj@example.org', None, display_name='Raj')
+
+    def test_profile_offers_change_or_set(self):
+        self.client.force_login(member())
+        page = self.client.get(reverse('accounts:profile'))
+        self.assertContains(page, 'Change password')
+        self.assertNotContains(page, 'Set a password')
+        self.client.force_login(self.raj)
+        page = self.client.get(reverse('accounts:profile'))
+        self.assertContains(page, 'Set a password')
+
+    def test_a_member_without_one_can_set_a_password(self):
+        self.assertFalse(self.raj.has_usable_password())
+        self.client.force_login(self.raj)
+        self.client.post(reverse('account_set_password'), {
+            'password1': NEW_PASSWORD,
+            'password2': NEW_PASSWORD})
+        self.raj.refresh_from_db()
+        self.assertTrue(
+            self.raj.check_password(NEW_PASSWORD))
+        self.assertEqual(
+            subjects(), ['[Otahque] Password Set'])
+
+
+CODE = re.compile(r'^([A-Z0-9]{4}-[A-Z0-9]{4})$', re.M)
+
+
+class CodeSignInTests(TestCase):
+    """Signing in with a code sent by email."""
+
+    def setUp(self):
+        cache.clear()
+        self.sai = member()
+
+    def ask(self, client, email='sai@example.org'):
+        """Ask for a sign-in code for email."""
+        mail.outbox.clear()
+        return client.post(
+            reverse('account_request_login_code'),
+            {'email': email})
+
+    def code(self):
+        """Return the code in the first email."""
+        return CODE.search(mail.outbox[0].body).group(1)
+
+    def confirm(self, client, code):
+        """Post code on the confirm-code page."""
+        return client.post(
+            reverse('account_confirm_login_code'),
+            {'code': code})
+
+    def test_the_sign_in_page_offers_a_code(self):
+        page = self.client.get(reverse('account_login'))
+        self.assertContains(
+            page, reverse('account_request_login_code'))
+
+    def test_a_code_signs_in_once(self):
+        self.ask(self.client)
+        self.assertEqual(
+            subjects(), ['[Otahque] Sign-In Code'])
+        self.assertIn('ten minutes', mail.outbox[0].body)
+        code = self.code()
+        self.confirm(self.client, code)
+        self.assertIn('_auth_user_id', self.client.session)
+        self.client.post(reverse('account_logout'))
+        self.confirm(self.client, code)
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+
+    def test_only_the_asking_browser_can_use_it(self):
+        self.ask(self.client)
+        other = Client()
+        self.confirm(other, self.code())
+        self.assertNotIn('_auth_user_id', other.session)
+
+    def test_three_wrong_codes_discard_it(self):
+        self.ask(self.client)
+        code = self.code()
+        for _ in range(3):
+            self.confirm(self.client, 'ZZZZ-ZZZZ')
+        self.confirm(self.client, code)
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+
+    def test_the_code_lasts_ten_minutes(self):
+        for minutes, works in ((9, True), (11, False)):
+            client = Client()
+            self.ask(client)
+            later = time.time() + minutes * 60
+            with mock.patch('time.time', return_value=later):
+                self.confirm(client, self.code())
+            self.assertEqual(
+                '_auth_user_id' in client.session, works)
+
+    def test_an_unknown_address_gets_no_email(self):
+        response = self.ask(
+            self.client, 'nobody@example.org')
+        self.assertRedirects(
+            response, reverse('account_confirm_login_code'),
+            fetch_redirect_response=False)
+        self.assertEqual(mail.outbox, [])
+
+
+def code_at(secret, moment):
+    """Return the authenticator app's code at moment."""
+    counter = int(moment) // 30
+    return totp.format_hotp_value(
+        totp.hotp_value(secret, counter))
+
+
+def turn_on_totp(client, at=None):
+    """Turn on an authenticator app, as a member does.
+
+    The code is typed at moment `at` (default: now).
+    """
+    page = client.get(reverse('mfa_activate_totp'))
+    if page.status_code == 302:  # the password, again
+        client.post(page.url, {'password': PASSWORD})
+        page = client.get(reverse('mfa_activate_totp'))
+    secret = page.context['form'].secret
+    moment = time.time() if at is None else at
+    with mock.patch('time.time', return_value=moment):
+        client.post(reverse('mfa_activate_totp'),
+                    {'code': code_at(secret, moment)})
+    return secret
+
+
+def confirmed(email='sai@example.org', **flags):
+    """Create a member whose email address is verified."""
+    user = member(email, **flags)
+    EmailAddress.objects.create(
+        user=user, email=email, verified=True, primary=True)
+    return user
+
+
+class TwoFactorCase(TestCase):
+    """Helpers for members with an authenticator app."""
+
+    def setUp(self):
+        cache.clear()
+
+    def two_factor_on(self):
+        """Give Sai two-factor sign-in; sign out again."""
+        sai = confirmed()
+        sign_in(self.client)
+        secret = turn_on_totp(self.client)
+        self.client.post(reverse('account_logout'))
+        return sai, secret
+
+    def second_factor(self, client, code, at=None):
+        """Type a code at moment `at` (default: 31 s on)."""
+        moment = time.time() + 31 if at is None else at
+        with mock.patch('time.time', return_value=moment):
+            client.post(reverse('mfa_authenticate'),
+                        {'code': code})
+        return '_auth_user_id' in client.session
+
+
+class TwoFactorTests(TwoFactorCase):
+    """Turning on an authenticator app."""
+
+    def test_turning_it_on_asks_for_the_password(self):
+        confirmed()
+        sign_in(self.client)
+        page = self.client.get(reverse('mfa_activate_totp'))
+        self.assertTrue(page.url.startswith(
+            reverse('account_reauthenticate')))
+
+    def test_an_unconfirmed_address_blocks_it(self):
+        sai = member()
+        EmailAddress.objects.create(
+            user=sai, email=sai.email, verified=False,
+            primary=True)
+        sign_in(self.client)
+        profile = self.client.get(
+            reverse('accounts:profile'))
+        self.assertContains(
+            profile, 'Confirm your email address first')
+        page = self.client.get(reverse('mfa_activate_totp'))
+        self.client.post(page.url, {'password': PASSWORD})
+        page = self.client.get(reverse('mfa_activate_totp'),
+                               follow=True)
+        self.assertContains(
+            page, 'verified your email address')
+        self.assertFalse(Authenticator.objects.exists())
+
+    def test_the_profile_says_on_or_off(self):
+        confirmed()
+        sign_in(self.client)
+        profile = reverse('accounts:profile')
+        self.assertContains(self.client.get(profile),
+                            '<strong>off</strong>')
+        turn_on_totp(self.client)
+        self.assertContains(self.client.get(profile),
+                            '<strong>on</strong>')
+
+    def test_the_secret_is_stored_as_text(self):
+        sai, secret = self.two_factor_on()
+        stored = Authenticator.objects.get(
+            user=sai, type=Authenticator.Type.TOTP)
+        # Known risk until Chapter 59 encrypts it.
+        self.assertEqual(stored.data['secret'], secret)
+
+    def test_the_activation_code_cannot_sign_in(self):
+        confirmed()
+        sign_in(self.client)
+        now = time.time()
+        secret = turn_on_totp(self.client, at=now)
+        self.client.post(reverse('account_logout'))
+        sign_in(self.client)
+        used = code_at(secret, now)
+        self.assertFalse(
+            self.second_factor(self.client, used, at=now))
+
+
+class TwoFactorSignInTests(TwoFactorCase):
+    """Signing in with a second factor."""
+
+    def test_a_password_alone_is_not_enough(self):
+        sai, secret = self.two_factor_on()
+        response = sign_in(self.client)
+        self.assertRedirects(
+            response, reverse('mfa_authenticate'),
+            fetch_redirect_response=False)
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+        later = time.time() + 31
+        self.assertTrue(self.second_factor(
+            self.client, code_at(secret, later), at=later))
+
+    def test_a_recovery_code_works_once(self):
+        sai, secret = self.two_factor_on()
+        codes = Authenticator.objects.get(
+            user=sai, type=Authenticator.Type.RECOVERY_CODES,
+        ).wrap().get_unused_codes()
+        self.assertEqual(len(codes), 10)
+        sign_in(self.client)
+        self.assertTrue(
+            self.second_factor(self.client, codes[0]))
+        other = Client()
+        sign_in(other)
+        self.assertFalse(self.second_factor(other, codes[0]))
+
+    def test_a_used_code_waits_in_the_cache(self):
+        sai, secret = self.two_factor_on()
+        first, second, third = Client(), Client(), Client()
+        for client in (first, second, third):
+            sign_in(client)
+        later = time.time() + 31
+        code = code_at(secret, later)
+        self.assertTrue(
+            self.second_factor(first, code, at=later))
+        self.assertFalse(
+            self.second_factor(second, code, at=later))
+        cache.clear()  # what a second process would see
+        self.assertTrue(
+            self.second_factor(third, code, at=later))
+
+    def test_a_sign_in_code_still_asks_for_it(self):
+        self.two_factor_on()
+        mail.outbox.clear()
+        self.client.post(
+            reverse('account_request_login_code'),
+            {'email': 'sai@example.org'})
+        code = CODE.search(mail.outbox[0].body).group(1)
+        response = self.client.post(
+            reverse('account_confirm_login_code'),
+            {'code': code})
+        self.assertRedirects(
+            response, reverse('mfa_authenticate'),
+            fetch_redirect_response=False)
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+
+
+class AdminSignInTests(TwoFactorCase):
+    """The admin sends staff to allauth's sign-in."""
+
+    def test_the_admin_sends_staff_to_allauth(self):
+        response = self.client.get(reverse('admin:login'))
+        self.assertTrue(response.url.startswith(
+            reverse('account_login')))
+
+    def test_the_old_form_signs_nobody_in(self):
+        member('sam@example.org', is_staff=True)
+        self.client.post(reverse('admin:login'), {
+            'username': 'sam@example.org',
+            'password': PASSWORD})
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+
+    def test_staff_with_two_factor_give_the_code(self):
+        confirmed('sam@example.org', is_staff=True)
+        sign_in(self.client, 'sam@example.org')
+        secret = turn_on_totp(self.client)
+        self.client.post(reverse('account_logout'))
+        sign_in(self.client, 'sam@example.org')
+        index = reverse('admin:index')
+        self.assertEqual(
+            self.client.get(index).status_code, 302)
+        later = time.time() + 31
+        self.second_factor(
+            self.client, code_at(secret, later), at=later)
+        self.assertEqual(
+            self.client.get(index).status_code, 200)
+
+
+class SecretLogTests(ResetCase):
+    """Logs never hold a password or a reset key."""
+
+    def test_logs_hold_no_password_or_key(self):
+        with self.assertLogs(level='DEBUG') as logs:
+            logging.getLogger('otahque').debug('start')
+            self.ask()
+            link = self.link()
+            self.set_new_password(self.client, link)
+        text = '\n'.join(logs.output)
+        self.assertNotIn(NEW_PASSWORD, text)
+        self.assertNotIn(link.split('/')[-2], text)

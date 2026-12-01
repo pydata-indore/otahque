@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     'allauth.socialaccount',
     'allauth.socialaccount.providers.google',
     'allauth.socialaccount.providers.github',
+    'allauth.mfa',
 ]
 
 # Otahque's own user model, set before the first migration.
@@ -156,6 +157,8 @@ AUTH_PASSWORD_VALIDATORS = [
             'password_validation.'
             'MinimumLengthValidator'
         ),
+        # NIST SP 800-63B-4: 15 for a password used alone.
+        'OPTIONS': {'min_length': 15},
     },
     {
         'NAME': (
@@ -253,3 +256,32 @@ for provider in ('google', 'github'):
                 f'DJANGO_{provider.upper()}_SECRET'
             ),
         }]}
+
+
+# Passwords, sign-in codes, and two-factor sign-in
+# (Chapter 29). See docs/design/passwords-and-two-factor.md.
+
+# A reset link works for one hour (Django: three days), and
+# an address without an account gets no email.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
+
+# Otahque's subject line, and a notice when a password, an
+# email address, or two-factor sign-in changes.
+ACCOUNT_EMAIL_SUBJECT_PREFIX = '[Otahque] '
+ACCOUNT_EMAIL_NOTIFICATIONS = True
+
+# Sign in with a code sent by email, typed in the same
+# browser; it works for ten minutes.
+ACCOUNT_LOGIN_BY_CODE_ENABLED = True
+ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 10 * 60
+
+# Two-factor sign-in: an authenticator app, recovery codes.
+MFA_SUPPORTED_TYPES = ['totp', 'recovery_codes']
+MFA_TOTP_ISSUER = 'Otahque'
+
+# The code typed to turn it on is used up too (NIST).
+MFA_FORMS = {
+    'activate_totp':
+        'accounts.forms.OneUseActivateTOTPForm',
+}

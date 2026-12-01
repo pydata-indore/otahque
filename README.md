@@ -34,7 +34,8 @@ going through a pull request and a Qodo review before it reaches the book.
 | Publishing, cancelling, and deleting an event | 26 | Written during the hackathon; chapter drafted |
 | Authentication and account workflows | 27 | Written during the hackathon; chapter drafted |
 | Sessions, cookies, and time zones | 28 | Written during the hackathon; chapter drafted |
-| Forms, accounts, permissions, registration | 29 to 34 | Planned |
+| Account security: passwords, sign-in codes, and two factors | 29 | Written during the hackathon; chapter drafted |
+| Forms, accounts, permissions, registration | 30 to 34 | Planned |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -60,7 +61,8 @@ listed in [docs/hackathon/](docs/hackathon/).
 Once the code is merged, you need [uv](https://docs.astral.sh/uv/) 0.13.5. uv installs Python
 3.14.9 and the locked Django 6.1.2, python-decouple 3.8, and, from
 Chapter 27, django-allauth 65.22.1 and disposable-email-domains
-0.0.295.
+0.0.295. Chapter 29 adds allauth's `mfa` extra (fido2 2.2.1 and
+qrcode 8.2).
 
 ```
 uv sync --locked

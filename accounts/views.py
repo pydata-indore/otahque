@@ -1,4 +1,6 @@
 """The accounts app's own views; allauth has the rest."""
+from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -24,4 +26,10 @@ def profile(request):
         })
     return render(request, 'accounts/profile.html', {
         'form': form,
+        'two_factor': Authenticator.objects.filter(
+            user=user, type=Authenticator.Type.TOTP,
+        ).exists(),
+        'unconfirmed': EmailAddress.objects.filter(
+            user=user, verified=False,
+        ).exists(),
     })

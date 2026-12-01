@@ -21,10 +21,6 @@ from events.tests import (
 )
 
 PASSWORD = 'correct horse battery'
-REFUSED = (
-    'Please enter the correct email address and password '
-    'for a staff account.'
-)
 
 
 class MigrationTests(TestCase):
@@ -77,13 +73,14 @@ class AdminAccessTests(TestCase):
         cls.event = save_event()
 
     def sign_in(self, email, **flags):
-        """Create a member and sign in through the admin."""
+        """Create a member and sign in on allauth's page."""
+        # Chapter 29: staff sign in on allauth's page.
         User.objects.create_user(
             email, PASSWORD, display_name='Test', **flags
         )
         return self.client.post(
-            reverse('admin:login'),
-            {'username': email, 'password': PASSWORD},
+            reverse('account_login'),
+            {'login': email, 'password': PASSWORD},
         )
 
     def staff(self):
@@ -98,18 +95,27 @@ class AdminAccessTests(TestCase):
         self.assertRedirects(
             self.client.get(index),
             f"{reverse('admin:login')}?next={index}",
+            fetch_redirect_response=False,
+        )
+        self.assertRedirects(
+            self.client.get(index, follow=True),
+            f"{reverse('account_login')}?next={index}",
         )
 
     def test_member_is_refused(self):
-        response = self.sign_in('raj@example.org')
-        self.assertContains(response, REFUSED)
+        self.sign_in('raj@example.org')
+        response = self.client.get(reverse('admin:login'))
+        self.assertEqual(response.status_code, 403)
 
     def test_inactive_staff_is_refused(self):
-        response = self.sign_in(
+        self.sign_in(
             'old@example.org', is_staff=True,
             is_active=False,
         )
-        self.assertContains(response, REFUSED)
+        self.assertNotIn(
+            '_auth_user_id', self.client.session)
+        response = self.client.get(reverse('admin:index'))
+        self.assertEqual(response.status_code, 302)
 
     def test_staff_flag_alone_grants_nothing(self):
         helper = self.staff()
