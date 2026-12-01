@@ -3044,6 +3044,20 @@ class EditVersionTests(TestCase):
         self.assertContains(response, '<h1>Edit Raj clinic</h1>',
                             html=True)
 
+    def test_a_busy_refusal_keeps_the_page_version(self):
+        opened = as_sent(self.clinic, title='Clinic, room 2')
+        # Raj saves the event after Sam opened the page; then
+        # Sam's save finds the row busy.
+        Event.objects.filter(pk=self.clinic.pk).update(
+            version=2)
+        busy = mock.Mock(side_effect=refusal(['busy']))
+        with mock.patch.object(Event, 'locked', busy):
+            response = self.client.post(self.url, opened)
+        self.assertContains(response, REASONS['busy'])
+        # A retry of this page must still be refused as stale.
+        self.assertRegex(response.content.decode(),
+                         r'name="version"\s+value="1"')
+
     def test_a_save_from_an_old_page_is_refused(self):
         title = self.clinic.title
         opened = as_sent(self.clinic, title='Clinic, room 2')
