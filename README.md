@@ -37,14 +37,15 @@ going through a pull request and a Qodo review before it reaches the book.
 | Account security: passwords, sign-in codes, and two factors | 29 | Written during the hackathon; chapter drafted |
 | Permissions, ownership, and roles | 30 | Written during the hackathon; chapter drafted |
 | Event registration and cancellation | 31 | Written during the hackathon; chapter drafted |
-| Forms, accounts, permissions, registration | 32 to 34 | Planned |
+| Moving to PostgreSQL | 32 | Written during the hackathon; chapter drafted |
+| Forms, accounts, permissions, registration | 33 to 34 | Planned |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
 assignments have their migrations, and from Chapter 21 the database
 refuses rows that break their rules. There is no stored data in the
 repository and no deployed server yet. The event pages show the
-published events saved in your local `db.sqlite3`, so a fresh
+published events saved in your own database, so a fresh
 database lists none until you save one.
 
 `main` holds only this README and the working docs. All code arrives
@@ -64,7 +65,8 @@ Once the code is merged, you need [uv](https://docs.astral.sh/uv/) 0.13.5. uv in
 3.14.9 and the locked Django 6.1.2, python-decouple 3.8, and, from
 Chapter 27, django-allauth 65.22.1 and disposable-email-domains
 0.0.295. Chapter 29 adds allauth's `mfa` extra (fido2 2.2.1 and
-qrcode 8.2).
+qrcode 8.2), Chapter 31 django-phonenumber-field 9.0.0 with
+phonenumbers 9.0.44, and Chapter 32 psycopg 3.3.9.
 
 ```
 uv sync --locked
@@ -75,6 +77,14 @@ lists the names. Generate your own secret key with Django's
 `get_random_secret_key()`; Chapter 8, Step 3 of the book gives a command
 that writes `.env` and refuses to overwrite an existing one. Never commit
 `.env` or reuse another computer's key.
+
+With `DB_ENGINE` empty, Django uses SQLite. From Chapter 32 the
+book runs Otahque on PostgreSQL 18: create the `otahque` role and
+the `otahque` and `otahque_template` databases as Chapter 32 shows,
+with the builtin `C.UTF-8` locale, then set `DB_ENGINE` to
+`django.db.backends.postgresql` and the other `DB_` names in
+`.env`. The tests copy `otahque_template`, so they sort text as
+Otahque's own database does.
 
 Then check and test:
 
@@ -95,8 +105,8 @@ npm run build
 
 `uv run python manage.py runserver` serves the site on loopback only.
 Before the first `runserver`, create the local tables with
-`uv run python manage.py migrate`. The database, `db.sqlite3`, stays on
-your machine and out of Git.
+`uv run python manage.py migrate`. The database, `db.sqlite3` or
+your PostgreSQL one, stays on your machine and out of Git.
 
 ## How changes are made
 

@@ -3003,3 +3003,18 @@ class WindowFormTests(TestCase):
         self.assertEqual(form.non_field_errors(),
                          ['Registration must close by the '
                           'start.'])
+
+
+class SortOrderTests(TestCase):
+    """Text sorts the same way on every database and computer."""
+
+    def test_titles_sort_by_code_point(self):
+        for title in ('apple day', 'Zebra talk', 'Émile meets'):
+            save_event(title=title)
+        titles = Event.objects.order_by('title').values_list(
+            'title', flat=True
+        )
+        self.assertEqual(
+            list(titles),
+            ['Zebra talk', 'apple day', 'Émile meets'],
+        )

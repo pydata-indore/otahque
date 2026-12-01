@@ -233,6 +233,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# The SQLite copy kept from before Chapter 32
+db-before-32.sqlite3
+
 # Node packages, rebuilt from package-lock.json by npm ci
 node_modules/
 
