@@ -51,6 +51,7 @@ from config.helpers import (
 )
 from accounts.adapter import DISPOSABLE
 from accounts.models import Profile, User
+from accounts.roles import GROUPS
 from accounts.timezones import (
     COOKIE, resolve_timezone, to_user_time,
 )
@@ -1277,27 +1278,6 @@ class SecretLogTests(ResetCase):
         text = '\n'.join(logs.output)
         self.assertNotIn(NEW_PASSWORD, text)
         self.assertNotIn(link.split('/')[-2], text)
-
-
-# Chapter 30: the two groups the migration creates.
-GROUPS = {
-    'Administrators': [
-        'accounts.change_user', 'accounts.view_user',
-        'admin.view_logentry', 'audit.view_auditevent',
-        'events.change_event',
-        'events.add_organizerassignment',
-        'events.change_organizerassignment',
-        'events.view_organizerassignment',
-        'events.delete_event', 'events.manage_organizers',
-        'events.view_event',
-        'registrations.view_registration',
-        # Chapter 38: each event's questions, in the admin.
-        'registrations.view_registrationquestion',
-    ],
-    'Organizers': [
-        'events.add_event', 'events.change_event',
-    ],
-}
 
 
 class GroupTests(TestCase):

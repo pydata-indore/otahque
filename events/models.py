@@ -50,6 +50,9 @@ REASONS = {
 # Profile facts an event may ask for (Chapter 38).
 FACTS = ['company', 'college', 'website']
 
+# The refusals an import ignores (Chapter 41, D41.3).
+WINDOW = ('not_open', 'closed')
+
 # How long a request waits for an event row that another
 # request has locked, before Otahque says it is busy.
 LOCK_TIMEOUT = '3s'
@@ -640,7 +643,8 @@ class Event(models.Model):
                 raise
             raise refusal(['busy']) from None
 
-    def register(self, member, now, answers=None):
+    def register(self, member, now, answers=None,
+                 source='site'):
         """Give member a place, or raise ValidationError.
 
         The event row is locked first, so requests for it
@@ -648,19 +652,24 @@ class Event(models.Model):
         not this copy, which may be out of date. The unique
         rule is still the backstop for the same member.
         The answers are saved with the place, or neither is.
+        An import (source='import', Chapter 41) ignores the
+        registration window; every other rule holds.
         """
         with transaction.atomic():
             event = self.locked()
             problems = event.registration_problems(
                 member, now, answers
             )
+            if source == 'import':
+                problems = [code for code in problems
+                            if code not in WINDOW]
             if problems:
                 raise refusal(problems)
             try:
                 with transaction.atomic():
                     return event.registrations.create(
                         member=member, registered_at=now,
-                        answers=answers or {},
+                        answers=answers or {}, source=source,
                     )
             except IntegrityError:
                 # Only the one-active-place rule means a
