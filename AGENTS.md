@@ -5,7 +5,7 @@
 Otahque is a Django 6.1.2 application that helps volunteer-led
 communities run recurring events. This repository is the code of the
 Otahque Django book: every merged change is printed in the book, so a
-beginner must be able to follow it. The code covers Chapters 6 to 31
+beginner must be able to follow it. The code covers Chapters 6 to 32
 (project, settings, URLs, views, templates, static files, Tailwind
 CSS, daisyUI, the proposed data model in `docs/design/erd.md`, the
 `Event` model, the custom user `accounts.User`, their migrations, the
@@ -18,9 +18,10 @@ publishes, cancels, deletes, and copies an event, members' sign-up,
 sign-in, and profile through django-allauth, the session, cookies, and
 viewer's time zone that each visit keeps, password rules, password
 reset, sign-in codes, and two-factor sign-in, groups, organizer
-access, and an audit trail of event actions, and registration and
-cancellation with an attendee list).
-Data lives only in each reader's local `db.sqlite3`, never in Git;
+access, and an audit trail of event actions, registration and
+cancellation with an attendee list, and the move to PostgreSQL 18).
+Data lives only in each reader's own database (`db.sqlite3`, or
+PostgreSQL from Chapter 32), never in Git;
 the event lists show the published events saved there. An event's
 own page shows a draft only to its current organizers and to
 holders of `view_event` (Chapter 24), and a cancelled event to
