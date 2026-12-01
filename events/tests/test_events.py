@@ -1029,7 +1029,8 @@ class FormMarkupTests(TestCase):
 
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
-        for text, count in (('class="fieldset"', 14),
+        # Chapter 44: the reminders field makes 15.
+        for text, count in (('class="fieldset"', 15),
                             ('class="input w-full"', 8),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 1)):

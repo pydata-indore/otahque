@@ -452,6 +452,22 @@
     background-color: var(--color-base-100);
   }
 
+  /* Delivery counts and reminder choices (Chapter 44). */
+  .delivery-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  #id_reminders {
+    display: grid;
+    gap: 0.5rem;
+  }
+  #id_reminders label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   .form-actions {
     display: flex;
     flex-wrap: wrap;

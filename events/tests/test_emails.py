@@ -5,10 +5,11 @@ run with captureOnCommitCallbacks(execute=True). Tests send
 to Django's locmem backend: mail.outbox, not Mailpit.
 """
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from config.helpers import RUN_TASKS_NOW
 from events.emails import place_confirmed
 from registrations.tests.test_registrations import (
     soon, verified,
@@ -21,6 +22,8 @@ def register(client, event):
         reverse('registrations:register', args=[event.pk]))
 
 
+# Chapter 44: emails are sent by tasks; run them at once.
+@override_settings(TASKS=RUN_TASKS_NOW)
 class PlaceEmailTests(TestCase):
     """Registering and cancelling each send one email."""
 
@@ -66,7 +69,8 @@ class PlaceEmailTests(TestCase):
         self.sai.display_name = '<b>Sai</b>'
         self.sai.save()
         place = self.event.register(self.sai, timezone.now())
-        place_confirmed(place)
+        with self.captureOnCommitCallbacks(execute=True):
+            place_confirmed(place)
         html = mail.outbox[0].alternatives[0][0]
         self.assertIn('&lt;b&gt;Sai&lt;/b&gt;', html)
         self.assertIn('Hello <b>Sai</b>,', mail.outbox[0].body)

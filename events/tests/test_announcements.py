@@ -1,13 +1,13 @@
 """Organizers' announcements (Chapter 43)."""
 from django.core import mail
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Profile
 from audit.models import AuditEvent
-from config.helpers import in_group
+from config.helpers import RUN_TASKS_NOW, in_group
 from events.models import ANNOUNCE_FULL, Event
 from registrations.tests.test_registrations import (
     soon, verified,
@@ -19,6 +19,8 @@ def page(event):
     return reverse('events:announcements', args=[event.pk])
 
 
+# Chapter 44: emails are sent by tasks; run them at once.
+@override_settings(TASKS=RUN_TASKS_NOW)
 class AnnouncementTests(TestCase):
     """Sam writes to the members holding places."""
 
@@ -94,3 +96,10 @@ class AnnouncementTests(TestCase):
         self.assertNotContains(reply, '<script>alert(1)')
         html = mail.outbox[0].alternatives[0][0]
         self.assertNotIn('<script>', html)
+
+    def test_the_list_counts_deliveries(self):
+        self.send()
+        reply = self.client.get(page(self.event))
+        self.assertContains(reply, '1 sent')
+        self.assertContains(reply, '0 queued')
+        self.assertNotContains(reply, 'failed</span>')
