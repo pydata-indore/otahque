@@ -94,3 +94,21 @@ accounts
 Chapter 49 (the API), where OPTIONS matters for browsers'
 cross-origin checks, and whenever a page in the "stays"
 list gains a second handler.
+
+## Update, Chapter 36
+
+Four views converted, each after its method table:
+
+- event_list became EventListView (ListView), one
+  filtered list a page at a time; it now answers 405
+  to methods other than GET and HEAD (rule 3).
+- EventDetailView became a DetailView; its table did
+  not change.
+- event_manage became MyEventsView (ListView with
+  PermissionRequiredMixin). The mixin replaces the two
+  decorators and gives the same answers: sign in for a
+  visitor, 403 for a member without change_event. Rule
+  2 is read as "the decorators, or a mixin the table
+  shows answers the same".
+- my_registrations became MyRegistrationsView
+  (ListView with LoginRequiredMixin).

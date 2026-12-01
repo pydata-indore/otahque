@@ -5,8 +5,9 @@ from allauth.account.decorators import (
     reauthentication_required,
 )
 from django.contrib import messages
-from django.contrib.auth.decorators import (
-    login_required, permission_required,
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import (
+    PermissionRequiredMixin,
 )
 from django.core.exceptions import (
     PermissionDenied, ValidationError,
@@ -18,7 +19,7 @@ from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
 from django.utils import timezone
-from django.views import View
+from django.views.generic import DetailView, ListView
 from django.views.decorators.http import (
     require_http_methods, require_POST,
 )
@@ -26,8 +27,8 @@ from django.views.decorators.http import (
 from audit.models import AuditEvent, record
 
 from .forms import (
-    CopyForm, EventForm, OrganizerForm, RemoveOrganizerForm,
-    VersionForm,
+    CopyForm, EventFilterForm, EventForm, MyEventsForm,
+    OrganizerForm, RemoveOrganizerForm, VersionForm,
 )
 from .models import REASONS, Event, OrganizerAssignment
 
@@ -53,55 +54,108 @@ def home(request):
     return render(request, 'events/home.html')
 
 
-def event_list(request):
-    """List published events; remember the places filter."""
-    choice = request.GET.get('places')
-    if choice in ('0', '1'):
-        wanted = choice == '1'
-        # Saved only when the visitor changes the filter, so a
-        # reload does not write the session again.
-        if request.session.get('places_only') != wanted:
-            request.session['places_only'] = wanted
-    places_only = request.session.get('places_only', False)
-    now = timezone.now()
-    events = Event.objects.published().with_places()
-    upcoming = events.upcoming(now)
-    past = events.past(now)
-    if places_only:
-        upcoming = upcoming.filter(places_left__gt=0)
-        # A past event cannot be joined, so it has no place
-        # left for anyone.
-        past = past.none()
-    return render(request, 'events/list.html', {
-        'upcoming': upcoming,
-        'past': past,
-        'now': now,
-        'places_only': places_only,
+def page_numbers(page):
+    """Return the page numbers a list links to.
+
+    The first and last pages, the current page and one each
+    side; gaps show as an ellipsis (Paginator.ELLIPSIS).
+    """
+    return page.paginator.get_elided_page_range(
+        page.number, on_each_side=1, on_ends=1
+    )
+
+
+def list_filters(request):
+    """Return the event list's filter form, bound.
+
+    If the address names a filter, a valid choice is saved
+    in the session; a bare /events/ uses the saved choice.
+    Viewing alone saves nothing (Chapter 28).
+    """
+    session = request.session
+    if 'show' in request.GET or 'places' in request.GET:
+        sent = EventFilterForm(request.GET)
+        if sent.is_valid():
+            choice = {'event_parts': sent.cleaned_data['show'],
+                      'places_only': sent.places_only()}
+            # Saved only when it changes, so a reload does not
+            # write the session again.
+            for key, value in choice.items():
+                if session.get(key) != value:
+                    session[key] = value
+    return EventFilterForm({
+        'show': session.get('event_parts', []),
+        'places': '1' if session.get('places_only') else '0',
     })
 
 
-class EventDetailView(View):
-    """Show an event its viewer may see, or 404.
+class EventListView(ListView):
+    """Published events, twelve to a page (Chapter 36).
 
-    Only get() is written. Django answers HEAD with it,
-    answers OPTIONS itself, and refuses any other method
-    with 405 (D35.4).
+    Events not yet ended come first, soonest first; ended
+    events follow, the latest first, shown faded.
     """
 
-    def get(self, request, event_id):
-        """Return the event page, or 404 if it is hidden."""
-        event = get_object_or_404(
-            Event.objects.with_places(), pk=event_id
-        )
-        if not event.is_visible_to(request.user):
-            deny(request, Action.VIEW_EVENT, event,
+    template_name = 'events/list.html'
+    paginate_by = 12
+
+    def get(self, request, *args, **kwargs):
+        """Read the filters, then let ListView do the rest."""
+        self.now = timezone.now()
+        self.form = list_filters(request)
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        """Return the filtered events in the list's order."""
+        events = Event.objects.published().with_places()
+        events = events.showing(self.form.parts(), self.now)
+        if self.form.places_only():
+            events = events.filter(ends_at__gt=self.now,
+                                   places_left__gt=0)
+        return events.in_list_order(self.now)
+
+    def get_context_data(self, **kwargs):
+        """Add the filter form and the time it is now."""
+        context = super().get_context_data(**kwargs)
+        return context | {
+            'form': self.form,
+            'now': self.now,
+            'page_numbers': page_numbers(context['page_obj']),
+        }
+
+
+class EventDetailView(DetailView):
+    """Show an event its viewer may see, or 404.
+
+    DetailView loads the event by the number in the address
+    (pk_url_kwarg); get_object() adds the visibility check
+    and the refused record. Methods are answered as by the
+    View class it replaces (D35.4).
+    """
+
+    pk_url_kwarg = 'event_id'
+    template_name = 'events/detail.html'
+
+    def get_queryset(self):
+        """Return events with places_left, as the page shows."""
+        return Event.objects.with_places()
+
+    def get_object(self, queryset=None):
+        """Return the event, or 404 if it is hidden."""
+        event = super().get_object(queryset)
+        if not event.is_visible_to(self.request.user):
+            deny(self.request, Action.VIEW_EVENT, event,
                  hidden=True)
+        return event
+
+    def get_context_data(self, **kwargs):
+        """Add the time, the edit link, and the panel."""
         now = timezone.now()
-        return render(request, 'events/detail.html', {
-            'event': event,
+        user = self.request.user
+        return super().get_context_data(**kwargs) | {
             'now': now,
-            'can_edit': event.can_be_edited_by(request.user),
-        } | registration_panel(event, request.user, now))
+            'can_edit': self.object.can_be_edited_by(user),
+        } | registration_panel(self.object, user, now)
 
 
 def registration_panel(event, user, now):
@@ -231,17 +285,39 @@ def event_edit(request, event_id):
     })
 
 
-@login_required
-@permission_required(
-    'events.change_event', raise_exception=True
-)
-def event_manage(request):
-    """List what this member organizes now, as My events."""
-    events = Event.objects.organized_by(
-        request.user
-    ).with_places()
-    return render(request, 'events/manage.html',
-                  {'events': events})
+class MyEventsView(PermissionRequiredMixin, ListView):
+    """My events: what this member organizes now.
+
+    PermissionRequiredMixin sends a visitor to sign in and
+    refuses a member without change_event with 403, as the
+    two decorators did.
+    """
+
+    permission_required = 'events.change_event'
+    template_name = 'events/manage.html'
+    paginate_by = 12
+
+    def get(self, request, *args, **kwargs):
+        """Read the ticked parts from the address."""
+        self.now = timezone.now()
+        self.form = MyEventsForm(request.GET or None)
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        """Return this member's events in the ticked parts."""
+        return Event.objects.organized_by(
+            self.request.user
+        ).organized_parts(
+            self.form.parts(), self.now
+        ).with_places()
+
+    def get_context_data(self, **kwargs):
+        """Add the filter form."""
+        context = super().get_context_data(**kwargs)
+        return context | {
+            'form': self.form,
+            'page_numbers': page_numbers(context['page_obj']),
+        }
 
 
 def refuse(request, error):

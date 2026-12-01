@@ -92,13 +92,50 @@ class EventQuerySet(models.QuerySet):
     def upcoming(self, now):
         """Return events not yet ended at now, soonest first."""
         return self.filter(ends_at__gt=now).order_by(
-            'starts_at'
+            'starts_at', 'id'
         )
 
     def past(self, now):
         """Return events ended by now, the latest first."""
         return self.filter(ends_at__lte=now).order_by(
-            '-ends_at'
+            '-ends_at', '-id'
+        )
+
+    def showing(self, parts, now):
+        """Return the ticked parts; none ticked is all.
+
+        parts holds 'ongoing', 'upcoming', or 'past'.
+        """
+        wanted = models.Q()
+        if 'ongoing' in parts:
+            wanted |= models.Q(starts_at__lte=now,
+                               ends_at__gt=now)
+        if 'upcoming' in parts:
+            wanted |= models.Q(starts_at__gt=now)
+        if 'past' in parts:
+            wanted |= models.Q(ends_at__lte=now)
+        return self.filter(wanted)
+
+    def in_list_order(self, now):
+        """Not yet ended, soonest first; then ended, latest.
+
+        over is 0 or 1; soon and late hold a time only in
+        their own group, so each sort key orders one group.
+        """
+        ended = models.Q(ends_at__lte=now)
+        return self.annotate(
+            over=models.Case(
+                models.When(ended, then=1), default=0
+            ),
+            soon=models.Case(models.When(
+                ~ended, then=models.F('starts_at'))),
+            late=models.Case(models.When(
+                ended, then=models.F('ends_at'))),
+        ).order_by(
+            'over',
+            models.F('soon').asc(nulls_last=True),
+            models.F('late').desc(nulls_last=True),
+            'id',
         )
 
     def organized_by(self, user):
@@ -115,7 +152,22 @@ class EventQuerySet(models.QuerySet):
             organizer_assignments__revoked_at__isnull=True,
         ).annotate(
             rank=draft_first
-        ).order_by('rank', 'starts_at')
+        ).order_by('rank', 'starts_at', 'id')
+
+    def organized_parts(self, parts, now):
+        """My events in the ticked parts; none is all.
+
+        parts holds 'draft', 'published', 'cancelled', or
+        'past'; an ended event counts only as past.
+        """
+        ended = models.Q(ends_at__lte=now)
+        wanted = models.Q()
+        for status in ('draft', 'published', 'cancelled'):
+            if status in parts:
+                wanted |= models.Q(status=status) & ~ended
+        if 'past' in parts:
+            wanted |= ended
+        return self.filter(wanted)
 
     def with_places(self):
         """Add places_left: capacity minus active places."""

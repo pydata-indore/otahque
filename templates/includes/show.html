@@ -1,0 +1,11 @@
+<fieldset class="filter-parts">
+  <legend class="font-semibold">Show</legend>
+  {% for value, label in form.fields.show.choices %}
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="show" value="{{ value }}"
+             class="checkbox checkbox-sm"
+             {% if value in form.ticked %}checked{% endif %}>
+      {{ label }}
+    </label>
+  {% endfor %}
+</fieldset>
