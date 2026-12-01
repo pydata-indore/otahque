@@ -592,8 +592,9 @@ class PlacesLeftTests(TestCase):
             'badge-warning">Full</span>', html=True,
         )
         self.assertNotContains(response, 'of 5 places left')
-        # The registration panel counts places again.
-        with self.assertNumQueries(3):
+        # The registration panel counts places again, and
+        # the gallery is read (Chapter 42).
+        with self.assertNumQueries(4):
             response = self.client.get(
                 f'/events/{self.meetup.pk}/'
             )
@@ -2178,14 +2179,17 @@ class OrganizedByTests(TestCase):
         """Return the address of the event's own page."""
         return self.client.get(self.event.get_absolute_url())
 
+    # Chapter 42: each name is a list item, after a photo.
     def test_the_organizer_is_named(self):
-        self.assertContains(self.page(), 'Organized by Sam')
+        page = self.page()
+        self.assertContains(page, 'Organized by')
+        self.assertContains(page, 'Sam</li>')
 
     def test_the_name_follows_the_profile(self):
         self.sam.display_name = 'Sam Chen'
         self.sam.save()
         page = self.page()
-        self.assertContains(page, 'Organized by Sam Chen')
+        self.assertContains(page, 'Sam Chen</li>')
 
     def test_a_revoked_organizer_is_not_named(self):
         self.place.revoked_at = timezone.now()

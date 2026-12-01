@@ -1,0 +1,27 @@
+{# The event's gallery (Chapter 42): a grid of photos. #}
+{# Each opens larger in a popover, with no JavaScript. #}
+{% if photos %}
+  <section class="space-y-3" aria-labelledby="gallery">
+    <h2 id="gallery" class="text-lg font-semibold">Photos</h2>
+    <ul class="gallery-grid">
+      {% for photo in photos %}
+        <li>
+          <button type="button" class="gallery-thumb"
+                  popovertarget="photo-{{ photo.pk }}">
+            <img src="{{ photo.image.url }}"
+                 alt="{{ photo.alt_text }}" loading="lazy">
+          </button>
+          <div id="photo-{{ photo.pk }}" popover
+               class="gallery-viewer">
+            <img src="{{ photo.image.url }}"
+                 alt="{{ photo.alt_text }}">
+            <p>{{ photo.alt_text }}</p>
+            <button type="button" class="btn btn-sm"
+                    popovertarget="photo-{{ photo.pk }}"
+                    popovertargetaction="hide">Close</button>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

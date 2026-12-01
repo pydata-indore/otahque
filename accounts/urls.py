@@ -8,4 +8,6 @@ app_name = 'accounts'
 urlpatterns = [
     path('accounts/profile/', views.ProfileView.as_view(),
          name='profile'),
+    path('accounts/profile/photo/',
+         views.ProfilePhotoView.as_view(), name='photo'),
 ]

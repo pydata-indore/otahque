@@ -24,16 +24,23 @@ from django.views.generic import (
     CreateView, DeleteView, DetailView, FormView, ListView,
     UpdateView,
 )
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import (
+    require_http_methods, require_POST,
+)
 
 from audit.models import AuditEvent, record
 from registrations.forms import QuestionFormSet
 
 from .forms import (
-    CopyForm, EventFilterForm, EventForm, MyEventsForm,
-    OrganizerForm, RemoveOrganizerForm, VersionForm,
+    CopyForm, EventFilterForm, EventForm, GalleryPhotoForm,
+    MyEventsForm, OrganizerForm, PictureForm,
+    RemoveOrganizerForm, VersionForm,
 )
-from .models import REASONS, Event, OrganizerAssignment
+from .images import replace
+from .models import (
+    GALLERY_FULL, GALLERY_LIMIT, REASONS, Event,
+    OrganizerAssignment,
+)
 
 Action = AuditEvent.Action
 
@@ -159,12 +166,13 @@ class EventDetailView(DetailView):
         return event
 
     def get_context_data(self, **kwargs):
-        """Add the time, the edit link, and the panel."""
+        """Add the time, edit link, photos, and the panel."""
         now = timezone.now()
         user = self.request.user
         return super().get_context_data(**kwargs) | {
             'now': now,
             'can_edit': self.object.can_be_edited_by(user),
+            'photos': self.object.photos.all(),
         } | registration_panel(self.object, user, now)
 
 
@@ -601,3 +609,62 @@ def remove_organizer(request, event_id):
     else:
         messages.success(request, 'Organizer removed.')
     return redirect('events:organizers', event.pk)
+
+
+@require_http_methods(['GET', 'POST'])
+def event_pictures(request, event_id):
+    """Show and change the cover and gallery, for organizers.
+
+    One page, three forms; each POST names its action. Every
+    change is recorded as an edit of the event.
+    """
+    event = event_to_manage(request, event_id,
+                            Action.EDIT_EVENT)
+    cover = PictureForm(prefix='cover')
+    photo = GalleryPhotoForm(prefix='photo')
+    action = request.POST.get('action')
+    if action == 'cover':
+        cover = PictureForm(request.POST, request.FILES,
+                            prefix='cover')
+        if cover.is_valid():
+            replace(event, 'cover', cover.cleaned_data['image'])
+            return saved(request, event, 'cover',
+                         'Cover saved.')
+    elif action == 'remove_cover' and event.cover:
+        replace(event, 'cover', None)
+        return saved(request, event, 'cover', 'Cover removed.')
+    elif action == 'photo':
+        photo = GalleryPhotoForm(request.POST, request.FILES,
+                                 prefix='photo')
+        if photo.is_valid():
+            try:
+                event.add_photo(photo.cleaned_data['image'],
+                                photo.cleaned_data['alt_text'])
+            except ValidationError as error:
+                photo.add_error(None, error)
+            else:
+                return saved(request, event, 'photos',
+                             'Photo added.')
+    return render(request, 'events/pictures.html', {
+        'event': event, 'cover': cover, 'photo': photo,
+        'photos': event.photos.all(), 'limit': GALLERY_LIMIT,
+        'full': GALLERY_FULL,
+    })
+
+
+def saved(request, event, field, message):
+    """Record the change, say so, and show the page again."""
+    record(request.user, Action.EDIT_EVENT, event,
+           fields=[field])
+    messages.success(request, message)
+    return redirect('events:pictures', event.pk)
+
+
+@require_POST
+def remove_photo(request, event_id, photo_id):
+    """Remove one gallery photo, for the event's organizers."""
+    event = event_to_manage(request, event_id,
+                            Action.EDIT_EVENT)
+    photo = get_object_or_404(event.photos, pk=photo_id)
+    photo.remove()
+    return saved(request, event, 'photos', 'Photo removed.')

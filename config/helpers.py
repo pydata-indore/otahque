@@ -6,12 +6,18 @@
 # did; one copy here replaces the imports from
 # events.tests that broke when the tests moved.
 
+import io
+import struct
+import tempfile
+import zlib
 from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import Client
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from audit.models import AuditEvent
 from events.forms import EventForm
@@ -157,3 +163,49 @@ def answers(path, member, method):
     signed_in.force_login(member)
     return (answer(Client(), method, path),
             answer(signed_in, method, path))
+
+
+class TemporaryMedia:
+    """Put each test's uploads in a folder of their own.
+
+    Write it before TestCase. A setUp() of the test class's
+    own must call super().setUp() first. The folder is
+    deleted after each test, so no test sees another's
+    files, and none are left in media/.
+    """
+
+    def setUp(self):
+        """Point MEDIA_ROOT at a new temporary folder."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.enterContext(
+            override_settings(MEDIA_ROOT=folder.name)
+        )
+        super().setUp()
+
+
+def picture(name='photo.jpg', size=(800, 600), kind='JPEG',
+            mode='RGB', exif=None):
+    """Return an uploaded picture made in memory."""
+    buffer = io.BytesIO()
+    extra = {'exif': exif} if exif is not None else {}
+    Image.new(mode, size, 'teal').save(buffer, kind, **extra)
+    return SimpleUploadedFile(name, buffer.getvalue())
+
+
+def bomb():
+    """Return a 1-pixel PNG whose header says 12000 x 12000.
+
+    Decoding it would need 144 million pixels; Django's
+    ImageField accepts it with only a warning (Chapter 42).
+    """
+    buffer = io.BytesIO()
+    Image.new('L', (1, 1)).save(buffer, 'PNG')
+    data = bytearray(buffer.getvalue())
+    # The IHDR chunk: its type at bytes 12-15, its width and
+    # height at 16-23, and its checksum at 29-32.
+    data[16:24] = struct.pack('>II', 12000, 12000)
+    data[29:33] = struct.pack(
+        '>I', zlib.crc32(bytes(data[12:29]))
+    )
+    return SimpleUploadedFile('huge.png', bytes(data))

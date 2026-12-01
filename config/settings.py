@@ -233,6 +233,22 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
+# Uploaded pictures (Chapter 42). Files are kept under
+# MEDIA_ROOT and served only by config.views.media, which
+# decides for each file who may see it; object storage
+# replaces the default storage in Chapter 63.
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.'
+                   'StaticFilesStorage',
+    },
+}
+
 
 # Email
 # See the Chapter 6 reference README for official sources.

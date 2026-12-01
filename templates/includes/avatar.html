@@ -1,0 +1,10 @@
+{# A member's round photo, or their initials (Chapter 42). #}
+{# The name is printed beside it, so the image adds no #}
+{# information: its alt text is empty. #}
+{% if person.photo %}
+  <img class="avatar" src="{{ person.photo }}" alt=""
+       width="40" height="40" loading="lazy">
+{% else %}
+  <span class="avatar avatar-initials" aria-hidden="true">
+    {{ person.initials }}</span>
+{% endif %}

@@ -2,16 +2,18 @@
 
 Chapter 39: LoginRequiredMiddleware sends a visitor to
 sign in unless the view is marked login_not_required.
+Chapter 42 adds the media view, which decides per file.
 """
 from importlib import import_module
 
 from django.test import TestCase
-from django.urls import reverse
+from django.urls import URLPattern, reverse
 
 from config.helpers import save_event
 
 # The pages anyone may open, signed in or not.
-PUBLIC = {'events:home', 'events:list', 'events:detail'}
+PUBLIC = {'events:home', 'events:list', 'events:detail',
+          'media'}
 
 
 def own_pages():
@@ -20,6 +22,11 @@ def own_pages():
         urls = import_module(f'{app}.urls')
         for pattern in urls.urlpatterns:
             yield (f'{app}:{pattern.name}', str(pattern.pattern),
+                   pattern.callback)
+    # The project's own pages; include() lines are skipped.
+    for pattern in import_module('config.urls').urlpatterns:
+        if isinstance(pattern, URLPattern):
+            yield (pattern.name, str(pattern.pattern),
                    pattern.callback)
 
 
