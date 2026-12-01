@@ -73,10 +73,29 @@ time. Written in the action's own transaction. Rows are
 ordinary database rows, not tamper-proof. Retention,
 redaction, and alerts: Chapter 65.
 
+## Registrations (Chapter 31)
+
+- A member registers, sees, and cancels only their own
+  places. Another member's place: 404, and the attempt
+  is recorded.
+- The attendee list shows contact details, so only the
+  event's current organizers and the administrator
+  (registrations.view_registration) may open it:
+
+| Person          | Published event | Draft   |
+|-----------------|-----------------|---------|
+| Visitor         | sign in         | sign in |
+| Member          | 403             | 404     |
+| Staff only      | 403             | 404     |
+| Other organizer | 403             | 404     |
+| Administrator   | ok              | ok      |
+| Superuser       | ok              | ok      |
+| Organizer       | ok              | ok      |
+
+Proved by AttendeeMatrixTests. See registration.md.
+
 ## Planned rows
 
-- Chapter 31: members' own registrations; an organizer's
-  attendee list (PR-1, PR-4).
 - Chapter 46: check-in by assigned organizers; a token
   never replaces these checks.
 - Chapter 50: the same rules behind the API.

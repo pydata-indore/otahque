@@ -1,5 +1,6 @@
 """Members' places at Otahque's events."""
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -10,6 +11,23 @@ class RegistrationQuerySet(models.QuerySet):
     def active(self):
         """Return the places that members currently hold."""
         return self.filter(status=Registration.Status.ACTIVE)
+
+    def with_people(self):
+        """Fetch each place's member and profile at once."""
+        return self.select_related('member', 'member__profile')
+
+    def cancellation_counts(self):
+        """Count cancelled places, and how many were late."""
+        cancelled = models.Q(status='cancelled')
+        late = cancelled & models.Q(
+            cancelled_at__gte=models.F(
+                'event__cancellation_deadline'
+            )
+        )
+        return self.aggregate(
+            cancelled=models.Count('pk', filter=cancelled),
+            late=models.Count('pk', filter=late),
+        )
 
 
 class Registration(models.Model):
@@ -52,6 +70,7 @@ class Registration(models.Model):
                 fields=['event', 'member'],
                 condition=models.Q(status='active'),
                 name='registration_one_active',
+                violation_error_code='already_registered',
                 violation_error_message=(
                     'This member already has a place at '
                     'this event.'
@@ -97,3 +116,30 @@ class Registration(models.Model):
 
     def __str__(self):
         return f'{self.member} at {self.event}'
+
+    def cancel(self, now):
+        """Release this place at now; return True if it did.
+
+        A place already cancelled stays as it is, so a
+        repeated request changes nothing.
+        """
+        if now >= self.event.starts_at:
+            raise ValidationError(
+                'The event has started, so this place can '
+                'no longer be cancelled.', code='started',
+            )
+        # One UPDATE that only matches an active row: of two
+        # requests, at most one changes it.
+        changed = Registration.objects.filter(
+            pk=self.pk, status=self.Status.ACTIVE
+        ).update(status=self.Status.CANCELLED,
+                 cancelled_at=now)
+        self.refresh_from_db(fields=['status', 'cancelled_at'])
+        return changed == 1
+
+    def is_late(self):
+        """Return whether it was cancelled after the deadline."""
+        deadline = self.event.cancellation_deadline
+        return (self.cancelled_at is not None
+                and deadline is not None
+                and self.cancelled_at >= deadline)

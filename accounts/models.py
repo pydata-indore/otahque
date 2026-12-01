@@ -7,6 +7,7 @@ from django.contrib.auth.models import (
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+from phonenumber_field.modelfields import PhoneNumberField
 
 from events.models import validate_timezone_name
 
@@ -61,6 +62,11 @@ class Profile(models.Model):
         max_length=64, blank=True,
         validators=[validate_timezone_name],
         help_text='Blank means not set.',
+    )
+    phone = PhoneNumberField(
+        blank=True,
+        help_text='Shown only to the organizers of events '
+                  'you register for.',
     )
 
     def __str__(self):

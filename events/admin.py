@@ -52,7 +52,9 @@ class EventAdmin(admin.ModelAdmin):
     fields = ['title', 'description', 'status',
               'starts_at', 'ends_at',
               'timezone', 'local_start', 'location',
-              'capacity']
+              'capacity', 'registration_opens_at',
+              'registration_closes_at',
+              'cancellation_deadline', 'phone_required']
     readonly_fields = ['local_start']
     inlines = [RegistrationInline]
     actions = None
@@ -63,10 +65,12 @@ class EventAdmin(admin.ModelAdmin):
         return queryset.with_places()
 
     def get_form(self, request, obj=None, **kwargs):
-        """Say on the form that both times are in UTC."""
-        kwargs['help_texts'] = {
-            'starts_at': UTC_HELP, 'ends_at': UTC_HELP,
-        }
+        """Say on the form that its times are in UTC."""
+        kwargs['help_texts'] = dict.fromkeys(
+            ['starts_at', 'ends_at', 'registration_opens_at',
+             'registration_closes_at',
+             'cancellation_deadline'], UTC_HELP,
+        )
         return super().get_form(request, obj, **kwargs)
 
     @admin.display(description='Start (UTC)',

@@ -332,5 +332,5 @@ class WidgetClassTests(TestCase):
         for name in ('vDateField', 'vTimeField'):
             self.assertContains(
                 response, f'class="input w-full {name}"',
-                count=2,
+                count=5,
             )

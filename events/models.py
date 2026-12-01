@@ -1,9 +1,10 @@
 """Models for Otahque's events."""
 from zoneinfo import ZoneInfo, available_timezones
 
+from allauth.account.utils import has_verified_email
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,6 +26,40 @@ ORGANIZERS = 'Organizers'
 ADDED = AuditEvent.Action.ADD_ORGANIZER
 REMOVED = AuditEvent.Action.REMOVE_ORGANIZER
 REFUSED = AuditEvent.Outcome.REFUSED
+
+# Why a member cannot register, by code (Chapter 31).
+REASONS = {
+    'not_published': 'This event is not open for '
+                     'registration.',
+    'not_open': 'Registration has not opened yet.',
+    'closed': 'Registration has closed.',
+    'full': 'This event is full.',
+    'already_registered': 'You already have a place.',
+    'unverified': 'Confirm your email address to '
+                  'register.',
+    'phone_missing': 'This event asks for your phone '
+                     'number.',
+}
+
+
+def refusal(codes):
+    """Return one ValidationError naming every reason."""
+    return ValidationError([
+        ValidationError(REASONS[code], code=code)
+        for code in codes
+    ])
+
+
+def phone_of(member):
+    """Return member's phone number, or '' if none."""
+    # A member made outside sign-up may have no Profile.
+    profile = getattr(member, 'profile', None)
+    return profile.phone if profile else ''
+
+
+def moved(moment, by):
+    """Return moment moved by a timedelta; None stays."""
+    return None if moment is None else moment + by
 
 
 def organizer_problem(member):
@@ -107,6 +142,22 @@ class Event(models.Model):
         choices=Status,
         default=Status.DRAFT,
     )
+    registration_opens_at = models.DateTimeField(
+        'registration opens', null=True, blank=True,
+        help_text='Blank: when the event is published.',
+    )
+    registration_closes_at = models.DateTimeField(
+        'registration closes', null=True, blank=True,
+        help_text='Needed to publish; by the start.',
+    )
+    cancellation_deadline = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Needed to publish; by the start. Later '
+                  'cancellations count as late.',
+    )
+    phone_required = models.BooleanField(
+        'ask for a phone number', default=False,
+    )
 
     objects = EventQuerySet.as_manager()
 
@@ -135,6 +186,45 @@ class Event(models.Model):
                 violation_error_message=(
                     'Status must be draft, published, '
                     'or cancelled.'
+                ),
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(registration_opens_at=None)
+                    | models.Q(registration_closes_at=None)
+                    | models.Q(registration_opens_at__lt=(
+                        models.F('registration_closes_at')
+                    ))
+                ),
+                name='event_opens_before_closes',
+                violation_error_message=(
+                    'Registration must open before it '
+                    'closes.'
+                ),
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(registration_closes_at=None)
+                    | models.Q(registration_closes_at__lte=(
+                        models.F('starts_at')
+                    ))
+                ),
+                name='event_closes_by_start',
+                violation_error_message=(
+                    'Registration must close by the start.'
+                ),
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(cancellation_deadline=None)
+                    | models.Q(cancellation_deadline__lte=(
+                        models.F('starts_at')
+                    ))
+                ),
+                name='event_deadline_by_start',
+                violation_error_message=(
+                    'The cancellation deadline must be by '
+                    'the start.'
                 ),
             ),
         ]
@@ -232,6 +322,18 @@ class Event(models.Model):
         return (user.has_perm('events.change_event')
                 and self.has_organizer(user))
 
+    def can_see_attendees(self, user):
+        """Return whether user may open the attendee list.
+
+        Its current organizers may, and the administrator
+        (registrations.view_registration).
+        """
+        if self.has_organizer(user):
+            return True
+        return user.has_perm(
+            'registrations.view_registration'
+        )
+
     def readiness_problems(self):
         """List what stops this draft being published."""
         problems = []
@@ -246,6 +348,10 @@ class Event(models.Model):
             problems.append(
                 'Assign at least one current organizer.'
             )
+        if self.registration_closes_at is None:
+            problems.append('Set when registration closes.')
+        if self.cancellation_deadline is None:
+            problems.append('Set a cancellation deadline.')
         return problems
 
     def publish(self):
@@ -287,8 +393,10 @@ class Event(models.Model):
     def copy_as_draft(self, member, starts_at):
         """Return a new draft with this event's details.
 
-        It starts at starts_at, organized by member.
+        It starts at starts_at, organized by member; its
+        registration times move with the start.
         """
+        shift = starts_at - self.starts_at
         with transaction.atomic():
             copy = Event.objects.create(
                 title=self.title,
@@ -296,10 +404,15 @@ class Event(models.Model):
                 timezone=self.timezone,
                 location=self.location,
                 capacity=self.capacity,
+                phone_required=self.phone_required,
                 starts_at=starts_at,
-                ends_at=starts_at + (
-                    self.ends_at - self.starts_at
-                ),
+                ends_at=self.ends_at + shift,
+                registration_opens_at=moved(
+                    self.registration_opens_at, shift),
+                registration_closes_at=moved(
+                    self.registration_closes_at, shift),
+                cancellation_deadline=moved(
+                    self.cancellation_deadline, shift),
             )
             copy.add_organizer(member)
         return copy
@@ -307,6 +420,70 @@ class Event(models.Model):
     def places_taken(self):
         """Return how many members hold a place now."""
         return self.registrations.active().count()
+
+    def place_of(self, member):
+        """Return member's active place here, or None."""
+        return self.registrations.active().filter(
+            member=member
+        ).first()
+
+    def open_problems(self, now):
+        """List, by code, what stops anyone registering.
+
+        Opening is inclusive and closing exclusive: at the
+        closing instant, registration has closed.
+        """
+        if self.status != self.Status.PUBLISHED:
+            return ['not_published']
+        problems = []
+        opens = self.registration_opens_at
+        if opens is not None and now < opens:
+            problems.append('not_open')
+        # Publishing needs a closing time; a row saved
+        # without one closes at the start.
+        closes = self.registration_closes_at or self.starts_at
+        if now >= closes:
+            problems.append('closed')
+        if self.places_taken() >= self.capacity:
+            problems.append('full')
+        return problems
+
+    def registration_problems(self, member, now):
+        """List, by code, why member cannot register now.
+
+        An empty list means member may register.
+        """
+        if self.place_of(member):
+            return ['already_registered']
+        problems = self.open_problems(now)
+        if not has_verified_email(member, member.email):
+            problems.append('unverified')
+        if self.phone_required and not phone_of(member):
+            problems.append('phone_missing')
+        return problems
+
+    def register(self, member, now):
+        """Give member a place, or raise ValidationError.
+
+        The unique rule is the backstop for a place made
+        between the check and the insert. Chapter 33 locks
+        the event before counting.
+        """
+        with transaction.atomic():
+            problems = self.registration_problems(member, now)
+            if problems:
+                raise refusal(problems)
+            try:
+                with transaction.atomic():
+                    return self.registrations.create(
+                        member=member, registered_at=now
+                    )
+            except IntegrityError:
+                # Only the one-active-place rule means a
+                # repeat; any other failure is re-raised.
+                if self.place_of(member) is None:
+                    raise
+            raise refusal(['already_registered'])
 
     def clean(self):
         """Check a saved event keeps room for its places.
