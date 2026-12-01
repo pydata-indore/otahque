@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
-from django.db import transaction
+from django.db import OperationalError, connection, transaction
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -18,7 +18,9 @@ from django.views.decorators.http import (
 )
 
 from audit.models import AuditEvent
-from events.models import REASONS, Event
+from events.models import (
+    LOCK_NOT_AVAILABLE, LOCK_TIMEOUT, REASONS, Event,
+)
 from events.views import deny, page_numbers
 
 from .forms import DetailsForm, MyPlacesForm
@@ -257,26 +259,44 @@ class AnswersView(LoginRequiredMixin, FormView):
         attendee list still shows it.
         """
         asked = {question.key for question in form.questions}
-        with transaction.atomic():
-            # Read again under a lock: another tab may have
-            # saved, or the start may have moved, meanwhile.
-            place = (Registration.objects.select_for_update()
-                     .select_related('event')
-                     .get(pk=self.place.pk))
-            now = timezone.now()
-            if now >= place.event.starts_at:
-                messages.error(self.request,
-                               'The event has started, so '
-                               'answers can no longer change.')
-                return redirect('registrations:mine')
-            kept = {key: value for key, value
-                    in place.answers.items()
-                    if isinstance(value, dict)
-                    or key not in asked}
-            place.answers = kept | form.answers(now)
-            place.save(update_fields=['answers'])
+        try:
+            with transaction.atomic():
+                place = locked_place(self.place.pk)
+                now = timezone.now()
+                if now >= place.event.starts_at:
+                    messages.error(
+                        self.request, 'The event has started, '
+                        'so answers can no longer change.')
+                    return redirect('registrations:mine')
+                kept = {key: value for key, value
+                        in place.answers.items()
+                        if isinstance(value, dict)
+                        or key not in asked}
+                place.answers = kept | form.answers(now)
+                place.save(update_fields=['answers'])
+        except OperationalError as error:
+            code = getattr(error.__cause__, 'sqlstate', None)
+            if code != LOCK_NOT_AVAILABLE:
+                raise
+            messages.error(self.request, REASONS['busy'])
+            return redirect(self.request.path)
         messages.success(self.request, 'Answers saved.')
         return redirect('registrations:mine')
+
+
+def locked_place(pk):
+    """Return the place, its row locked until commit.
+
+    Read again under the lock: another tab may have saved,
+    or the start may have moved, meanwhile. The wait is
+    limited as for the event's row (Chapter 33).
+    """
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            cursor.execute('SET LOCAL lock_timeout = %s',
+                           [LOCK_TIMEOUT])
+    return (Registration.objects.select_for_update(of=('self',))
+            .select_related('event').get(pk=pk))
 
 
 def shown(value):
