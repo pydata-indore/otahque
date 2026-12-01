@@ -8,16 +8,18 @@ from io import StringIO
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin.models import CHANGE, LogEntry
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from accounts.models import User
-from events.models import Event, OrganizerAssignment
+from audit.models import AuditEvent
+from events.models import (
+    ORGANIZERS, Event, OrganizerAssignment,
+)
 from events.tests import (
-    admin_url, event_form, revoke_form, save_event,
+    admin_url, event_form, remove_selected, save_event,
 )
 
 PASSWORD = 'correct horse battery'
@@ -158,6 +160,13 @@ class AuditLogTests(TestCase):
         cls.assignment = OrganizerAssignment.objects.create(
             event=cls.event, member=cls.sam
         )
+        # Chapter 30: the last organizer cannot be removed.
+        OrganizerAssignment.objects.create(
+            event=cls.event,
+            member=User.objects.create_user(
+                'raj@example.org', display_name='Raj'
+            ),
+        )
 
     def setUp(self):
         self.client.force_login(self.sam)
@@ -171,18 +180,13 @@ class AuditLogTests(TestCase):
 
     def test_admin_changes_are_logged(self):
         self.edit_location()
-        tomorrow = timezone.now() + timedelta(days=1)
-        self.client.post(
-            admin_url(OrganizerAssignment, 'change',
-                      self.assignment.pk),
-            revoke_form(tomorrow),
-        )
+        remove_selected(self.client, self.assignment)
         self.assertEqual(
             [(entry.user, entry.action_flag,
               entry.get_change_message())
              for entry in LogEntry.objects.order_by('id')],
             [(self.sam, CHANGE, 'Changed Location.'),
-             (self.sam, CHANGE, 'Changed Revoked at.')],
+             (self.sam, CHANGE, 'Removed.')],
         )
 
     def test_log_cannot_be_edited(self):
@@ -203,3 +207,130 @@ class AuditLogTests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(LogEntry.objects.count(), 1)
+
+
+class AdministratorAdminTests(TestCase):
+    """What an administrator may do in the admin."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user(
+            'admin@example.org', display_name='Admin',
+            is_staff=True,
+        )
+        cls.admin.groups.add(
+            Group.objects.get(name='Administrators')
+        )
+        cls.soni = User.objects.create_user(
+            'soni@example.org', display_name='Soni'
+        )
+        cls.event = save_event()
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def trail(self):
+        """List the audit rows so far: action and outcome."""
+        return list(AuditEvent.objects.order_by('id')
+                    .values_list('action', 'outcome'))
+
+    def save_soni(self, *groups, **fields):
+        """Save Soni's admin page with these groups."""
+        return self.client.post(
+            admin_url(User, 'change', self.soni.pk),
+            {'email': self.soni.email,
+             'display_name': 'Soni', 'is_active': 'on',
+             'groups': [Group.objects.get(name=name).pk
+                        for name in groups]} | fields,
+        )
+
+    def test_organizers_membership_is_recorded(self):
+        self.save_soni(ORGANIZERS)
+        self.save_soni()
+        self.assertEqual(self.trail(), [
+            ('join_organizers', 'allowed'),
+            ('leave_organizers', 'allowed'),
+        ])
+
+    def test_an_administrator_cannot_promote_anyone(self):
+        response = self.save_soni('Administrators')
+        self.assertContains(
+            response,
+            'Only the Organizers group can be changed here.',
+        )
+        perm = Permission.objects.get(codename='add_event')
+        self.save_soni(is_staff='on', user_permissions=[
+            perm.pk])
+        self.soni.refresh_from_db()
+        self.assertFalse(self.soni.is_staff)
+        self.assertFalse(self.soni.user_permissions.exists())
+
+    def test_adds_only_organizers_and_keeps_the_last(self):
+        add = admin_url(OrganizerAssignment, 'add')
+        form = {'event': self.event.pk,
+                'member': self.soni.pk}
+        self.assertContains(
+            self.client.post(add, form),
+            'Only members of the Organizers group',
+        )
+        self.save_soni(ORGANIZERS)
+        self.client.post(add, form)
+        place = OrganizerAssignment.objects.get()
+        response = remove_selected(self.client, place)
+        self.assertContains(
+            response, 'Assign another organizer before '
+                      'removing the last one.',
+        )
+        self.assertEqual(self.trail(), [
+            ('add_organizer', 'refused'),
+            ('join_organizers', 'allowed'),
+            ('add_organizer', 'allowed'),
+            ('remove_organizer', 'refused'),
+        ])
+
+    def test_removal_is_an_action_not_a_typed_date(self):
+        place = OrganizerAssignment.objects.create(
+            event=self.event, member=self.soni
+        )
+        page = self.client.get(admin_url(
+            OrganizerAssignment, 'change', place.pk
+        ))
+        self.assertNotContains(page, 'name="revoked_at_0"')
+        listing = self.client.get(
+            admin_url(OrganizerAssignment, 'changelist')
+        )
+        self.assertContains(listing,
+                            'Remove selected organizers')
+
+
+class WidgetClassTests(TestCase):
+    """Otahque's widget classes keep the admin's own."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = User.objects.create_superuser(
+            'sam@example.org', display_name='Sam'
+        )
+        cls.event = save_event()
+
+    def setUp(self):
+        self.client.force_login(self.sam)
+
+    def test_the_pickers_keep_selectfilter(self):
+        response = self.client.get(
+            admin_url(User, 'change', self.sam.pk)
+        )
+        self.assertContains(
+            response, 'class="select w-full selectfilter"',
+            count=2,
+        )
+
+    def test_event_times_keep_their_shortcuts(self):
+        response = self.client.get(
+            admin_url(Event, 'change', self.event.pk)
+        )
+        for name in ('vDateField', 'vTimeField'):
+            self.assertContains(
+                response, f'class="input w-full {name}"',
+                count=2,
+            )

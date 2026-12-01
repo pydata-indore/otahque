@@ -7,6 +7,8 @@ from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from audit.models import AuditEvent, record
+
 
 def validate_timezone_name(value):
     """Refuse names missing from the time-zone database."""
@@ -19,6 +21,20 @@ def validate_timezone_name(value):
 
 
 CAPACITY_MESSAGE = 'Capacity must be more than 0.'
+ORGANIZERS = 'Organizers'
+ADDED = AuditEvent.Action.ADD_ORGANIZER
+REMOVED = AuditEvent.Action.REMOVE_ORGANIZER
+REFUSED = AuditEvent.Outcome.REFUSED
+
+
+def organizer_problem(member):
+    """Why member cannot organize events, or None."""
+    if not member.is_active:
+        return 'This member’s account is not active.'
+    if not member.groups.filter(name=ORGANIZERS).exists():
+        return ('Only members of the Organizers group can '
+                'organize events.')
+    return None
 
 
 class EventQuerySet(models.QuerySet):
@@ -137,12 +153,31 @@ class Event(models.Model):
         )
 
     def has_organizer(self, user):
-        """Return True if user is a current organizer."""
-        if not user.is_authenticated:
+        """Return True for an active, current organizer."""
+        if not (user.is_authenticated and user.is_active):
             return False
         return self.organizer_assignments.filter(
             member=user, revoked_at__isnull=True
         ).exists()
+
+    def grant_organizer(self, member, by):
+        """Make member an organizer at by's request.
+
+        Otherwise raise ValidationError. Both are recorded.
+        """
+        problem = organizer_problem(member)
+        if problem:
+            record(by, ADDED, self, REFUSED,
+                   member=member.pk)
+            raise ValidationError(problem)
+        if self.has_organizer(member):
+            raise ValidationError(
+                'This member already organizes this event.'
+            )
+        with transaction.atomic():
+            assignment = self.add_organizer(member)
+            record(by, ADDED, self, member=member.pk)
+        return assignment
 
     def is_visible_to(self, user):
         """Return whether user may see this event.
@@ -314,6 +349,10 @@ class OrganizerAssignment(models.Model):
 
     class Meta:
         ordering = ['assigned_at']
+        permissions = [
+            ('manage_organizers',
+             'Can manage organizer access'),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['event', 'member'],
@@ -341,6 +380,28 @@ class OrganizerAssignment(models.Model):
 
     def __str__(self):
         return f'{self.member} organizes {self.event}'
+
+    def revoke(self, by):
+        """End this assignment now at by's request.
+
+        Otherwise raise ValidationError. Both are recorded.
+        """
+        event = self.event
+        others = event.organizer_assignments.filter(
+            revoked_at__isnull=True
+        ).exclude(pk=self.pk)
+        if (event.status != Event.Status.CANCELLED
+                and not others.exists()):
+            record(by, REMOVED, event, REFUSED,
+                   member=self.member_id)
+            raise ValidationError(
+                'Assign another organizer before removing '
+                'the last one.'
+            )
+        with transaction.atomic():
+            self.revoked_at = timezone.now()
+            self.save(update_fields=['revoked_at'])
+            record(by, REMOVED, event, member=self.member_id)
 
     def validate_constraints(self, exclude=None):
         """Check every rule, even for fields a form omits."""

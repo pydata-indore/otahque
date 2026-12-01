@@ -1,5 +1,4 @@
+{% load otahque_widgets %}
 <textarea name="{{ widget.name }}"
-          {% if not widget.attrs.class %}class="textarea w-full"
-          {% endif %}
-          {% include "django/forms/widgets/attrs.html" %}>
+          {{ widget.attrs|with_class:"textarea w-full" }}>
 {% if widget.value %}{{ widget.value }}{% endif %}</textarea>

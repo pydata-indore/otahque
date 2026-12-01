@@ -72,3 +72,7 @@ Visitors cannot propose events.
   the times under the event's zone instead.
 - Widget templates copy Django 6.1's; check them when
   Django is upgraded.
+- Fixed in Chapter 30: each widget writes one class
+  attribute, Otahque's classes first, then the widget's
+  own (the with_class filter), so the admin keeps its
+  selectfilter and date and time shortcuts.

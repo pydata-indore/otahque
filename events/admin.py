@@ -1,12 +1,17 @@
 """Admin pages for events and their organizers."""
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from audit.models import AuditEvent, record
 from registrations.models import Registration
 
-from .models import Event, OrganizerAssignment
+from .models import (
+    Event, OrganizerAssignment, organizer_problem,
+)
 
 UTC_HELP = "In UTC, not the event's own time zone."
 
@@ -89,6 +94,23 @@ class EventAdmin(admin.ModelAdmin):
         return event.places_left
 
 
+class AssignmentForm(forms.ModelForm):
+    """The admin's add form, with the page's rules."""
+
+    def clean_member(self):
+        """Refuse and record a member who cannot organize."""
+        member = self.cleaned_data['member']
+        problem = organizer_problem(member)
+        if problem:
+            event = self.cleaned_data.get('event')
+            record(self.request.user,
+                   AuditEvent.Action.ADD_ORGANIZER, event,
+                   AuditEvent.Outcome.REFUSED,
+                   member=member.pk)
+            raise ValidationError(problem)
+        return member
+
+
 @admin.register(OrganizerAssignment)
 class OrganizerAssignmentAdmin(admin.ModelAdmin):
     """Assign organizers; revoke, but never delete."""
@@ -99,6 +121,8 @@ class OrganizerAssignmentAdmin(admin.ModelAdmin):
         ('revoked_at', admin.EmptyFieldListFilter),
     ]
     list_select_related = ['event', 'member']
+    form = AssignmentForm
+    actions = ['remove_selected']
 
     def get_fields(self, request, obj=None):
         """Return the event and member to add; all after."""
@@ -108,18 +132,47 @@ class OrganizerAssignmentAdmin(admin.ModelAdmin):
                 'revoked_at']
 
     def get_readonly_fields(self, request, obj=None):
-        """Return what is fixed: all but an open revoke time.
-
-        Once revoked, the time is fixed too: clearing it would
-        make the old assignment current again with no record.
-        """
+        """After adding, every field is read-only."""
         if obj is None:
             return []
-        if obj.revoked_at is not None:
-            return ['event', 'member', 'assigned_at',
-                    'revoked_at']
-        return ['event', 'member', 'assigned_at']
+        return ['event', 'member', 'assigned_at',
+                'revoked_at']
+
+    def get_form(self, request, obj=None, **kwargs):
+        """Give the form the request, for its record."""
+        form = super().get_form(request, obj, **kwargs)
+        form.request = request
+        return form
+
+    def save_model(self, request, obj, form, change):
+        """Record each organizer added here."""
+        super().save_model(request, obj, form, change)
+        if not change:
+            record(request.user,
+                   AuditEvent.Action.ADD_ORGANIZER,
+                   obj.event, member=obj.member_id)
 
     def has_delete_permission(self, request, obj=None):
         """Refuse deletes: revoke an assignment instead."""
         return False
+
+    @admin.action(description='Remove selected organizers',
+                  permissions=['change'])
+    def remove_selected(self, request, queryset):
+        """Revoke each current assignment chosen."""
+        current = queryset.filter(revoked_at__isnull=True)
+        for assignment in current.select_related('event'):
+            try:
+                assignment.revoke(request.user)
+            except ValidationError as error:
+                self.message_user(
+                    request,
+                    f'{assignment}: {error.messages[0]}',
+                    messages.ERROR,
+                )
+            else:
+                self.log_change(request, assignment,
+                                'Removed.')
+                self.message_user(
+                    request, f'Removed: {assignment}.'
+                )

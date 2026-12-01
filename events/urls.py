@@ -24,4 +24,10 @@ urlpatterns = [
          views.event_delete, name='delete'),
     path('events/<int:event_id>/copy/', views.event_copy,
          name='copy'),
+    path('events/organizers/', views.organizer_events,
+         name='organizer_events'),
+    path('events/<int:event_id>/organizers/',
+         views.event_organizers, name='organizers'),
+    path('events/<int:event_id>/organizers/remove/',
+         views.remove_organizer, name='remove_organizer'),
 ]
