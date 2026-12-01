@@ -51,6 +51,13 @@ class RegistrationQuerySet(models.QuerySet):
             '-registered_at', '-id',
         )
 
+    def with_questions(self):
+        """Add asks: whether the place's event asks questions."""
+        asked = RegistrationQuestion.objects.filter(
+            event=models.OuterRef('event'), archived=False,
+        )
+        return self.annotate(asks=models.Exists(asked))
+
     def with_people(self):
         """Fetch each place's member and profile at once."""
         return self.select_related('member', 'member__profile')
@@ -99,6 +106,9 @@ class Registration(models.Model):
     cancelled_at = models.DateTimeField(
         null=True, blank=True
     )
+    # The event's own questions, answered when registering
+    # (Chapter 38): {q_<id>: value}.
+    answers = models.JSONField(default=dict, blank=True)
 
     objects = RegistrationQuerySet.as_manager()
 
@@ -184,3 +194,60 @@ class Registration(models.Model):
         return (self.cancelled_at is not None
                 and deadline is not None
                 and self.cancelled_at >= deadline)
+
+
+class RegistrationQuestion(models.Model):
+    """One question an event asks when members register.
+
+    Removing a question archives it: its answers are kept,
+    and it is no longer asked (Chapter 38, D38.3).
+    """
+
+    class Kind(models.TextChoices):
+        """How a question is answered."""
+
+        SHORT = 'short', 'Short text'
+        LONG = 'long', 'Long text'
+        SINGLE = 'single', 'One choice'
+        SEVERAL = 'several', 'Several choices'
+        YES_NO = 'yes_no', 'Yes or no'
+        NUMBER = 'number', 'Number'
+        LINK = 'link', 'Link'
+        AGREEMENT = 'agreement', 'Agreement (must tick)'
+
+    event = models.ForeignKey(
+        'events.Event',
+        on_delete=models.PROTECT,
+        related_name='questions',
+    )
+    label = models.CharField(max_length=200)
+    help_text = models.CharField(max_length=300, blank=True)
+    kind = models.CharField(max_length=20, choices=Kind,
+                            default=Kind.SHORT)
+    required = models.BooleanField(default=False)
+    choices = models.TextField(
+        blank=True, help_text='One choice on each line.'
+    )
+    position = models.PositiveSmallIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+    added_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def key(self):
+        """Name the answer and the form field: q_<id>.
+
+        A key that is only digits would be read by JSON
+        lookups as a position in a list, not a name.
+        """
+        return f'q_{self.pk}'
+
+    def choice_list(self):
+        """Return the choices, one per non-empty line."""
+        return [line.strip() for line
+                in self.choices.splitlines() if line.strip()]

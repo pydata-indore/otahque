@@ -43,6 +43,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Class-based views and dispatch | 35 | Written during the hackathon; chapter drafted |
 | Generic display views, filters, and pagination | 36 | Written during the hackathon; chapter drafted |
 | Generic editing views and access mixins | 37 | Written during the hackathon; chapter drafted |
+| Advanced admin and formsets | 38 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

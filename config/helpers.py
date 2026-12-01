@@ -83,6 +83,8 @@ def event_form(event, **changes):
         'timezone': event.timezone,
         'location': event.location,
         'capacity': event.capacity,
+        'questions-TOTAL_FORMS': 0,
+        'questions-INITIAL_FORMS': 0,
         'registrations-TOTAL_FORMS': 0,
         'registrations-INITIAL_FORMS': 0,
         'seen_version': event.version,
@@ -113,6 +115,10 @@ def as_sent(event, **changes):
         data[name] = '' if value is None else value
     # The version the page was opened at (Chapter 33).
     data['version'] = event.version
+    # The question builder's management form, with no
+    # questions sent (Chapter 38).
+    data['questions-TOTAL_FORMS'] = 0
+    data['questions-INITIAL_FORMS'] = 0
     return data | changes
 
 

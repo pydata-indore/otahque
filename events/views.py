@@ -26,6 +26,7 @@ from django.views.generic import (
 from django.views.decorators.http import require_POST
 
 from audit.models import AuditEvent, record
+from registrations.forms import QuestionFormSet
 
 from .forms import (
     CopyForm, EventFilterForm, EventForm, MyEventsForm,
@@ -168,11 +169,12 @@ def registration_panel(event, user, now):
     codes = [] if place else event.registration_problems(
         user, now
     )
+    asks = {'phone_missing', 'answers_needed'}
     return {
         'place': place,
         'reasons': [REASONS[c] for c in codes
-                    if c != 'phone_missing'],
-        'needs_phone': 'phone_missing' in codes,
+                    if c not in asks],
+        'needs_details': bool(asks & set(codes)),
         'unverified': 'unverified' in codes,
         'can_see_attendees': event.can_see_attendees(user),
     }
@@ -246,12 +248,14 @@ STALE = ('This event was changed after you opened this '
 
 
 def save_edit(request, event):
-    """Save the edit form under the event's lock.
+    """Save the edit form and the questions under the lock.
 
-    Return None once saved, or the form to show again.
-    The lock makes the capacity floor count the places
-    taken now; the version shows whether anyone saved the
-    event after this page was opened.
+    Return None once saved, or the form and the question
+    formset to show again. The lock makes the capacity
+    floor count the places taken now; the version shows
+    whether anyone saved the event after this page was
+    opened. Event and questions are saved together, or
+    neither is (Chapter 38).
     """
     with transaction.atomic():
         event = event.locked()
@@ -260,19 +264,26 @@ def save_edit(request, event):
                 or seen.cleaned_data['version']
                 != event.version):
             messages.error(request, STALE)
-            return EventForm(instance=event)
+            return (EventForm(instance=event),
+                    QuestionFormSet(instance=event))
         before = model_to_dict(event)
         form = EventForm(request.POST, instance=event)
-        if not form.is_valid():
-            return form
+        questions = QuestionFormSet(request.POST,
+                                    instance=event)
+        valid = form.is_valid()
+        if not (questions.is_valid() and valid):
+            return form, questions
         event.version += 1
         form.save()
+        questions.save()
         after = model_to_dict(event)
         # confirm_zone is a form field only, not one of
         # the event's.
         changed = [name for name in form.fields
                    if name in before
                    and before[name] != after[name]]
+        if questions.has_changed():
+            changed.append('questions')
         record(request.user, Action.EDIT_EVENT, event,
                fields=changed)
     return None
@@ -298,10 +309,10 @@ class EventUpdateView(LoginRequiredMixin, ManageEventMixin,
         return event
 
     def post(self, request, *args, **kwargs):
-        """Save under the lock, or show the form again."""
+        """Save under the lock, or show the forms again."""
         self.object = self.get_object()
         try:
-            form = save_edit(request, self.object)
+            shown = save_edit(request, self.object)
         except ValidationError as error:
             refuse(request, error)
             # Keep the version this page was opened at, so a
@@ -310,23 +321,29 @@ class EventUpdateView(LoginRequiredMixin, ManageEventMixin,
             if seen.is_valid():
                 self.object.version = (
                     seen.cleaned_data['version'])
-            form = EventForm(request.POST,
-                             instance=self.object)
-        if form is None:
+            shown = (EventForm(request.POST,
+                               instance=self.object),
+                     QuestionFormSet(request.POST,
+                                     instance=self.object))
+        if shown is None:
             messages.success(request, 'Changes saved.')
             return redirect(self.object)
+        form, questions = shown
         if not form.is_bound:
             # Refused as out of date: the new form holds the
             # event as saved, read under the lock, so the
             # heading and count come from it too.
             self.object = form.instance
             self.title = self.object.title
-        return self.render_to_response(
-            self.get_context_data(form=form)
-        )
+        return self.render_to_response(self.get_context_data(
+            form=form, questions=questions,
+        ))
 
     def get_context_data(self, **kwargs):
-        """Add the title as saved, and the places taken."""
+        """Add the title, places taken, and the questions."""
+        kwargs.setdefault(
+            'questions', QuestionFormSet(instance=self.object)
+        )
         return super().get_context_data(**kwargs) | {
             'title': self.title,
             'taken': self.object.places_taken(),

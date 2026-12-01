@@ -98,7 +98,9 @@ class EventForm(UtcCleaning, forms.ModelForm):
                   'starts_at', 'ends_at', 'location',
                   'capacity', 'registration_opens_at',
                   'registration_closes_at',
-                  'cancellation_deadline', 'phone_required']
+                  'cancellation_deadline', 'phone_required',
+                  'asks_company', 'asks_college',
+                  'asks_website']
         labels = {'starts_at': 'Starts', 'ends_at': 'Ends'}
         help_texts = {
             'description': 'Needed before the event can be '

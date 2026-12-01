@@ -68,6 +68,12 @@ class Profile(models.Model):
         help_text='Shown only to the organizers of events '
                   'you register for.',
     )
+    # Facts an event may ask for (Chapter 38). Like the
+    # phone number, shown only to the organizers of events
+    # that ask for them and that you register for.
+    company = models.CharField(max_length=100, blank=True)
+    college = models.CharField(max_length=100, blank=True)
+    website = models.URLField(blank=True)
 
     def __str__(self):
         return f'Profile of {self.user}'

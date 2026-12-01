@@ -31,9 +31,9 @@
          href="{{ sign_in }}?next={{ back }}">
         Sign in to register</a>
     {% endwith %}
-  {% elif needs_phone %}
+  {% elif needs_details %}
     <a class="btn btn-primary"
-       href="{% url 'registrations:phone' event.pk %}">
+       href="{% url 'registrations:details' event.pk %}">
       Register</a>
     {% include "registrations/sharing.html" %}
   {% else %}

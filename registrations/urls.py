@@ -8,9 +8,9 @@ app_name = 'registrations'
 urlpatterns = [
     path('events/<int:event_id>/register/',
          views.register, name='register'),
-    path('events/<int:event_id>/register/phone/',
+    path('events/<int:event_id>/register/details/',
          views.RegistrationDetailsView.as_view(),
-         name='phone'),
+         name='details'),
     path('registrations/',
          views.MyRegistrationsView.as_view(),
          name='mine'),
@@ -18,5 +18,8 @@ urlpatterns = [
          views.CancelRegistrationView.as_view(),
          name='cancel'),
     path('events/<int:event_id>/registrations/',
-         views.attendees, name='attendees'),
+         views.AttendeesView.as_view(),
+         name='attendees'),
+    path('registrations/<int:registration_id>/answers/',
+         views.AnswersView.as_view(), name='answers'),
 ]

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Your answers | Otahque{% endblock %}
+
+{% block content %}
+  <h1>Your answers for {{ event.title }}</h1>
+  <p>You can change them until the event starts. Any
+     agreement you ticked stays as it is.</p>
+  <form method="post" class="card max-w-xl space-y-4 border
+        border-base-300 bg-base-100 p-6">
+    {% csrf_token %}
+    {{ form }}
+    <button type="submit" class="btn btn-primary">
+      Save answers</button>
+  </form>
+  <p><a href="{% url 'registrations:mine' %}">Back to My
+    registrations</a></p>
+{% endblock %}
