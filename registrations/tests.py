@@ -402,6 +402,13 @@ class CancelTests(TestCase):
         self.place.refresh_from_db()
         self.assertEqual(self.place.cancelled_at, when)
 
+    def test_a_repeat_after_the_start_changes_nothing(self):
+        when = START - timedelta(days=3)
+        self.assertTrue(self.place.cancel(when))
+        self.assertFalse(
+            self.place.cancel(START + timedelta(hours=1))
+        )
+
     def test_a_stale_copy_changes_nothing(self):
         other = Registration.objects.get(pk=self.place.pk)
         self.place.cancel(START - timedelta(days=3))

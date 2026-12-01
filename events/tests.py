@@ -664,6 +664,26 @@ class EventAdminTests(TestCase):
         self.url = admin_url(Event, 'change',
                              self.workshop.pk)
 
+    def test_only_an_empty_draft_can_be_deleted_here(self):
+        published = self.client.get(
+            admin_url(Event, 'delete', self.workshop.pk))
+        self.assertEqual(published.status_code, 403)
+        draft = Event.objects.get(title='Spring planning')
+        self.client.post(admin_url(Event, 'delete', draft.pk),
+                         {'post': 'yes'})
+        self.assertFalse(
+            Event.objects.filter(pk=draft.pk).exists())
+        self.assertEqual(
+            list(AuditEvent.objects.values_list(
+                'action', 'outcome')),
+            [('delete_event', 'allowed')],
+        )
+
+    def test_there_is_no_bulk_delete(self):
+        response = self.client.get(
+            admin_url(Event, 'changelist'))
+        self.assertNotContains(response, 'delete_selected')
+
     def test_list_shows_drafts_local_start_and_places(self):
         response = self.client.get(
             admin_url(Event, 'changelist')
@@ -733,7 +753,9 @@ class EventAdminTests(TestCase):
             admin_url(Event, 'delete', self.workshop.pk),
             {'post': 'yes'},
         )
-        self.assertContains(response, 'Cannot delete event')
+        # Published, with history: refused outright (Chapter 30
+        # review), where the admin once listed what blocked it.
+        self.assertEqual(response.status_code, 403)
         draft = Event.objects.get(title='Spring planning')
         self.client.post(
             admin_url(Event, 'delete', draft.pk),
