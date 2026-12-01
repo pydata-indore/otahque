@@ -14,18 +14,19 @@ from django.core.exceptions import (
 )
 from django.db import models, transaction
 from django.forms.models import model_to_dict
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
 from django.utils.decorators import method_decorator
 from django.views.generic import (
     CreateView, DeleteView, DetailView, FormView, ListView,
     UpdateView,
 )
 from django.views.decorators.http import (
-    require_http_methods, require_POST,
+    require_GET, require_http_methods, require_POST,
 )
 
 from audit.models import AuditEvent, record
@@ -117,10 +118,28 @@ class EventListView(ListView):
     paginate_by = 12
 
     def get(self, request, *args, **kwargs):
-        """Read the filters, then let ListView do the rest."""
+        """Read the filters, then let ListView do the rest.
+
+        The answer depends on the HX-Request header, so a
+        cache must keep the page and the results apart.
+        """
         self.now = timezone.now()
         self.form = list_filters(request)
-        return super().get(request, *args, **kwargs)
+        response = super().get(request, *args, **kwargs)
+        patch_vary_headers(response, ['HX-Request'])
+        return response
+
+    def get_template_names(self):
+        """Return the results alone for htmx (Chapter 45).
+
+        Only a request that targets the results gets them
+        alone; going back in history gets the whole page.
+        """
+        htmx = self.request.htmx
+        if (htmx and htmx.target == 'results'
+                and not htmx.history_restore_request):
+            return [f'{self.template_name}#results']
+        return super().get_template_names()
 
     def get_queryset(self):
         """Return the filtered events in the list's order."""
@@ -189,6 +208,7 @@ def registration_panel(event, user, now):
         user, now
     )
     asks = {'phone_missing', 'answers_needed'}
+    deadline = event.cancellation_deadline
     return {
         'place': place,
         'reasons': [REASONS[c] for c in codes
@@ -196,6 +216,9 @@ def registration_panel(event, user, now):
         'needs_details': bool(asks & set(codes)),
         'unverified': 'unverified' in codes,
         'can_see_attendees': event.can_see_attendees(user),
+        # For the cancel dialog (Chapter 45).
+        'started': now >= event.starts_at,
+        'late': deadline is not None and now >= deadline,
     }
 
 
@@ -362,13 +385,47 @@ class EventUpdateView(ManageEventMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         """Add the title, places taken, and the questions."""
-        kwargs.setdefault(
+        questions = kwargs.setdefault(
             'questions', QuestionFormSet(instance=self.object)
         )
         return super().get_context_data(**kwargs) | {
             'title': self.title,
             'taken': self.object.places_taken(),
+            'more_questions': (questions.total_form_count()
+                               < questions.max_num),
         }
+
+
+@require_GET
+def question_row(request, event_id):
+    """Return one more blank question for the edit page.
+
+    Chapter 45. The page sends how many question forms it
+    has (TOTAL_FORMS); the new one gets the next number,
+    and the count goes up by one, so the formset reads
+    every form when the page is saved.
+    """
+    event = event_to_manage(request, event_id,
+                            Action.EDIT_EVENT)
+    questions = QuestionFormSet(instance=event)
+    name = f'{questions.prefix}-TOTAL_FORMS'
+    try:
+        index = int(request.GET[name])
+    except (KeyError, ValueError):
+        return HttpResponseBadRequest('No form count sent.')
+    index = max(index, 0)
+    context = {'event': event, 'swapped': True,
+               'prefix': questions.prefix}
+    if index < questions.max_num:
+        form = questions.empty_form
+        form.prefix = questions.add_prefix(index)
+        context |= {'question': form, 'total': index + 1}
+    else:
+        context['total'] = index
+    context['more_questions'] = (context['total']
+                                 < questions.max_num)
+    return render(request, 'events/question_row.html',
+                  context)
 
 
 class MyEventsView(PermissionRequiredMixin, ListView):

@@ -8,6 +8,7 @@ from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
 from django.db import OperationalError, connection, transaction
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -17,13 +18,14 @@ from django.views.generic import (
 from django.views.decorators.http import (
     require_http_methods, require_POST,
 )
+from django_htmx.http import HttpResponseClientRedirect
 
 from audit.models import AuditEvent, record
 from events import emails
 from events.models import (
     LOCK_NOT_AVAILABLE, LOCK_TIMEOUT, REASONS, Event,
 )
-from events.views import deny, page_numbers
+from events.views import deny, page_numbers, registration_panel
 
 from .forms import DetailsForm, MyPlacesForm
 from .models import Registration
@@ -41,11 +43,30 @@ def event_for(request, event_id):
     return event
 
 
+def swapped_panel(request, event):
+    """Render the event page's panel for htmx (Chapter 45).
+
+    It replaces the redirect, which htmx would follow and
+    swap a whole page into the panel. The messages are
+    shown in the panel and read out, so none is left over
+    for the next page.
+    """
+    event = Event.objects.with_places().get(pk=event.pk)
+    context = {
+        'event': event, 'swapped': True,
+        'notes': list(messages.get_messages(request)),
+    } | registration_panel(event, request.user,
+                           timezone.now())
+    return render(request, 'registrations/swapped.html',
+                  context)
+
+
 def take_place(request, event, answers=None):
     """Register the member, then say what happened.
 
     If the event still needs a phone number or answers,
-    the member is sent to the details page.
+    the member is sent to the details page: for htmx, as a
+    whole page (HX-Redirect).
     """
     try:
         place = event.register(request.user, timezone.now(),
@@ -53,8 +74,11 @@ def take_place(request, event, answers=None):
     except ValidationError as error:
         codes = [e.code for e in error.error_list]
         if set(codes) <= {'phone_missing', 'answers_needed'}:
-            return redirect('registrations:details',
-                            event.pk)
+            details = reverse('registrations:details',
+                              args=[event.pk])
+            if request.htmx:
+                return HttpResponseClientRedirect(details)
+            return redirect(details)
         if codes == ['already_registered']:
             messages.info(request, REASONS['already_registered'])
         else:
@@ -68,6 +92,8 @@ def take_place(request, event, answers=None):
     else:
         messages.success(request, 'You have a place.')
         emails.place_confirmed(place)
+    if request.htmx:
+        return swapped_panel(request, event)
     return redirect(event)
 
 
@@ -198,6 +224,9 @@ class CancelRegistrationView(DetailView):
             messages.error(request, error.messages[0])
         else:
             say_cancelled(request, registration, changed)
+        # From the event page's dialog (Chapter 45).
+        if request.htmx:
+            return swapped_panel(request, registration.event)
         return redirect('registrations:mine')
 
 

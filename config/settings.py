@@ -116,9 +116,12 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # request.htmx: whether htmx sent the request (45).
+    'django_htmx.middleware.HtmxMiddleware',
     # Every page needs sign-in unless its view is marked
-    # login_not_required (Chapter 39).
-    'django.contrib.auth.middleware.LoginRequiredMiddleware',
+    # login_not_required (Chapter 39); since Chapter 45,
+    # Otahque's own subclass, which also answers htmx.
+    'accounts.middleware.LoginRequiredMiddleware',
     'accounts.middleware.TimezoneMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

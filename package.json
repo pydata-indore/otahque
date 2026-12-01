@@ -12,6 +12,7 @@
   "devDependencies": {
     "@tailwindcss/cli": "4.3.4",
     "daisyui": "5.7.50",
+    "htmx.org": "2.0.11",
     "tailwindcss": "4.3.4"
   },
   "allowScripts": {
