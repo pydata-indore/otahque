@@ -2848,6 +2848,18 @@ class AuditTrailTests(TestCase):
         return list(AuditEvent.objects.order_by('id')
                     .values_list('action', 'outcome'))
 
+    def test_a_confirmed_zone_change_is_saved(self):
+        self.client.force_login(self.sam)
+        self.client.post(reverse('events:create'), NEW_EVENT)
+        clinic = Event.objects.get(title=NEW_EVENT['title'])
+        response = self.client.post(edit_url(clinic), as_sent(
+            clinic, timezone='Europe/London',
+            confirm_zone='on'))
+        self.assertRedirects(response,
+                             clinic.get_absolute_url())
+        edit = AuditEvent.objects.get(action='edit_event')
+        self.assertIn('timezone', edit.detail['fields'])
+
     def test_each_event_action_is_recorded(self):
         self.client.force_login(self.sam)
         self.client.post(reverse('events:create'), NEW_EVENT)
