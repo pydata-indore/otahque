@@ -118,6 +118,9 @@ Chapter 38 adds, for review:
   q_<id>. Fixed facts are columns; each event's
   own questions are answers (D38.4, the hybrid).
 
+Chapter 41 adds, for review:
+- Registration.source: site or import (D41.3).
+
 ## Out of scope for this release
 
 - Category and tag: not first-release requirements.

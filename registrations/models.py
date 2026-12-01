@@ -85,6 +85,12 @@ class Registration(models.Model):
         ACTIVE = 'active', 'Active'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    class Source(models.TextChoices):
+        """How the place was made (Chapter 41)."""
+
+        SITE = 'site', 'On the site'
+        IMPORT = 'import', 'Imported by an operator'
+
     event = models.ForeignKey(
         'events.Event',
         on_delete=models.PROTECT,
@@ -109,6 +115,11 @@ class Registration(models.Model):
     # The event's own questions, answered when registering
     # (Chapter 38): {q_<id>: value}.
     answers = models.JSONField(default=dict, blank=True)
+    source = models.CharField(
+        max_length=10,
+        choices=Source,
+        default=Source.SITE,
+    )
 
     objects = RegistrationQuerySet.as_manager()
 

@@ -167,3 +167,11 @@ declare it, and Chapter 39's middleware does the same.
 - Register and the details page answer a visitor with
   the sign-in page for every method: eleven table rows
   changed, declared in registrations/tests/test_methods.py.
+
+## Update, Chapter 41
+
+- AttendeesView and AttendeesDownloadView share
+  attendees_of() for the refusal and
+  registrations/table.py for the columns.
+- AttendeesDownloadView is a View with get() only:
+  GET, HEAD, and OPTIONS, as the list.
