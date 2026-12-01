@@ -8,6 +8,8 @@ from importlib import import_module
 from django.test import TestCase
 from django.urls import reverse
 
+from config.helpers import save_event
+
 # The pages anyone may open, signed in or not.
 PUBLIC = {'events:home', 'events:list', 'events:detail'}
 
@@ -44,7 +46,10 @@ class LoginByDefaultTests(TestCase):
                 )
 
     def test_public_pages_open_signed_out(self):
-        for name in ('events:home', 'events:list'):
-            with self.subTest(name):
-                page = self.client.get(reverse(name))
+        event = save_event()
+        for address in (reverse('events:home'),
+                        reverse('events:list'),
+                        event.get_absolute_url()):
+            with self.subTest(address):
+                page = self.client.get(address)
                 self.assertEqual(page.status_code, 200)

@@ -308,6 +308,17 @@ class ProfileTests(TestCase):
             fetch_redirect_response=False,
         )
 
+    def test_finish_card_shows_until_facts_are_filled(self):
+        self.client.force_login(self.sai)
+        self.assertContains(self.client.get(self.url),
+                            'Finish your profile')
+        Profile.objects.filter(user=self.sai).update(
+            phone='+447700900123', company='Leeds Library',
+            college='Leeds College', website='https://e.org',
+        )
+        self.assertNotContains(self.client.get(self.url),
+                               'Finish your profile')
+
     def test_a_profile_is_made_the_first_time(self):
         self.assertFalse(Profile.objects.exists())
         self.client.force_login(self.sai)
