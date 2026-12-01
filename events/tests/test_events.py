@@ -2981,6 +2981,23 @@ class EditVersionTests(TestCase):
         self.assertEqual(self.clinic.title, 'Clinic, room 2')
         self.assertEqual(self.clinic.version, 2)
 
+    def test_a_refusal_shows_the_saved_title(self):
+        opened = as_sent(self.clinic, title='Clinic, room 2')
+        locked = Event.locked
+
+        def raj_saves_first(event):
+            """Save Raj's change, then take the lock."""
+            Event.objects.filter(pk=event.pk).update(
+                title='Raj clinic', version=2
+            )
+            return locked(event)
+
+        with mock.patch.object(Event, 'locked',
+                               raj_saves_first):
+            response = self.client.post(self.url, opened)
+        self.assertContains(response, '<h1>Edit Raj clinic</h1>',
+                            html=True)
+
     def test_a_save_from_an_old_page_is_refused(self):
         title = self.clinic.title
         opened = as_sent(self.clinic, title='Clinic, room 2')

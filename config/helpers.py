@@ -1,11 +1,11 @@
-"""Helpers that more than one app's tests use.
+"""Helpers that more than one app's tests use."""
 
-Not a test module: its name does not start with "test",
-so the test runner never collects it. Each helper makes
-data or a request the way the earlier chapters' tests
-did; one copy here replaces the imports from
-events.tests that broke when the tests moved.
-"""
+# Not a test module: its name does not start with "test",
+# so the test runner never collects it. Each helper makes
+# data or a request the way the earlier chapters' tests
+# did; one copy here replaces the imports from
+# events.tests that broke when the tests moved.
+
 from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model

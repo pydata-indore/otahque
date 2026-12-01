@@ -1,8 +1,8 @@
-"""How the event page answers every HTTP method.
+"""How the event page answers every HTTP method."""
 
-Written before the page became a class (Chapter 35), so
-that any change in its answers fails a test.
-"""
+# Written before the page became a class (Chapter 35), so
+# that any change in its answers fails a test.
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
