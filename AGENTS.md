@@ -5,7 +5,7 @@
 Otahque is a Django 6.1.2 application that helps volunteer-led
 communities run recurring events. This repository is the code of the
 Otahque Django book: every merged change is printed in the book, so a
-beginner must be able to follow it. The code covers Chapters 6 to 33
+beginner must be able to follow it. The code covers Chapters 6 to 34
 (project, settings, URLs, views, templates, static files, Tailwind
 CSS, daisyUI, the proposed data model in `docs/design/erd.md`, the
 `Event` model, the custom user `accounts.User`, their migrations, the
@@ -19,8 +19,9 @@ sign-in, and profile through django-allauth, the session, cookies, and
 viewer's time zone that each visit keeps, password rules, password
 reset, sign-in codes, and two-factor sign-in, groups, organizer
 access, and an audit trail of event actions, registration and
-cancellation with an attendee list, the move to PostgreSQL 18, and row
-locks for the last place and stale-edit versions).
+cancellation with an attendee list, the move to PostgreSQL 18, row
+locks for the last place and stale-edit versions, and test packages
+with coverage, an acceptance trace, and CI on PostgreSQL).
 Data lives only in each reader's own database (`db.sqlite3`, or
 PostgreSQL from Chapter 32), never in Git;
 the event lists show the published events saved there. An event's
@@ -60,13 +61,15 @@ uv run python manage.py test
 uv run python manage.py makemigrations --check --dry-run
 ```
 
-The same checks, plus the runner's tests and rule 1's line limit, run
-on every pull request in
+The same checks, on PostgreSQL 18 from Chapter 32, plus the runner's
+tests and rule 1's line limit, run on every pull request in
 [`.github/workflows/checks.yml`](.github/workflows/checks.yml). `main`
 accepts a merge only when that `checks` job passes.
 
-`test` with no app name runs the tests of every app (`events`,
-and `accounts` from Chapter 17).
+`test` with no app name runs the tests of every app. From
+Chapter 34 each app keeps its tests in a `tests/` package, shared
+helpers are in `config/helpers.py`, and `uv run python check.py`
+runs the three checks above in order, as CI does.
 
 If a template or `static/otahque/source.css` changed, also run
 `npm run build` and commit the rebuilt `static/otahque/site.css`.

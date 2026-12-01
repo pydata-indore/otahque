@@ -126,14 +126,11 @@ jobs:
           fi
           echo "Refused, as it should be."
 
-      - name: Django system check
-        run: $AS_SANDBOX manage.py check
-
-      - name: Tests (every app)
-        run: $AS_SANDBOX manage.py test
-
-      - name: No model change without a migration
-        run: $AS_SANDBOX manage.py makemigrations --check --dry-run
+      # check.py (Chapter 34) runs the system check, the
+      # migration check, and the tests in parallel, and stops
+      # at the first that fails, as the book's CI does.
+      - name: Checks, migrations, and tests (check.py)
+        run: $AS_SANDBOX check.py
 
       - name: Agent runner tests
         run: uv run python -m unittest factory/test_agent_runner.py

@@ -46,10 +46,12 @@ from django.test import (
 from django.urls import reverse
 
 from events.models import Event
-from events.tests import admin_url, event_form, save_event
-from .adapter import DISPOSABLE
-from .models import Profile, User
-from .timezones import (
+from config.helpers import (
+    admin_url, event_form, save_event,
+)
+from accounts.adapter import DISPOSABLE
+from accounts.models import Profile, User
+from accounts.timezones import (
     COOKIE, resolve_timezone, to_user_time,
 )
 
@@ -282,6 +284,7 @@ class UserAdminTests(TestCase):
         self.sam.refresh_from_db()
         self.assertTrue(self.sam.is_active)
 
+
 PASSWORD = 'a-long-safe-pass-123'
 
 
@@ -419,6 +422,12 @@ class SignUpTests(TestCase):
     """Signing up: what is asked, and what is saved."""
 
     url = '/accounts/signup/'
+
+    def setUp(self):
+        # allauth sends one confirmation email per address
+        # every three minutes, counted in the cache: start
+        # each test with an empty cache, as others do.
+        cache.clear()
 
     def test_the_page_asks_for_name_and_zone(self):
         response = self.client.get(self.url)
@@ -632,6 +641,12 @@ class BrowserZoneTests(TestCase):
         self.assertEqual(resolve_timezone(request),
                          ZoneInfo('Europe/London'))
 
+    def test_to_user_time(self):
+        moment = datetime(2026, 12, 3, 12, 30, tzinfo=UTC)
+        request = request_with('Asia/Kolkata')
+        local = to_user_time(moment, request)
+        self.assertEqual(f'{local:%H:%M %Z}', '18:00 IST')
+
     def test_an_unknown_profile_zone_is_skipped(self):
         # A zone saved without validation must not break every
         # page; the cookie, then UTC, is used instead.
@@ -642,12 +657,6 @@ class BrowserZoneTests(TestCase):
         request = request_with('Asia/Kolkata', sai)
         self.assertEqual(resolve_timezone(request),
                          ZoneInfo('Asia/Kolkata'))
-
-    def test_to_user_time(self):
-        moment = datetime(2026, 12, 3, 12, 30, tzinfo=UTC)
-        request = request_with('Asia/Kolkata')
-        local = to_user_time(moment, request)
-        self.assertEqual(f'{local:%H:%M %Z}', '18:00 IST')
 
 
 class TimezoneMiddlewareTests(TestCase):
@@ -902,19 +911,6 @@ class AccountEmailTests(ResetCase):
         self.assertIn('one hour', body)
         self.assertNotIn('testserver!', body)
 
-    def test_the_notice_is_plain_text(self):
-        sign_in(self.client)
-        mail.outbox.clear()
-        self.client.post(
-            reverse('account_change_password'), {
-            'oldpassword': PASSWORD,
-            'password1': NEW_PASSWORD,
-            'password2': NEW_PASSWORD},
-            HTTP_USER_AGENT='<b>Sai & co</b>')
-        notice = mail.outbox[0]
-        self.assertIn('- Browser: <b>Sai & co</b>', notice.body)
-        self.assertEqual(notice.alternatives, [])
-
     def test_a_change_sends_a_notice(self):
         sign_in(self.client)
         mail.outbox.clear()
@@ -935,6 +931,19 @@ class AccountEmailTests(ResetCase):
         self.set_new_password(self.client, link)
         self.assertEqual(
             subjects(), ['[Otahque] Password Reset'])
+
+    def test_the_notice_is_plain_text(self):
+        sign_in(self.client)
+        mail.outbox.clear()
+        self.client.post(
+            reverse('account_change_password'), {
+            'oldpassword': PASSWORD,
+            'password1': NEW_PASSWORD,
+            'password2': NEW_PASSWORD},
+            HTTP_USER_AGENT='<b>Sai & co</b>')
+        notice = mail.outbox[0]
+        self.assertIn('- Browser: <b>Sai & co</b>', notice.body)
+        self.assertEqual(notice.alternatives, [])
 
 
 class SetPasswordTests(TestCase):
@@ -1128,13 +1137,6 @@ class TwoFactorTests(TwoFactorCase):
             page, 'verified your email address')
         self.assertFalse(Authenticator.objects.exists())
 
-    def test_no_address_record_also_asks_to_confirm(self):
-        member()
-        sign_in(self.client)
-        profile = self.client.get(reverse('accounts:profile'))
-        self.assertContains(
-            profile, 'Confirm your email address first')
-
     def test_the_profile_says_on_or_off(self):
         confirmed()
         sign_in(self.client)
@@ -1162,6 +1164,13 @@ class TwoFactorTests(TwoFactorCase):
         used = code_at(secret, now)
         self.assertFalse(
             self.second_factor(self.client, used, at=now))
+
+    def test_no_address_record_also_asks_to_confirm(self):
+        member()
+        sign_in(self.client)
+        profile = self.client.get(reverse('accounts:profile'))
+        self.assertContains(
+            profile, 'Confirm your email address first')
 
 
 class TwoFactorSignInTests(TwoFactorCase):

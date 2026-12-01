@@ -244,3 +244,8 @@ factory-log.md
 
 # Evidence written by the book-listing-conformance skill
 conformance/
+
+# coverage's data files and HTML report (Chapter 34)
+.coverage
+.coverage.*
+htmlcov/
