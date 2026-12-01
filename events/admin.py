@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
 from audit.models import AuditEvent, record
@@ -63,6 +64,35 @@ class EventAdmin(admin.ModelAdmin):
         """Count places left in the same query."""
         queryset = super().get_queryset(request)
         return queryset.with_places()
+
+    def has_delete_permission(self, request, obj=None):
+        """Allow deleting only a draft nobody registered for.
+
+        The admin deletes through Event.delete_draft(), as the
+        site's Delete page does, so the same rule applies.
+        """
+        if obj is not None and (
+                obj.status != Event.Status.DRAFT
+                or obj.registrations.exists()):
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def get_actions(self, request):
+        """Return the actions without bulk delete.
+
+        Each draft is deleted on its own, checked and recorded.
+        """
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions
+
+    def delete_model(self, request, obj):
+        """Delete a draft as the site does, with its record."""
+        with transaction.atomic():
+            # Recorded first: deleting clears obj.pk.
+            record(request.user, AuditEvent.Action.DELETE_EVENT,
+                   obj, title=obj.title)
+            obj.delete_draft()
 
     def get_form(self, request, obj=None, **kwargs):
         """Say on the form that its times are in UTC."""

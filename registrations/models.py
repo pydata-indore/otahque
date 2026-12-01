@@ -123,6 +123,8 @@ class Registration(models.Model):
         A place already cancelled stays as it is, so a
         repeated request changes nothing.
         """
+        if self.status == self.Status.CANCELLED:
+            return False
         if now >= self.event.starts_at:
             raise ValidationError(
                 'The event has started, so this place can '
