@@ -11,6 +11,22 @@
   <p class="text-sm">Event times are shown to you in
      {{ zone }}: your profile's zone if you chose one,
      otherwise your browser's, otherwise UTC.</p>
+  {# Chapter 42: the photo shown on events they organize. #}
+  <section class="photo-card" aria-labelledby="photo">
+    {% if user.profile.photo %}
+      <img class="avatar avatar-large"
+           src="{{ user.profile.photo.url }}" alt="">
+    {% else %}
+      <span class="avatar avatar-large avatar-initials"
+            aria-hidden="true">{{ initials }}</span>
+    {% endif %}
+    <div>
+      <h2 id="photo">Your photo</h2>
+      <a href="{% url 'accounts:photo' %}" class="btn btn-sm">
+        {% if user.profile.photo %}Change photo{% else %}
+        Add a photo{% endif %}</a>
+    </div>
+  </section>
   {% if missing %}
     {# Chapter 40: the profile is made on first use, often #}
     {# empty; say what events may ask for. #}

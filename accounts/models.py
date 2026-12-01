@@ -9,6 +9,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from phonenumber_field.modelfields import PhoneNumberField
 
+from events.images import photo_name
 from events.models import validate_timezone_name
 
 from .managers import UserManager
@@ -74,6 +75,9 @@ class Profile(models.Model):
     company = models.CharField(max_length=100, blank=True)
     college = models.CharField(max_length=100, blank=True)
     website = models.URLField(blank=True)
+    # Chapter 42: shown beside the member's name on the
+    # events they organize; a copy Otahque made.
+    photo = models.ImageField(upload_to=photo_name, blank=True)
 
     def __str__(self):
         return f'Profile of {self.user}'

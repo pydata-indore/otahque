@@ -121,6 +121,11 @@ Chapter 38 adds, for review:
 Chapter 41 adds, for review:
 - Registration.source: site or import (D41.3).
 
+Chapter 42 adds, for review:
+- Event.cover and Profile.photo: pictures, optional.
+- EventPhoto: event, image, alt_text, position,
+  added_at; at most 12 per event (D42.1).
+
 ## Out of scope for this release
 
 - Category and tag: not first-release requirements.

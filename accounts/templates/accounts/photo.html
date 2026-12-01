@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Your photo | Otahque{% endblock %}
+
+{% block content %}
+  <h1>Your photo</h1>
+  <p>Your photo is shown beside your name on the pages of
+     events you organize, so anyone who can see those pages
+     can see it. Otherwise only you can.</p>
+  <section class="card space-y-4 border border-base-300
+                  bg-base-100 p-6">
+    {% if profile.photo %}
+      <img class="avatar avatar-large"
+           src="{{ profile.photo.url }}"
+           alt="Your current photo">
+    {% else %}
+      <p class="text-sm">No photo yet: your initials are
+         shown instead.</p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data"
+          class="space-y-4">
+      {% csrf_token %}
+      {{ form }}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          Save photo</button>
+      </div>
+    </form>
+    {% if profile.photo %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="action" value="remove"
+                class="btn btn-outline">Remove photo</button>
+      </form>
+    {% endif %}
+  </section>
+  <p><a href="{% url 'accounts:profile' %}">
+    Back to your profile</a></p>
+{% endblock %}

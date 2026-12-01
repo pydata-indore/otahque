@@ -30,6 +30,10 @@
       {% for event in group.list %}
         {% partialdef event-row inline %}
           <li class="event-row event-card">
+            {% if event.cover %}
+              <img class="card-cover" src="{{ event.cover.url }}"
+                   alt="" loading="lazy">
+            {% endif %}
             <a class="event-title"
                href="{% url 'events:detail' event.id %}">
               {{ event.title }}

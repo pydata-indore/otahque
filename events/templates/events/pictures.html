@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Pictures of {{ event.title }} |
+  Otahque{% endblock %}
+
+{% block content %}
+  <h1>Pictures of {{ event.title }}</h1>
+  <p>Pictures are public once the event is published, like
+     the rest of its page. Until then, only its organizers
+     and the administrator can see them.</p>
+  <section class="card space-y-4 border border-base-300
+                  bg-base-100 p-6" aria-labelledby="cover-h">
+    <h2 id="cover-h" class="text-lg font-semibold">Cover</h2>
+    {% if event.cover %}
+      <img class="cover-preview" src="{{ event.cover.url }}"
+           alt="The current cover">
+    {% else %}
+      <p class="text-sm">No cover yet.</p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data"
+          class="space-y-4">
+      {% csrf_token %}
+      {{ cover }}
+      <div class="form-actions">
+        <button type="submit" name="action" value="cover"
+                class="btn btn-primary">
+          {% if event.cover %}Replace cover{% else %}
+          Upload cover{% endif %}</button>
+      </div>
+    </form>
+    {% if event.cover %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="action"
+                value="remove_cover" class="btn btn-outline">
+          Remove cover</button>
+      </form>
+    {% endif %}
+  </section>
+  <section class="card space-y-4 border border-base-300
+                  bg-base-100 p-6" aria-labelledby="gallery-h">
+    <h2 id="gallery-h" class="text-lg font-semibold">Gallery</h2>
+    <p class="text-sm">{{ photos|length }} of {{ limit }}
+       photos.</p>
+    {% if photos %}
+      <ul class="gallery-grid">
+        {% for item in photos %}
+          {% url 'events:remove_photo' event.pk item.pk as to %}
+          <li class="gallery-item">
+            <img src="{{ item.image.url }}"
+                 alt="{{ item.alt_text }}" loading="lazy">
+            <form method="post" action="{{ to }}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm">
+                Remove</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if photos|length < limit %}
+      <form method="post" enctype="multipart/form-data"
+            class="space-y-4">
+        {% csrf_token %}
+        {{ photo }}
+        <div class="form-actions">
+          <button type="submit" name="action" value="photo"
+                  class="btn btn-primary">Add photo</button>
+        </div>
+      </form>
+    {% else %}
+      <p>{{ full }}</p>
+    {% endif %}
+  </section>
+  <p>
+    <a href="{{ event.get_absolute_url }}">
+      Back to the event</a>
+  </p>
+{% endblock %}

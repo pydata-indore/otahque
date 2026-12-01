@@ -132,3 +132,11 @@ The download answers exactly as the attendee list does
 administrator, GET and HEAD; anyone else 403, recorded,
 or 404 for a hidden draft. Each GET is recorded as an
 allowed download_attendees event.
+
+## Pictures (Chapter 42)
+
+The pictures page and photo removal answer as the edit
+page does: the event's organizers who may change events;
+others 403, recorded, or 404 for a hidden draft. The
+media view is public under login by default and decides
+each file by its row's rule (docs/design/uploads.md).

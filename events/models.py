@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo, available_timezones
 from allauth.account.utils import has_verified_email
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import (
     IntegrityError, OperationalError, connection, models,
     transaction,
@@ -12,6 +14,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit.models import AuditEvent, record
+
+from .images import cover_name, delete_later, gallery_name
 
 
 def validate_timezone_name(value):
@@ -25,6 +29,9 @@ def validate_timezone_name(value):
 
 
 CAPACITY_MESSAGE = 'Capacity must be more than 0.'
+GALLERY_LIMIT = 12
+GALLERY_FULL = ('This gallery has 12 photos, the most it can '
+                'hold. Remove one first.')
 ORGANIZERS = 'Organizers'
 ADDED = AuditEvent.Action.ADD_ORGANIZER
 REMOVED = AuditEvent.Action.REMOVE_ORGANIZER
@@ -85,6 +92,12 @@ def fact_of(member, name):
 def moved(moment, by):
     """Return moment moved by a timedelta; None stays."""
     return None if moment is None else moment + by
+
+
+def initials(name):
+    """Return up to two capital letters for a name."""
+    words = name.split()[:2]
+    return ''.join(word[0] for word in words).upper()
 
 
 def organizer_problem(member):
@@ -249,6 +262,9 @@ class Event(models.Model):
     asks_website = models.BooleanField(
         'ask for their website', default=False
     )
+    # Chapter 42: the picture at the top of the event page,
+    # always a copy Otahque made (events/images.py).
+    cover = models.ImageField(upload_to=cover_name, blank=True)
 
     objects = EventQuerySet.as_manager()
 
@@ -387,6 +403,18 @@ class Event(models.Model):
             return True
         return self.has_organizer(user)
 
+    def organizer_people(self):
+        """List current organizers: name, photo, initials."""
+        rows = self.organizer_assignments.filter(
+            revoked_at__isnull=True
+        ).values_list('member__display_name',
+                      'member__profile__photo')
+        return [{
+            'name': name,
+            'photo': default_storage.url(photo) if photo else '',
+            'initials': initials(name),
+        } for name, photo in rows]
+
     def organizer_names(self):
         """List the current organizers' names, in order."""
         return list(self.organizer_assignments.filter(
@@ -507,6 +535,9 @@ class Event(models.Model):
                 'is kept.'
             )
         with transaction.atomic():
+            delete_later(self.cover)
+            for photo in self.photos.all():
+                delete_later(photo.image)
             self.organizer_assignments.all().delete()
             self.questions.all().delete()
             self.delete()
@@ -539,12 +570,32 @@ class Event(models.Model):
                     self.cancellation_deadline, shift),
             )
             copy.add_organizer(member)
+            if self.cover:
+                # Its own file, so either may change later.
+                with self.cover.open('rb') as old:
+                    copy.cover.save(self.cover.name,
+                                    ContentFile(old.read()))
             for question in self.questions.filter(
                     archived=False):
                 question.pk = None
                 question.event = copy
                 question.save()
         return copy
+
+    def add_photo(self, image, alt_text):
+        """Add a gallery photo, or raise ValidationError.
+
+        The count is read under the event's lock, so two
+        organizers cannot both add the thirteenth photo.
+        """
+        with transaction.atomic():
+            event = self.locked()
+            if event.photos.count() >= GALLERY_LIMIT:
+                raise ValidationError(GALLERY_FULL)
+            return event.photos.create(
+                image=image, alt_text=alt_text,
+                position=event.photos.count() + 1,
+            )
 
     def places_taken(self):
         """Return how many members hold a place now."""
@@ -722,6 +773,34 @@ DEADLINES = {
     'registration_closes_at': 'when registration closes',
     'cancellation_deadline': 'a cancellation deadline',
 }
+
+
+class EventPhoto(models.Model):
+    """A photo in an event's gallery, added by an organizer."""
+
+    event = models.ForeignKey(
+        Event, on_delete=models.CASCADE, related_name='photos',
+    )
+    image = models.ImageField(upload_to=gallery_name)
+    alt_text = models.CharField(
+        'description', max_length=200,
+        help_text='What the photo shows, for people who '
+                  'cannot see it.',
+    )
+    position = models.PositiveIntegerField(default=0)
+    added_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['position', 'pk']
+
+    def __str__(self):
+        return self.alt_text
+
+    def remove(self):
+        """Delete the photo; its file goes after commit."""
+        with transaction.atomic():
+            delete_later(self.image)
+            self.delete()
 
 
 class OrganizerAssignment(models.Model):
