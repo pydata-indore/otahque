@@ -1,7 +1,7 @@
 """Each request's id, in its header and logs (Chapter 39)."""
 import logging
 
-from django.http import HttpResponse
+from django.http import HttpResponse, StreamingHttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
@@ -18,8 +18,22 @@ def seen_by_view(request):
     return HttpResponse(current_id.get())
 
 
+def streamed(request):
+    """Stream the id seen while the body is being made."""
+    return StreamingHttpResponse(
+        current_id.get() for _ in range(1)
+    )
+
+
 class RequestIDTests(TestCase):
     """Every request gets its own id, in header and logs."""
+
+    def test_a_streamed_body_keeps_the_id(self):
+        request = RequestFactory().get('/')
+        response = RequestIDMiddleware(streamed)(request)
+        body = b''.join(response.streaming_content).decode()
+        self.assertEqual(body, response['X-Request-ID'])
+        self.assertEqual(current_id.get(), '-')
 
     def test_the_header_holds_a_new_id_each_time(self):
         first = self.client.get(reverse('events:list'))

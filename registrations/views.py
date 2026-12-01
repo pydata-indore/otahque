@@ -383,10 +383,13 @@ class AttendeesDownloadView(View):
         """Record the download, then stream the file."""
         event = attendees_of(request, event_id,
                              Action.DOWNLOAD_ATTENDEES)
-        places = event.registrations.active().with_people()
+        # Read once, so the recorded count is the file's.
+        places = list(
+            event.registrations.active().with_people()
+        )
         if request.method == 'GET':
             record(request.user, Action.DOWNLOAD_ATTENDEES,
-                   event, rows=places.count())
+                   event, rows=len(places))
         response = StreamingHttpResponse(
             csv_lines(event, places),
             content_type='text/csv; charset=utf-8',
