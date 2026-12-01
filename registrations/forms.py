@@ -241,7 +241,10 @@ class DetailsForm(forms.Form):
         kept = {}
         for question in self.questions:
             value = self.cleaned_data.get(question.key)
-            if value in (None, '', [], False):
+            # Not "value in (..., False)": 0 == False, and a
+            # number question may be answered with 0.
+            if value is None or value is False or value in (
+                    '', []):
                 continue
             if question.kind == Kind.AGREEMENT:
                 value = {'agreed': True,

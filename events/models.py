@@ -128,7 +128,7 @@ class EventQuerySet(models.QuerySet):
         return self.filter(wanted)
 
     def in_list_order(self, now):
-        """Not yet ended, soonest first; then ended, latest.
+        """Order not-ended soonest first, then ended latest.
 
         over is 0 or 1; soon and late hold a time only in
         their own group, so each sort key orders one group.
@@ -166,7 +166,7 @@ class EventQuerySet(models.QuerySet):
         ).order_by('rank', 'starts_at', 'id')
 
     def organized_parts(self, parts, now):
-        """My events in the ticked parts; none is all.
+        """Return my events in the ticked parts; none is all.
 
         parts holds 'draft', 'published', 'cancelled', or
         'past'; an ended event counts only as past.
