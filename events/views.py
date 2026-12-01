@@ -206,14 +206,21 @@ def event_edit(request, event_id):
             form = save_edit(request, event)
         except ValidationError as error:
             refuse(request, error)
+            # Keep the version this page was opened at, so a
+            # retry is still checked against later saves.
+            seen = VersionForm(request.POST)
+            if seen.is_valid():
+                event.version = seen.cleaned_data['version']
             form = EventForm(request.POST, instance=event)
         if form is None:
             messages.success(request, 'Changes saved.')
             return redirect(event)
-        # Someone may have saved it while this request waited
-        # for the lock: show the heading and count as saved.
-        event.refresh_from_db()
-        title = event.title
+        if not form.is_bound:
+            # Refused as out of date: the new form holds the
+            # event as saved, read under the lock, so the
+            # heading and count come from it too.
+            event = form.instance
+            title = event.title
     else:
         form = EventForm(instance=event)
     return render(request, 'events/edit.html', {
