@@ -61,6 +61,17 @@ class ImportTests(TestCase):
         self.assertFalse(User.objects.filter(
             email='nobody@example.org').exists())
 
+    def test_two_email_columns_are_refused(self):
+        out = run(self.event, 'Email,email\n'
+                  'sai@example.org,raj@example.org\n')
+        self.assertIn('Two columns have the same name.', out)
+        self.assertEqual(Registration.objects.count(), 0)
+
+    def test_an_overlong_field_is_refused_cleanly(self):
+        out = run(self.event, 'email,note\nsai@example.org,'
+                  + 'x' * 200_000 + '\n')
+        self.assertIn('The file is not readable CSV', out)
+
     def test_a_dry_run_saves_nothing(self):
         out = run(self.event, ROWS, '--dry-run')
         self.assertIn('Would import 2', out)

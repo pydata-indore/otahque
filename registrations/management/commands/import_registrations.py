@@ -43,10 +43,19 @@ def read_rows(path):
             if 'email' not in fields:
                 raise CommandError('The file has no email '
                                    'column.')
+            # Two columns with one name: the later cell would
+            # silently replace the earlier one.
+            if len(set(fields)) != len(fields):
+                raise CommandError('Two columns have the same '
+                                   'name.')
             reader.fieldnames = fields
             rows = list(reader)
     except UnicodeDecodeError:
         raise CommandError('Save the file as UTF-8.') from None
+    except csv.Error as error:
+        raise CommandError(
+            f'The file is not readable CSV: {error}'
+        ) from None
     if len(rows) > MAX_ROWS:
         raise CommandError(f'More than {MAX_ROWS} rows.')
     return rows
