@@ -288,3 +288,68 @@ class VersionForm(forms.Form):
 
     version = forms.IntegerField(min_value=1,
                                  widget=forms.HiddenInput)
+
+
+class PartsForm(forms.Form):
+    """Checkboxes that narrow a list, read from the address.
+
+    Nothing ticked means everything. A value that is not
+    one of the choices makes the form invalid, and the list
+    then shows everything: a bad address is not an error.
+    """
+
+    show = forms.MultipleChoiceField(
+        label='Show', required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+    def parts(self):
+        """Return the ticked parts; [] for all or invalid."""
+        if self.is_bound and self.is_valid():
+            return self.cleaned_data['show']
+        return []
+
+    def ticked(self):
+        """Return the parts to show ticked on the page."""
+        return self.parts() or [
+            value for value, label
+            in self.fields['show'].choices
+        ]
+
+
+class EventFilterForm(PartsForm):
+    """The event list's filters (Chapters 28 and 36)."""
+
+    places = forms.ChoiceField(
+        choices=[('0', 'All events'),
+                 ('1', 'Only events with places left')],
+        required=False,
+    )
+
+    def __init__(self, *args, **kwargs):
+        """Name the event list's parts."""
+        super().__init__(*args, **kwargs)
+        self.fields['show'].choices = [
+            ('ongoing', 'On now'),
+            ('upcoming', 'Upcoming'),
+            ('past', 'Past'),
+        ]
+
+    def places_only(self):
+        """Return whether to show only events with places."""
+        return (self.is_bound and self.is_valid()
+                and self.cleaned_data['places'] == '1')
+
+
+class MyEventsForm(PartsForm):
+    """My events' filters (Chapter 36)."""
+
+    def __init__(self, *args, **kwargs):
+        """Name My events' parts."""
+        super().__init__(*args, **kwargs)
+        self.fields['show'].choices = [
+            ('draft', 'Draft'),
+            ('published', 'Published'),
+            ('cancelled', 'Cancelled'),
+            ('past', 'Past'),
+        ]

@@ -133,6 +133,73 @@
       margin: 0;
     }
   }
+  /* Event cards (Chapter 36): one column on phones, two
+     from 40rem, three from 64rem. Ended events fade. */
+  .event-cards {
+    display: grid;
+    gap: 0.75rem;
+  }
+  @media (width >= 40rem) {
+    .event-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 64rem) {
+    .event-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .event-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .event-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .event-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .event-past .event-card {
+    opacity: 0.6;
+  }
+  .list-heading {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  /* A list's filters in one row that wraps on phones. */
+  .filters,
+  .filter-parts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+  .filters {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Page links: at least 2.75rem (44 px) tall to tap. */
+  .pagination-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+  .pagination-list .btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
   .form-actions {
     display: flex;
     flex-wrap: wrap;

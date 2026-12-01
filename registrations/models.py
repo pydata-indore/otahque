@@ -12,6 +12,45 @@ class RegistrationQuerySet(models.QuerySet):
         """Return the places that members currently hold."""
         return self.filter(status=Registration.Status.ACTIVE)
 
+    def showing(self, parts, now):
+        """Return the ticked parts; none ticked is all.
+
+        parts holds 'registered', 'cancelled', or 'past';
+        a place at an ended event counts only as past.
+        """
+        ended = models.Q(event__ends_at__lte=now)
+        wanted = models.Q()
+        if 'registered' in parts:
+            wanted |= models.Q(status='active') & ~ended
+        if 'cancelled' in parts:
+            wanted |= models.Q(status='cancelled') & ~ended
+        if 'past' in parts:
+            wanted |= ended
+        return self.filter(wanted)
+
+    def in_list_order(self, now):
+        """Order places: held ones to come first, then the rest.
+
+        Held places at events not yet ended come soonest
+        first; the rest follow, the latest first.
+        """
+        current = (models.Q(status='active')
+                   & models.Q(event__ends_at__gt=now))
+        return self.annotate(
+            earlier=models.Case(
+                models.When(current, then=0), default=1
+            ),
+            soon=models.Case(models.When(
+                current, then=models.F('event__starts_at'))),
+            late=models.Case(models.When(
+                ~current, then=models.F('event__starts_at'))),
+        ).order_by(
+            'earlier',
+            models.F('soon').asc(nulls_last=True),
+            models.F('late').desc(nulls_last=True),
+            '-registered_at', '-id',
+        )
+
     def with_people(self):
         """Fetch each place's member and profile at once."""
         return self.select_related('member', 'member__profile')

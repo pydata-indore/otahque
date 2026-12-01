@@ -80,7 +80,8 @@ class RoutingTests(TestCase):
             reverse('events:list'), '/events/'
         )
         self.assertIs(
-            resolve('/events/').func, views.event_list
+            resolve('/events/').func.view_class,
+            views.EventListView,
         )
 
     def test_unknown_path(self):

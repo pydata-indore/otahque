@@ -4,57 +4,63 @@
 
 {% block content %}
   <h1>Events</h1>
-  <form method="get"
-        class="flex flex-wrap items-center gap-3">
+  <form method="get" class="filters">
+    {% include "includes/show.html" %}
     <input type="hidden" name="places" value="0">
     <label class="flex items-center gap-2">
       <input type="checkbox" name="places" value="1"
-             class="checkbox"
-             {% if places_only %}checked{% endif %}>
+             class="checkbox checkbox-sm"
+             {% if form.places_only %}checked{% endif %}>
       Only events with places left
     </label>
     <button type="submit" class="btn btn-sm">Filter</button>
   </form>
-  {% if places_only %}
+  {% if form.places_only %}
     <p class="filter-note text-sm">
       Showing only upcoming events with places left.
       <a href="?places=0">Show all</a></p>
   {% endif %}
-  <ul class="event-list space-y-3">
-    {% for event in upcoming %}
-      {% partialdef event-row inline %}
-        <li class="event-row card border border-base-300
-                   bg-base-100 p-4">
-          <a class="font-semibold"
-             href="{% url 'events:detail' event.id %}">
-            {{ event.title }}
-          </a>
-          <span class="text-sm">
-            {% include "events/when.html" %}
-          </span>
-          {% if event.starts_at <= now %}
-            {% if now < event.ends_at %}
-              <span class="badge badge-primary">
-                Happening now
-              </span>
-            {% endif %}
-          {% endif %}
-          {% if now < event.ends_at %}
-            {% include "events/places.html" %}
-          {% endif %}
-        </li>
-      {% endpartialdef %}
-    {% empty %}
-      <li class="event-empty card border border-base-300
-                 bg-base-100 p-4">No upcoming events.</li>
-    {% endfor %}
-  </ul>
-  {% if past %}
-    <h2 class="mt-8">Past events</h2>
-    <ul class="event-list event-past space-y-3 opacity-60">
-      {% for event in past %}
-        {% partial event-row %}
+  {% regroup page_obj by over as groups %}
+  {% for group in groups %}
+    {% if group.grouper %}
+      <h2 class="list-heading mt-8">Past events</h2>
+    {% endif %}
+    <ul class="event-list event-cards
+               {% if group.grouper %}event-past{% endif %}">
+      {% for event in group.list %}
+        {% partialdef event-row inline %}
+          <li class="event-row event-card">
+            <a class="event-title"
+               href="{% url 'events:detail' event.id %}">
+              {{ event.title }}
+            </a>
+            <span class="text-sm">
+              {% include "events/when.html" %}
+            </span>
+            <span class="event-badges">
+              {% if event.starts_at <= now %}
+                {% if now < event.ends_at %}
+                  <span class="badge badge-primary">
+                    Happening now
+                  </span>
+                {% endif %}
+              {% endif %}
+              {% if now < event.ends_at %}
+                {% include "events/places.html" %}
+              {% endif %}
+            </span>
+          </li>
+        {% endpartialdef %}
       {% endfor %}
     </ul>
-  {% endif %}
+  {% empty %}
+    <p class="event-empty event-card">
+      {% if form.parts or form.places_only %}
+        No events match these filters.
+      {% else %}
+        No upcoming events.
+      {% endif %}
+    </p>
+  {% endfor %}
+  {% include "includes/pagination.html" %}
 {% endblock %}

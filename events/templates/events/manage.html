@@ -4,12 +4,15 @@
 
 {% block content %}
   <h1>My events</h1>
-  <ul class="event-list space-y-3">
-    {% for event in events %}
-      <li class="event-row card border border-base-300
-                 bg-base-100 p-4">
+  <form method="get" class="filters">
+    {% include "includes/show.html" %}
+    <button type="submit" class="btn btn-sm">Filter</button>
+  </form>
+  <ul class="event-list event-cards">
+    {% for event in page_obj %}
+      <li class="event-row event-card">
         <p>
-          <a class="font-semibold"
+          <a class="event-title"
              href="{{ event.get_absolute_url }}">
             {{ event.title }}</a>
           {% if event.status == 'draft' %}
@@ -33,10 +36,15 @@
         </p>
       </li>
     {% empty %}
-      <li class="event-empty card border border-base-300
-                 bg-base-100 p-4">
-        You do not organize any events yet.</li>
+      <li class="event-empty event-card">
+        {% if form.parts %}
+          No events match these filters.
+        {% else %}
+          You do not organize any events yet.
+        {% endif %}
+      </li>
     {% endfor %}
   </ul>
+  {% include "includes/pagination.html" %}
   <p><a href="{% url 'events:create' %}">New event</a></p>
 {% endblock %}

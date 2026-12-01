@@ -1,6 +1,7 @@
 """Pages for members' places and organizers' lists."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import (
     get_object_or_404, redirect, render,
@@ -8,6 +9,7 @@ from django.shortcuts import (
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.generic import ListView
 from django.views.decorators.http import (
     require_http_methods, require_POST,
 )
@@ -15,8 +17,9 @@ from django.views.decorators.http import (
 from accounts.forms import PhoneForm
 from audit.models import AuditEvent
 from events.models import REASONS, Event
-from events.views import deny
+from events.views import deny, page_numbers
 
+from .forms import MyPlacesForm
 from .models import Registration
 
 Action = AuditEvent.Action
@@ -93,19 +96,38 @@ class RegistrationDetailsView(View):
         )
 
 
-@login_required
-def my_registrations(request):
-    """Show the signed-in member's places, upcoming first."""
-    now = timezone.now()
-    mine = request.user.registrations.select_related('event')
-    current = mine.active().filter(event__ends_at__gt=now)
-    earlier = mine.exclude(pk__in=current)
-    return render(request, 'registrations/mine.html', {
-        'current': current.order_by('event__starts_at'),
-        'earlier': earlier.order_by('-event__starts_at',
-                                    '-registered_at'),
-        'now': now,
-    })
+class MyRegistrationsView(LoginRequiredMixin, ListView):
+    """The signed-in member's places, twelve to a page.
+
+    Places held at events to come are listed first, soonest
+    first; the rest follow, the latest first.
+    """
+
+    template_name = 'registrations/mine.html'
+    paginate_by = 12
+
+    def get(self, request, *args, **kwargs):
+        """Read the ticked parts from the address."""
+        self.now = timezone.now()
+        self.form = MyPlacesForm(request.GET or None)
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        """Return this member's places, never anyone else's."""
+        return self.request.user.registrations.select_related(
+            'event'
+        ).showing(
+            self.form.parts(), self.now
+        ).in_list_order(self.now)
+
+    def get_context_data(self, **kwargs):
+        """Add the filter form and the time it is now."""
+        context = super().get_context_data(**kwargs)
+        return context | {
+            'form': self.form,
+            'now': self.now,
+            'page_numbers': page_numbers(context['page_obj']),
+        }
 
 
 @require_http_methods(['GET', 'POST'])
