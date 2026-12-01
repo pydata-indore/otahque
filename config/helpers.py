@@ -10,8 +10,10 @@ from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.test import Client
 from django.urls import reverse
 
+from audit.models import AuditEvent
 from events.forms import EventForm
 from events.models import Event, OrganizerAssignment
 
@@ -107,3 +109,31 @@ def outcome(response):
             reverse('account_login')):
         return 'sign in'
     return {200: 'ok', 302: 'ok'}.get(code, str(code))
+
+
+def answer(client, method, path):
+    """Name how a page answered one request, for a table.
+
+    First outcome()'s name ('sign in', 'ok', or the status
+    code), then the Allow header if there is one, then
+    'recorded' if a refused attempt was recorded.
+    """
+    refused = AuditEvent.objects.filter(
+        outcome=AuditEvent.Outcome.REFUSED
+    )
+    before = refused.count()
+    response = client.generic(method, path)
+    words = [outcome(response)]
+    if response.has_header('Allow'):
+        words.append(response['Allow'])
+    if refused.count() > before:
+        words.append('recorded')
+    return ' '.join(words)
+
+
+def answers(path, member, method):
+    """Return a page's answers signed out and as member."""
+    signed_in = Client()
+    signed_in.force_login(member)
+    return (answer(Client(), method, path),
+            answer(signed_in, method, path))

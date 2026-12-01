@@ -40,6 +40,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Moving to PostgreSQL | 32 | Written during the hackathon; chapter drafted |
 | Transactions, concurrency, and the last available seat | 33 | Written during the hackathon; chapter drafted |
 | Testing fundamentals and first-release acceptance | 34 | Written during the hackathon; chapter drafted |
+| Class-based views and dispatch | 35 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
