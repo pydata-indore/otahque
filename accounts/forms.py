@@ -1,4 +1,7 @@
 """The accounts app's forms."""
+from allauth.mfa.models import Authenticator
+from allauth.mfa.totp.forms import ActivateTOTPForm
+from allauth.mfa.totp.internal.auth import TOTP
 from django import forms
 
 from events.forms import ZONE_CHOICES
@@ -48,3 +51,22 @@ class ProfileForm(forms.Form):
         profile.timezone = self.cleaned_data['timezone']
         profile.full_clean()
         profile.save()
+
+
+class OneUseActivateTOTPForm(ActivateTOTPForm):
+    """allauth's form for turning on an authenticator app.
+
+    The code is marked as used, so it cannot sign in again
+    within its 30 seconds (NIST SP 800-63B-4).
+    """
+
+    def clean_code(self):
+        """Mark the activation code as used."""
+        code = super().clean_code()
+        # A private allauth method: TwoFactorTests fails
+        # if an upgrade changes it.
+        unsaved = Authenticator(
+            user=self.user, type=Authenticator.Type.TOTP,
+        )
+        TOTP(unsaved)._mark_code_used(code)
+        return code

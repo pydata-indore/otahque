@@ -43,10 +43,21 @@ signing in to that account first.
   upgraded on purpose, with the test suite run first.
 - allauth's templates are overridden in templates/allauth/
   to use Otahque's layout and field styles.
-- The admin's own sign-in page bypasses allauth until
-  Chapter 29 wraps it with secure_admin_login.
+- The admin's own sign-in page bypassed allauth until
+  Chapter 29 wrapped it with secure_admin_login.
+- Chapter 29 adds the mfa extra:
+  `django-allauth[socialaccount,mfa]==65.22.1`, with
+  qrcode, fido2, and (on Windows) colorama.
 - Rate limits use the cache; one process is enough locally,
   and a shared cache is needed in production (Chapter 57).
+
+## Upgrade checklist
+
+- Run the whole test suite before and after.
+- accounts.forms.OneUseActivateTOTPForm calls allauth's
+  private TOTP._mark_code_used(); TwoFactorTests must
+  still pass, or remove the form if allauth now marks
+  the activation code itself.
 
 ## Revisit when
 

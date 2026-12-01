@@ -44,8 +44,11 @@ never use the admin site.
 - Planned (Chapter 30): an administrator group with
   only the permissions the role needs; no shared
   superuser accounts.
-- Planned (Chapters 29, 59): two-factor sign-in,
-  required for staff, through django-allauth's MFA.
+- Done (Chapter 29): sign-in through allauth's page
+  (secure_admin_login), with its rate limits and
+  two-factor sign-in for staff who turn it on.
+- Planned (Chapter 59): two-factor required for every
+  staff account.
 - Planned (Chapters 59, 60): sign-in rate limits,
   HTTPS only, secure cookies, and security headers.
 - Planned (Chapter 63): deployment review of the admin
