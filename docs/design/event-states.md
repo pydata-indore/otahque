@@ -9,7 +9,8 @@ group since Chapter 30; see permissions.md.
 
 - publish: draft to published. Refused when it is not a
   draft, has no description, does not start in the future,
-  or has no current organizer.
+  has no current organizer, or has no registration closing
+  time or cancellation deadline (Chapter 31).
 - cancel: published to cancelled. Refused when not published.
 - delete: a draft is removed. Refused when it is not a draft,
   or when any registration exists.
@@ -45,9 +46,10 @@ group since Chapter 30; see permissions.md.
   transaction; 302 to My events.
 - GET/POST events/<id>/copy/: asks for the new start in the
   event's zone; event.copy_as_draft(user, starts_at) copies
-  title, description, place, time zone, capacity, and
-  length; never registrations, status, or other organizers;
-  302 to the new draft's edit page.
+  title, description, place, time zone, capacity, length,
+  the phone setting, and the registration times, moved
+  with the start; never registrations, status, or other
+  organizers; 302 to the new draft's edit page.
 - GET events/manage/: permission_required(change_event);
   Event.objects.organized_by(user): current assignments
   only, drafts first.

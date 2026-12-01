@@ -603,7 +603,8 @@ class PlacesLeftTests(TestCase):
             'Full</span>', html=True,
         )
         self.assertNotContains(response, 'of 5 places left')
-        with self.assertNumQueries(2):
+        # The registration panel counts places again.
+        with self.assertNumQueries(3):
             response = self.client.get(
                 f'/events/{self.meetup.pk}/'
             )
@@ -1060,8 +1061,8 @@ class FormMarkupTests(TestCase):
 
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
-        for text, count in (('class="fieldset"', 7),
-                            ('class="input w-full"', 5),
+        for text, count in (('class="fieldset"', 11),
+                            ('class="input w-full"', 8),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 1)):
             self.assertContains(response, text, count=count)
@@ -1222,7 +1223,8 @@ def as_sent(event, **changes):
         value = form[name].value()
         if isinstance(value, datetime):
             value = f'{value:%Y-%m-%dT%H:%M}'
-        data[name] = value
+        # A blank time is sent as an empty box.
+        data[name] = '' if value is None else value
     return data | changes
 
 
@@ -1538,8 +1540,10 @@ class EditMarkupTests(TestCase):
                                     data)
         described = ('aria-describedby="id_timezone_helptext'
                      ' id_timezone_error"')
-        for text in ('class="checkbox"',
-                     'for="id_confirm_zone"',
+        # Two tick boxes: the new zone and the phone setting.
+        self.assertContains(response, 'class="checkbox"',
+                            count=2)
+        for text in ('for="id_confirm_zone"',
                      'aria-invalid="true"', described):
             self.assertContains(response, text, count=1)
 
@@ -1614,13 +1618,20 @@ class AbsoluteUrlTests(TestCase):
 
 
 def future_draft(organizer=None, **changes):
-    """Create a complete draft that starts next week."""
+    """Create a complete draft that starts next week.
+
+    Registration and cancellation close at the start.
+    """
     fields = {
         'status': Event.Status.DRAFT,
         'starts_at': timezone.now() + timedelta(days=7),
         'description': 'Bring a laptop and a question.',
-    }
-    event = save_event(**(fields | changes))
+    } | changes
+    fields.setdefault('registration_closes_at',
+                      fields['starts_at'])
+    fields.setdefault('cancellation_deadline',
+                      fields['starts_at'])
+    event = save_event(**fields)
     if organizer:
         event.add_organizer(organizer)
     return event
@@ -2891,3 +2902,97 @@ class AuditTrailTests(TestCase):
         self.client.post(action_url('publish', draft))
         self.client.get(reverse('events:edit', args=[999]))
         self.assertEqual(self.trail(), [])
+
+
+class RegistrationWindowTests(TestCase):
+    """The registration times and their database rules."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.event = future_draft(cls.sam)
+
+    def test_the_order_holds_in_the_database(self):
+        rows = Event.objects.filter(pk=self.event.pk)
+        start = self.event.starts_at
+        hour = timedelta(hours=1)
+        for changes in (
+            {'registration_closes_at': start + hour},
+            {'cancellation_deadline': start + hour},
+            {'registration_opens_at': start,
+             'registration_closes_at': start - hour},
+        ):
+            with self.subTest(changes=changes):
+                with self.assertRaises(IntegrityError):
+                    with transaction.atomic():
+                        rows.update(**changes)
+
+    def test_blank_times_pass_the_rules(self):
+        Event.objects.filter(pk=self.event.pk).update(
+            registration_opens_at=None,
+            registration_closes_at=None,
+            cancellation_deadline=None,
+        )
+        self.event.refresh_from_db()
+        self.event.full_clean()
+
+
+class WindowFormTests(TestCase):
+    """Readiness, copies, and the form learn the window."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = editor()
+        cls.event = future_draft(cls.sam)
+
+    def test_publishing_needs_both_times(self):
+        event = future_draft(
+            self.sam, registration_closes_at=None,
+            cancellation_deadline=None,
+        )
+        self.assertEqual(event.readiness_problems(), [
+            'Set when registration closes.',
+            'Set a cancellation deadline.',
+        ])
+
+    def test_a_copy_moves_the_window(self):
+        week = timedelta(days=7)
+        self.event.registration_opens_at = (
+            self.event.starts_at - week
+        )
+        self.event.save()
+        copy = self.event.copy_as_draft(
+            self.sam, self.event.starts_at + week
+        )
+        for name in ('registration_opens_at',
+                     'registration_closes_at',
+                     'cancellation_deadline'):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    getattr(copy, name),
+                    getattr(self.event, name) + week,
+                )
+
+    def test_the_form_reads_times_in_the_event_zone(self):
+        form = new_event_form(
+            registration_closes_at='2026-12-03T12:00',
+            cancellation_deadline='2026-12-02T18:00',
+            phone_required='on',
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        event = form.save()
+        self.assertEqual(
+            event.registration_closes_at,
+            datetime(2026, 12, 3, 17, 0, tzinfo=UTC),
+        )
+        self.assertIsNone(event.registration_opens_at)
+        self.assertTrue(event.phone_required)
+
+    def test_the_form_refuses_a_late_closing(self):
+        form = new_event_form(
+            registration_closes_at='2026-12-03T20:00'
+        )
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.non_field_errors(),
+                         ['Registration must close by the '
+                          'start.'])
