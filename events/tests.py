@@ -8,9 +8,10 @@ from django.contrib.admin.widgets import (
     AdminDateWidget, AdminTextareaWidget, FilteredSelectMultiple,
 )
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles import finders
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import (
     IntegrityError, connection, transaction,
@@ -27,7 +28,9 @@ from registrations.models import Registration
 
 from . import views
 from .forms import CopyForm, EventForm
-from .models import Event, OrganizerAssignment
+from .models import ORGANIZERS, Event, OrganizerAssignment
+from audit.models import AuditEvent
+from registrations.models import Registration
 
 User = get_user_model()
 
@@ -741,10 +744,14 @@ class EventAdminTests(TestCase):
         )
 
 
-def revoke_form(when):
-    """Build the post that revokes an assignment at when."""
-    return {'revoked_at_0': f'{when:%Y-%m-%d}',
-            'revoked_at_1': f'{when:%H:%M:%S}'}
+def remove_selected(client, *assignments):
+    """Run the admin's Remove selected organizers action."""
+    return client.post(
+        admin_url(OrganizerAssignment, 'changelist'),
+        {'action': 'remove_selected',
+         '_selected_action': [a.pk for a in assignments]},
+        follow=True,
+    )
 
 
 class OrganizerAssignmentAdminTests(TestCase):
@@ -759,24 +766,28 @@ class OrganizerAssignmentAdminTests(TestCase):
         cls.sai = User.objects.create_user(
             'sai@example.org', display_name='Sai'
         )
+        # Chapter 30: only the Organizers group organizes.
+        organizers = Group.objects.get(name=ORGANIZERS)
+        cls.sai.groups.add(organizers)
 
     def setUp(self):
         self.client.force_login(self.sam)
 
-    def add(self):
-        """Assign Sai to the event through the admin."""
+    def add(self, member=None):
+        """Assign member, Sai by default, in the admin."""
+        member = member or self.sai
         return self.client.post(
             admin_url(OrganizerAssignment, 'add'),
-            {'event': self.event.pk, 'member': self.sai.pk},
+            {'event': self.event.pk, 'member': member.pk},
         )
 
-    def test_add_and_revoke_but_never_delete(self):
+    def test_add_and_remove_but_never_delete(self):
+        self.event.add_organizer(self.sam)
         self.add()
-        assignment = OrganizerAssignment.objects.get()
-        change = admin_url(OrganizerAssignment, 'change',
-                           assignment.pk)
-        tomorrow = timezone.now() + timedelta(days=1)
-        self.client.post(change, revoke_form(tomorrow))
+        assignment = OrganizerAssignment.objects.get(
+            member=self.sai
+        )
+        remove_selected(self.client, assignment)
         assignment.refresh_from_db()
         self.assertIsNotNone(assignment.revoked_at)
         response = self.client.post(
@@ -786,7 +797,7 @@ class OrganizerAssignmentAdminTests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
-            OrganizerAssignment.objects.count(), 1
+            OrganizerAssignment.objects.count(), 2
         )
 
     def test_rule_messages_reach_the_page(self):
@@ -795,14 +806,10 @@ class OrganizerAssignmentAdminTests(TestCase):
             self.add(),
             'This member already organizes this event.',
         )
-        assignment = OrganizerAssignment.objects.get()
-        change = admin_url(OrganizerAssignment, 'change',
-                           assignment.pk)
-        early = datetime(2026, 1, 1, tzinfo=UTC)
         self.assertContains(
-            self.client.post(change, revoke_form(early)),
-            'An assignment cannot be revoked before it '
-            'starts.',
+            self.add(self.sam),
+            'Only members of the Organizers group can '
+            'organize events.',
         )
 
     def test_list_runs_a_fixed_number_of_queries(self):
@@ -817,10 +824,12 @@ class OrganizerAssignmentAdminTests(TestCase):
             )
 
     def test_a_revoked_assignment_stays_revoked(self):
+        # From Chapter 30 removal is an admin action, so the
+        # revoke time is never typed, open or revoked.
         model_admin = admin.site._registry[OrganizerAssignment]
         current = OrganizerAssignment(
             event=self.event, member=self.sai)
-        self.assertNotIn(
+        self.assertIn(
             'revoked_at',
             model_admin.get_readonly_fields(None, current))
         current.revoked_at = timezone.now()
@@ -1077,18 +1086,22 @@ class FormMarkupTests(TestCase):
         # widgets, whose scripts find them by their class.
         renderer = get_default_renderer()
         for widget, own in (
-            (AdminDateWidget(), 'class="vDateField"'),
+            (AdminDateWidget(), 'vDateField'),
             (FilteredSelectMultiple('perms', False),
-             'class="selectfilter"'),
+             'selectfilter'),
             (CheckboxInput({'class': 'action-select'}),
-             'class="action-select"'),
-            (AdminTextareaWidget(), 'class="vLargeTextField"'),
+             'action-select'),
+            (AdminTextareaWidget(), 'vLargeTextField'),
         ):
             with self.subTest(own=own):
                 html = widget.render(
                     'field', None, renderer=renderer
                 )
-                self.assertIn(own, html)
+                # with_class (Chapter 30) puts Otahque's classes
+                # first and keeps the widget's own after them.
+                self.assertRegex(
+                    html, rf'class="[^"]* {own}"'
+                )
                 self.assertEqual(html.count('class="'),
                                  html.count('<p class="') + 1)
 
@@ -2508,3 +2521,373 @@ class BothTimesTests(TestCase):
             ends_at=datetime(2027, 3, 28, 2, 0, tzinfo=UTC),
         )
         self.assertTrue(night.differs_for(ZoneInfo('UTC')))
+
+
+def in_group(email, group, **flags):
+    """Add a member with SAI_PASSWORD to the named group."""
+    name = email.split('@')[0].title()
+    user = User.objects.create_user(
+        email, SAI_PASSWORD, display_name=name, **flags
+    )
+    user.groups.add(Group.objects.get(name=group))
+    return user
+
+
+class PermissionCacheTests(TestCase):
+    """A user's permissions are cached until refetched."""
+
+    def test_a_new_group_needs_a_fresh_user(self):
+        soni = member('soni@example.org')
+        self.assertFalse(soni.has_perm('events.add_event'))
+        soni.groups.add(Group.objects.get(name=ORGANIZERS))
+        self.assertFalse(soni.has_perm('events.add_event'))
+        soni.refresh_from_db()
+        self.assertFalse(soni.has_perm('events.add_event'))
+        soni = User.objects.get(pk=soni.pk)
+        self.assertTrue(soni.has_perm('events.add_event'))
+
+
+class ActiveOrganizerTests(TestCase):
+    """Only active, current organizers count."""
+
+    def test_an_inactive_organizer_sees_no_draft(self):
+        sam = in_group('sam@example.org', ORGANIZERS)
+        draft = future_draft(sam)
+        self.assertTrue(draft.is_visible_to(sam))
+        sam.is_active = False
+        sam.save()
+        self.assertFalse(draft.has_organizer(sam))
+        self.assertFalse(draft.is_visible_to(sam))
+
+
+# What each person gets on Sam's draft (Chapter 30).
+MATRIX = [
+    # person, view, edit, publish, create
+    ('visitor', '404', 'sign in', 'sign in', 'sign in'),
+    ('member', '404', '404', '404', '403'),
+    ('staff only', '404', '404', '404', '403'),
+    ('other organizer', '404', '404', '404', 'ok'),
+    ('administrator', 'ok', '403', '403', '403'),
+    ('superuser', 'ok', '403', '403', 'ok'),
+    # Last: this row publishes the draft.
+    ('organizer', 'ok', 'ok', 'ok', 'ok'),
+]
+
+
+def outcome(response):
+    """Name a response as the matrix names it."""
+    code = response.status_code
+    if code == 302 and response.url.startswith(
+            reverse('account_login')):
+        return 'sign in'
+    return {200: 'ok', 302: 'ok'}.get(code, str(code))
+
+
+class PermissionMatrixTests(TestCase):
+    """Each person against each page: the full matrix."""
+
+    @classmethod
+    def setUpTestData(cls):
+        sam = in_group('sam@example.org', ORGANIZERS)
+        raj = in_group('raj@example.org', ORGANIZERS)
+        cls.draft = future_draft(sam)
+        future_draft(raj, title='Delhi clinic')
+        cls.people = {
+            'visitor': None,
+            'member': member('sai@example.org'),
+            'staff only': User.objects.create_user(
+                'staff@example.org', display_name='Staff',
+                is_staff=True,
+            ),
+            'other organizer': raj,
+            'administrator': in_group(
+                'admin@example.org', 'Administrators',
+                is_staff=True,
+            ),
+            'superuser': User.objects.create_superuser(
+                'root@example.org', display_name='Root'
+            ),
+            'organizer': sam,
+        }
+
+    def answers(self):
+        """List this person's outcomes, page by page."""
+        draft = self.draft
+        return [
+            outcome(self.client.get(
+                draft.get_absolute_url())),
+            outcome(self.client.get(edit_url(draft))),
+            outcome(self.client.post(
+                action_url('publish', draft))),
+            outcome(self.client.get(
+                reverse('events:create'))),
+        ]
+
+    def test_every_row(self):
+        for person, *expected in MATRIX:
+            self.client.logout()
+            if self.people[person]:
+                self.client.force_login(self.people[person])
+            with self.subTest(person=person):
+                self.assertEqual(self.answers(), expected)
+
+
+class OrganizerRuleTests(TestCase):
+    """Granting and revoking organizers, with records."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = in_group(
+            'admin@example.org', 'Administrators',
+            is_staff=True,
+        )
+        cls.sam = in_group('sam@example.org', ORGANIZERS)
+        cls.soni = in_group('soni@example.org', ORGANIZERS)
+        cls.event = future_draft(cls.sam)
+
+    def test_an_organizer_is_added_and_recorded(self):
+        self.event.grant_organizer(self.soni, self.admin)
+        self.assertTrue(self.event.has_organizer(self.soni))
+        row = AuditEvent.objects.get()
+        self.assertEqual(
+            (row.actor, row.action, row.outcome,
+             row.target_id, row.detail),
+            (self.admin, 'add_organizer', 'allowed',
+             self.event.pk, {'member': self.soni.pk}),
+        )
+
+    def test_only_the_organizers_group_may_organize(self):
+        sai = member('sai@example.org')
+        with self.assertRaisesMessage(
+                ValidationError,
+                'Only members of the Organizers group'):
+            self.event.grant_organizer(sai, self.admin)
+        self.assertFalse(self.event.has_organizer(sai))
+        self.assertEqual(AuditEvent.objects.get().outcome,
+                         'refused')
+
+    def test_an_inactive_member_is_refused(self):
+        self.soni.is_active = False
+        self.soni.save()
+        with self.assertRaisesMessage(
+                ValidationError, 'account is not active'):
+            self.event.grant_organizer(self.soni, self.admin)
+
+    def test_the_last_organizer_stays(self):
+        for status in ('draft', 'published'):
+            event = future_draft(self.sam, status=status)
+            place = event.organizer_assignments.get()
+            with self.subTest(status=status):
+                with self.assertRaisesMessage(
+                        ValidationError,
+                        'Assign another organizer'):
+                    place.revoke(self.admin)
+                place.refresh_from_db()
+                self.assertIsNone(place.revoked_at)
+
+    def test_a_cancelled_event_may_lose_them_all(self):
+        event = future_draft(self.sam, status='cancelled')
+        place = event.organizer_assignments.get()
+        place.revoke(self.admin)
+        self.assertIsNotNone(place.revoked_at)
+
+    def test_one_of_two_may_go_and_is_refused_next(self):
+        self.event.grant_organizer(self.soni, self.admin)
+        self.client.force_login(self.sam)
+        url = edit_url(self.event)
+        self.assertEqual(
+            self.client.get(url).status_code, 200
+        )
+        place = self.event.organizer_assignments.get(
+            member=self.sam
+        )
+        place.revoke(self.admin)
+        self.assertEqual(
+            self.client.get(url).status_code, 404
+        )
+
+
+class OrganizerPageTests(TestCase):
+    """The organizers page: who may use it, and rules."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = in_group(
+            'admin@example.org', 'Administrators',
+            is_staff=True,
+        )
+        cls.sam = in_group('sam@example.org', ORGANIZERS)
+        cls.soni = in_group('soni@example.org', ORGANIZERS)
+        cls.event = future_draft(cls.sam)
+        cls.url = action_url('organizers', cls.event)
+        cls.remove = action_url('remove_organizer',
+                                cls.event)
+
+    def setUp(self):
+        cache.clear()
+
+    def confirm(self, user):
+        """Sign in, then confirm the password.
+
+        allauth asks for it before a change on this page.
+        """
+        self.client.force_login(user)
+        self.client.post(reverse('account_reauthenticate'),
+                         {'password': SAI_PASSWORD})
+
+    def place(self, user, event=None):
+        """Return user's assignment to event, or to ours."""
+        event = event or self.event
+        return event.organizer_assignments.get(member=user)
+
+    def test_a_visitor_is_sent_to_sign_in(self):
+        self.assertRedirects(
+            self.client.get(self.url),
+            f"{reverse('account_login')}?next={self.url}",
+            fetch_redirect_response=False,
+        )
+
+    def test_others_get_403_and_are_recorded(self):
+        for user in (self.sam, member('sai@example.org')):
+            self.client.force_login(user)
+            with self.subTest(user=user.email):
+                for response in (
+                    self.client.get(self.url),
+                    self.client.get(
+                        reverse('events:organizer_events')),
+                    self.client.post(self.remove, {}),
+                ):
+                    self.assertEqual(
+                        response.status_code, 403
+                    )
+        refused = AuditEvent.objects.filter(
+            action='manage_organizers', outcome='refused'
+        )
+        self.assertEqual(refused.count(), 6)
+
+    def test_changes_need_a_recent_sign_in(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(self.url),
+                            'Add an organizer')
+        response = self.client.post(
+            self.url, {'email': self.soni.email}
+        )
+        self.assertTrue(response.url.startswith(
+            reverse('account_reauthenticate')))
+        self.assertFalse(self.event.has_organizer(self.soni))
+
+    def test_an_administrator_adds_an_organizer(self):
+        self.confirm(self.admin)
+        response = self.client.post(
+            self.url, {'email': 'SONI@example.org'}
+        )
+        self.assertRedirects(response, self.url)
+        self.assertTrue(self.event.has_organizer(self.soni))
+
+    def test_the_page_refuses_what_the_rules_refuse(self):
+        member('sai@example.org')
+        self.confirm(self.admin)
+        for email, message in [
+            ('sai@example.org', 'Only members of the '
+                                'Organizers group'),
+            ('nobody@example.org', 'No member has this'),
+            ('sam@example.org', 'already organizes'),
+        ]:
+            with self.subTest(email=email):
+                self.assertContains(self.client.post(
+                    self.url, {'email': email}), message)
+
+    def test_remove_one_but_keep_the_last(self):
+        self.event.grant_organizer(self.soni, self.admin)
+        self.confirm(self.admin)
+        for user, message in [
+            (self.soni, 'Organizer removed.'),
+            (self.sam, 'Assign another organizer before '
+                       'removing the last one.'),
+        ]:
+            response = self.client.post(self.remove, {
+                'assignment': self.place(user).pk,
+            }, follow=True)
+            self.assertContains(response, message)
+        self.assertTrue(self.event.has_organizer(self.sam))
+
+    def test_another_events_organizer_is_not_a_choice(self):
+        swap = future_draft(self.soni, title='Book swap')
+        self.confirm(self.admin)
+        response = self.client.post(self.remove, {
+            'assignment': self.place(self.soni, swap).pk,
+        })
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(swap.has_organizer(self.soni))
+
+    def test_the_list_runs_a_fixed_number_of_queries(self):
+        for title in ('Book swap', 'Delhi clinic'):
+            future_draft(self.soni, title=title)
+        self.client.force_login(self.admin)
+        url = reverse('events:organizer_events')
+        with self.assertNumQueries(7):
+            self.client.get(url)
+
+
+class AuditTrailTests(TestCase):
+    """Each action leaves the right audit rows."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sam = in_group('sam@example.org', ORGANIZERS)
+        cls.raj = in_group('raj@example.org', ORGANIZERS)
+
+    def trail(self):
+        """List the audit rows so far: action and outcome."""
+        return list(AuditEvent.objects.order_by('id')
+                    .values_list('action', 'outcome'))
+
+    def test_each_event_action_is_recorded(self):
+        self.client.force_login(self.sam)
+        self.client.post(reverse('events:create'), NEW_EVENT)
+        clinic = Event.objects.get(title=NEW_EVENT['title'])
+        self.client.post(edit_url(clinic),
+                         as_sent(clinic, location='Room 2'))
+        event = future_draft(self.sam)
+        for name in ('publish', 'cancel'):
+            self.client.post(action_url(name, event))
+        self.client.post(action_url('copy', event),
+                         {'starts_at': '2027-02-04T19:00'})
+        copy = Event.objects.latest('pk')
+        self.client.post(action_url('delete', copy))
+        self.assertEqual(self.trail(), [
+            (action, 'allowed') for action in (
+                'create_event', 'edit_event',
+                'publish_event', 'cancel_event',
+                'copy_event', 'delete_event',
+            )
+        ])
+        edit = AuditEvent.objects.get(action='edit_event')
+        self.assertEqual(edit.detail,
+                         {'fields': ['location']})
+
+    def test_refusals_by_members_are_recorded(self):
+        draft = future_draft(self.sam)
+        published = future_draft(
+            self.sam, status='published'
+        )
+        self.client.get(draft.get_absolute_url())
+        self.client.force_login(self.raj)
+        self.client.get(draft.get_absolute_url())
+        self.client.get(edit_url(draft))
+        self.client.post(action_url('cancel', published))
+        self.client.force_login(member('sai@example.org'))
+        self.client.get(reverse('events:create'))
+        self.assertEqual(self.trail(), [
+            ('view_event', 'refused'),
+            ('edit_event', 'refused'),
+            ('cancel_event', 'refused'),
+            ('create_event', 'refused'),
+        ])
+
+    def test_a_rule_or_an_unknown_event_adds_nothing(self):
+        draft = future_draft(self.sam, description='')
+        self.client.force_login(self.sam)
+        self.client.post(action_url('publish', draft))
+        self.client.get(reverse('events:edit', args=[999]))
+        self.assertEqual(self.trail(), [])

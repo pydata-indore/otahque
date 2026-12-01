@@ -5,6 +5,7 @@ from zoneinfo import (
 )
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -238,3 +239,40 @@ class CopyForm(UtcCleaning, forms.Form):
         """Read the new start in the event's time zone."""
         return in_zone(self.cleaned_data['starts_at'],
                        self.event.timezone)
+
+
+class OrganizerForm(forms.Form):
+    """An administrator names a member by email."""
+
+    email = forms.EmailField(
+        label='Member’s email address'
+    )
+
+    def clean_email(self):
+        """Find the member with this email, or refuse."""
+        email = self.cleaned_data['email'].lower()
+        User = get_user_model()
+        try:
+            self.member = User.objects.get(email=email)
+        except User.DoesNotExist:
+            raise ValidationError(
+                'No member has this email address.'
+            ) from None
+        return email
+
+
+class RemoveOrganizerForm(forms.Form):
+    """Which current organizer of this event to remove.
+
+    Choices from other events are not valid.
+    """
+
+    assignment = forms.ModelChoiceField(queryset=None)
+
+    def __init__(self, *args, event, **kwargs):
+        """Offer only this event's current organizers."""
+        super().__init__(*args, **kwargs)
+        current = event.organizer_assignments.filter(
+            revoked_at__isnull=True
+        )
+        self.fields['assignment'].queryset = current
