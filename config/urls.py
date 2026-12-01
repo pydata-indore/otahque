@@ -18,3 +18,6 @@ urlpatterns = [
     path('', include('events.urls')),
     path('', include('registrations.urls')),
 ]
+
+# The 500 page shows the request's reference (Chapter 39).
+handler500 = 'config.views.server_error'
