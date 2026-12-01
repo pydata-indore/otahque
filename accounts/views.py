@@ -20,9 +20,11 @@ def profile(request):
             messages.success(request, 'Profile saved.')
             return redirect('accounts:profile')
     else:
+        profile = Profile.of(user)
         form = ProfileForm(initial={
             'display_name': user.display_name,
-            'timezone': Profile.of(user).timezone,
+            'timezone': profile.timezone,
+            'phone': profile.phone,
         })
     return render(request, 'accounts/profile.html', {
         'form': form,

@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.google',
     'allauth.socialaccount.providers.github',
     'allauth.mfa',
+    'phonenumber_field',
 ]
 
 # Otahque's own user model, set before the first migration.
@@ -286,3 +287,7 @@ MFA_FORMS = {
     'activate_totp':
         'accounts.forms.OneUseActivateTOTPForm',
 }
+
+# Phone numbers (Chapter 31): a number typed without a
+# country code is read as an Indian number.
+PHONENUMBER_DEFAULT_REGION = 'IN'

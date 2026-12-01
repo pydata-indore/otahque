@@ -1303,3 +1303,46 @@ class GroupTests(TestCase):
         expected = {name: sorted(perms)
                     for name, perms in GROUPS.items()}
         self.assertEqual(found, expected)
+
+
+class ProfilePhoneTests(TestCase):
+    """A phone number on the profile, checked and kept."""
+
+    url = '/accounts/profile/'
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sai = User.objects.create_user(
+            'sai@example.org', PASSWORD, display_name='Sai'
+        )
+
+    def setUp(self):
+        self.client.force_login(self.sai)
+
+    def save(self, phone):
+        """Send the profile form with this phone number."""
+        return self.client.post(self.url, {
+            'display_name': 'Sai', 'timezone': '',
+            'phone': phone,
+        })
+
+    def test_a_national_number_is_kept_in_full(self):
+        self.save('098765 43210')
+        self.assertEqual(Profile.of(self.sai).phone,
+                         '+919876543210')
+        page = self.client.get(self.url)
+        self.assertContains(page, 'type="tel"')
+
+    def test_another_country_needs_its_code(self):
+        self.save('+44 113 496 0000')
+        self.assertEqual(Profile.of(self.sai).phone.as_e164,
+                         '+441134960000')
+
+    def test_a_wrong_number_is_refused(self):
+        response = self.save('12345')
+        self.assertContains(response, 'Enter a valid phone')
+        self.assertEqual(Profile.of(self.sai).phone, '')
+
+    def test_the_number_may_stay_blank(self):
+        response = self.save('')
+        self.assertEqual(response.status_code, 302)

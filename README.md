@@ -36,7 +36,8 @@ going through a pull request and a Qodo review before it reaches the book.
 | Sessions, cookies, and time zones | 28 | Written during the hackathon; chapter drafted |
 | Account security: passwords, sign-in codes, and two factors | 29 | Written during the hackathon; chapter drafted |
 | Permissions, ownership, and roles | 30 | Written during the hackathon; chapter drafted |
-| Forms, accounts, permissions, registration | 31 to 34 | Planned |
+| Event registration and cancellation | 31 | Written during the hackathon; chapter drafted |
+| Forms, accounts, permissions, registration | 32 to 34 | Planned |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

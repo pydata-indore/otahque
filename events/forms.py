@@ -17,6 +17,9 @@ ZONE_CHOICES = [('', 'Choose a time zone')] + [
 
 
 BOX_FORMAT = '%Y-%m-%dT%H:%M'
+# Every time the event form reads in the event's zone.
+TIMES = ['starts_at', 'ends_at', 'registration_opens_at',
+         'registration_closes_at', 'cancellation_deadline']
 
 
 def local_input():
@@ -93,7 +96,9 @@ class EventForm(UtcCleaning, forms.ModelForm):
         model = Event
         fields = ['title', 'description', 'timezone',
                   'starts_at', 'ends_at', 'location',
-                  'capacity']
+                  'capacity', 'registration_opens_at',
+                  'registration_closes_at',
+                  'cancellation_deadline', 'phone_required']
         labels = {'starts_at': 'Starts', 'ends_at': 'Ends'}
         help_texts = {
             'description': 'Needed before the event can be '
@@ -102,9 +107,7 @@ class EventForm(UtcCleaning, forms.ModelForm):
         }
         widgets = {
             'description': forms.Textarea(attrs={'rows': 5}),
-            'starts_at': local_input(),
-            'ends_at': local_input(),
-        }
+        } | {name: local_input() for name in TIMES}
 
     def __init__(self, *args, **kwargs):
         """Show saved times; ask before a zone change."""
@@ -131,8 +134,10 @@ class EventForm(UtcCleaning, forms.ModelForm):
         zone = known_zone(self.saved_zone)
         if zone is None:
             return
-        for name in ('starts_at', 'ends_at'):
+        for name in TIMES:
             moment = getattr(self.instance, name)
+            if moment is None:
+                continue
             local = moment.astimezone(zone)
             local = local.replace(tzinfo=None)
             self.initial[name] = local
@@ -159,7 +164,7 @@ class EventForm(UtcCleaning, forms.ModelForm):
         """Read times in the zone; ask before a new zone."""
         data = super().clean()
         zone = data.get('timezone')
-        for name in ('starts_at', 'ends_at'):
+        for name in TIMES:
             if zone and data.get(name):
                 try:
                     data[name] = self.read_time(

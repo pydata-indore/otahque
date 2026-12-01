@@ -27,7 +27,7 @@ from audit.models import AuditEvent, record
 from .forms import (
     CopyForm, EventForm, OrganizerForm, RemoveOrganizerForm,
 )
-from .models import Event, OrganizerAssignment
+from .models import REASONS, Event, OrganizerAssignment
 
 Action = AuditEvent.Action
 
@@ -85,11 +85,31 @@ def event_detail(request, event_id):
     )
     if not event.is_visible_to(request.user):
         deny(request, Action.VIEW_EVENT, event, hidden=True)
+    now = timezone.now()
     return render(request, 'events/detail.html', {
         'event': event,
-        'now': timezone.now(),
+        'now': now,
         'can_edit': event.can_be_edited_by(request.user),
-    })
+    } | registration_panel(event, request.user, now))
+
+
+def registration_panel(event, user, now):
+    """Return what the event page says about registering."""
+    if not user.is_authenticated:
+        codes = event.open_problems(now)
+        return {'reasons': [REASONS[c] for c in codes]}
+    place = event.place_of(user)
+    codes = [] if place else event.registration_problems(
+        user, now
+    )
+    return {
+        'place': place,
+        'reasons': [REASONS[c] for c in codes
+                    if c != 'phone_missing'],
+        'needs_phone': 'phone_missing' in codes,
+        'unverified': 'unverified' in codes,
+        'can_see_attendees': event.can_see_attendees(user),
+    }
 
 
 @login_required

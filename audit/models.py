@@ -33,6 +33,12 @@ class AuditEvent(models.Model):
         LEAVE_ORGANIZERS = (
             'leave_organizers', 'Leave the Organizers group'
         )
+        VIEW_ATTENDEES = (
+            'view_attendees', 'Open an attendee list'
+        )
+        CANCEL_REGISTRATION = (
+            'cancel_registration', 'Cancel a registration'
+        )
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""
