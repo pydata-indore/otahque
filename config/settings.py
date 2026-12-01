@@ -246,6 +246,12 @@ MAILERS = {
     },
 }
 
+# The address Otahque's emails come from. Empty or unset
+# means Django's default, webmaster@localhost, which makes
+# check --deploy warn (otahque.W003).
+DEFAULT_FROM_EMAIL = (config('DJANGO_FROM_EMAIL', default='')
+                      or 'webmaster@localhost')
+
 
 # Accounts: django-allauth, with Otahque's email-only User.
 # See docs/adr/ADR-003-accounts-allauth.md.
