@@ -11,6 +11,17 @@
   <p class="text-sm">Event times are shown to you in
      {{ zone }}: your profile's zone if you chose one,
      otherwise your browser's, otherwise UTC.</p>
+  {% if missing %}
+    {# Chapter 40: the profile is made on first use, often #}
+    {# empty; say what events may ask for. #}
+    <aside class="finish-card" aria-labelledby="finish">
+      <h2 id="finish">Finish your profile</h2>
+      <p>Events may ask for these, and yours are empty:
+        {{ missing|join:", " }}. Add them once here, and
+        you will not be asked each time you register.</p>
+      <a href="#id_phone" class="btn btn-sm">Fill them in</a>
+    </aside>
+  {% endif %}
   <form method="post" class="card space-y-4 border
         border-base-300 bg-base-100 p-6">
     {% csrf_token %}
