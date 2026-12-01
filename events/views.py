@@ -85,6 +85,10 @@ def list_filters(request):
             for key, value in choice.items():
                 if session.get(key) != value:
                     session[key] = value
+        else:
+            # A malformed link shows every event, as PartsForm
+            # says, and saves nothing.
+            return sent
     return EventFilterForm({
         'show': session.get('event_parts', []),
         'places': '1' if session.get('places_only') else '0',

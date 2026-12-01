@@ -1,5 +1,6 @@
 """Per-event registration questions (Chapter 38)."""
 from datetime import timedelta
+from unittest import mock
 
 from django.test import TestCase
 from django.utils import timezone
@@ -8,6 +9,7 @@ from accounts.models import Profile, User
 from audit.models import AuditEvent
 from config.helpers import admin_url, as_sent, in_group
 from events.models import Event
+from registrations.forms import DetailsForm
 from registrations.models import Registration
 from registrations.models import RegistrationQuestion as Question
 
@@ -251,6 +253,17 @@ class AttendeeTableTests(TestCase):
         for text in ('Python level', 'L2', 'Firm 1'):
             self.assertContains(page, text)
 
+    def test_a_member_with_no_profile_shows_empty(self):
+        # Made without sign-up, as an import or the admin can.
+        member = verified('nobody@example.org')
+        Registration.objects.create(
+            event=self.event, member=member,
+            registered_at=timezone.now(),
+        )
+        self.client.force_login(self.sam)
+        page = self.client.get(url('attendees', self.event.pk))
+        self.assertContains(page, 'Nobody')
+
     def test_a_fixed_number_of_queries(self):
         self.client.force_login(self.sam)
         path = url('attendees', self.event.pk)
@@ -305,6 +318,51 @@ class ChangeAnswersTests(TestCase):
             self.terms.key: {'agreed': True, 'at': 'x'},
         })
         self.assertNotIn(later.key, self.place.answers)
+
+    def test_a_zero_answer_is_kept(self):
+        count = ask(self.event, 'Laptops to bring',
+                    Kind.NUMBER, required=True)
+        self.client.post(self.page,
+                         {f'q_{self.level.pk}': 'Some',
+                          f'q_{count.pk}': '0'})
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.answers[count.key], 0)
+
+    def test_an_archived_answer_stays(self):
+        Question.objects.filter(pk=self.level.pk).update(
+            archived=True)
+        later = ask(self.event, 'Laptop?')
+        self.client.post(self.page,
+                         {f'q_{later.pk}': 'Yes'})
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.answers[self.level.key],
+                         'New')
+
+    def test_the_start_is_checked_again_on_save(self):
+        start = self.event.starts_at
+        late = []
+        is_valid = DetailsForm.is_valid
+
+        def slow_is_valid(form):
+            """Check the form while the start passes."""
+            late.append(True)
+            return is_valid(form)
+
+        def now():
+            """Return a time before the start, then after it."""
+            return start if late else start - timedelta(
+                seconds=1)
+
+        with (mock.patch('registrations.views.timezone.now',
+                         now),
+              mock.patch.object(DetailsForm, 'is_valid',
+                                slow_is_valid)):
+            response = self.client.post(
+                self.page, {f'q_{self.level.pk}': 'Some'})
+        self.assertRedirects(response, url('mine'))
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.answers[self.level.key],
+                         'New')
 
     def test_not_after_the_start(self):
         past = timezone.now() - timedelta(minutes=5)
