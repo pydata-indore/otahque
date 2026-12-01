@@ -22,6 +22,22 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # From Chapter 32 the tests run on PostgreSQL 18, as the
+    # book's own checks do (docs/adr/ADR-005-postgresql.md).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: otahque
+          POSTGRES_PASSWORD: otahque-ci
+          POSTGRES_DB: otahque
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U otahque"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       AS_SANDBOX: >-
         sudo -n -u otahque-sandbox -- env -i
@@ -46,7 +62,23 @@ jobs:
             echo "DJANGO_SECRET_KEY=$key"
             echo "DJANGO_DEBUG=True"
             echo "DJANGO_ALLOWED_HOSTS="
+            echo "DB_ENGINE=django.db.backends.postgresql"
+            echo "DB_NAME=otahque"
+            echo "DB_USER=otahque"
+            echo "DB_PASSWORD=otahque-ci"
+            echo "DB_HOST=localhost"
+            echo "DB_PORT=5432"
           } > .env
+
+      # The tests copy this database, so text sorts as it does
+      # in Otahque's own (Chapter 32).
+      - name: Create the test template database
+        env:
+          PGPASSWORD: otahque-ci
+        run: |
+          psql -h localhost -U otahque -d otahque -c \
+            "CREATE DATABASE otahque_template TEMPLATE template0
+             LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'"
 
       # Generated code runs as this user and cannot read the
       # job's secrets (factory/README.md, "The sandbox user").
