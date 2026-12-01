@@ -9,17 +9,18 @@ from django.shortcuts import (
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
-from django.views.generic import DetailView, ListView
+from django.views.generic import (
+    DetailView, FormView, ListView,
+)
 from django.views.decorators.http import (
     require_http_methods, require_POST,
 )
 
-from accounts.forms import PhoneForm
 from audit.models import AuditEvent
 from events.models import REASONS, Event
 from events.views import deny, page_numbers
 
-from .forms import MyPlacesForm
+from .forms import DetailsForm, MyPlacesForm
 from .models import Registration
 
 Action = AuditEvent.Action
@@ -33,14 +34,19 @@ def event_for(request, event_id):
     return event
 
 
-def take_place(request, event):
-    """Register the member, then say what happened."""
+def take_place(request, event, answers=None):
+    """Register the member, then say what happened.
+
+    If the event still needs a phone number or answers,
+    the member is sent to the details page.
+    """
     try:
-        event.register(request.user, timezone.now())
+        event.register(request.user, timezone.now(), answers)
     except ValidationError as error:
         codes = [e.code for e in error.error_list]
-        if codes == ['phone_missing']:
-            return redirect('registrations:phone', event.pk)
+        if set(codes) <= {'phone_missing', 'answers_needed'}:
+            return redirect('registrations:details',
+                            event.pk)
         if codes == ['already_registered']:
             messages.info(request, REASONS['already_registered'])
         else:
@@ -65,10 +71,10 @@ def register(request, event_id):
 class RegistrationDetailsView(View):
     """Ask for what an event needs, then register.
 
-    Today that is a phone number; Chapter 38 adds the
-    event's own questions. The list runs in order, as the
-    function's decorators did: the method check, sign-in,
-    then dispatch() loads the event.
+    The phone number and profile facts the event asks for,
+    then its own questions (Chapter 38). The list runs in
+    order, as the function's decorators did: the method
+    check, sign-in, then dispatch() loads the event.
     """
 
     def dispatch(self, request, *args, **kwargs):
@@ -78,20 +84,26 @@ class RegistrationDetailsView(View):
 
     def get(self, request, event_id):
         """Show the empty form."""
-        return self.show(PhoneForm())
+        return self.show(self.form())
 
     def post(self, request, event_id):
-        """Keep the number and take a place, or show errors."""
-        form = PhoneForm(request.POST)
+        """Keep the details and take a place, or show errors."""
+        form = self.form(request.POST)
         if form.is_valid():
-            form.save(request.user)
-            return take_place(request, self.event)
+            form.save_profile()
+            return take_place(request, self.event,
+                              form.answers(timezone.now()))
         return self.show(form)
+
+    def form(self, data=None):
+        """Return the form this event asks for."""
+        return DetailsForm(data, event=self.event,
+                           member=self.request.user)
 
     def show(self, form):
         """Render the page with the form."""
         return render(
-            self.request, 'registrations/phone.html',
+            self.request, 'registrations/details.html',
             {'event': self.event, 'form': form},
         )
 
@@ -118,7 +130,7 @@ class MyRegistrationsView(LoginRequiredMixin, ListView):
             'event'
         ).showing(
             self.form.parts(), self.now
-        ).in_list_order(self.now)
+        ).in_list_order(self.now).with_questions()
 
     def get_context_data(self, **kwargs):
         """Add the filter form and the time it is now."""
@@ -189,18 +201,119 @@ def say_cancelled(request, registration, changed):
         messages.success(request, 'Place cancelled.')
 
 
-@login_required
-def attendees(request, event_id):
-    """Show the attendee list to the event's organizers."""
-    event = get_object_or_404(Event, pk=event_id)
-    if not event.is_visible_to(request.user):
-        deny(request, Action.VIEW_ATTENDEES, event,
-             hidden=True)
-    if not event.can_see_attendees(request.user):
-        deny(request, Action.VIEW_ATTENDEES, event)
-    places = event.registrations.active().with_people()
-    return render(request, 'registrations/attendees.html', {
-        'event': event,
-        'places': places,
-        'counts': event.registrations.cancellation_counts(),
-    })
+def own_place(request, registration_id, action):
+    """Return the member's own place, or 404, recorded."""
+    registration = get_object_or_404(
+        Registration.objects.select_related('event'),
+        pk=registration_id,
+    )
+    if registration.member_id != request.user.pk:
+        deny(request, action, registration, hidden=True)
+    return registration
+
+
+class AnswersView(LoginRequiredMixin, FormView):
+    """Change your answers to an event's questions.
+
+    Until the event starts; agreements are not changed
+    (Chapter 38, D38.5 and D38.8).
+    """
+
+    template_name = 'registrations/answers.html'
+    http_method_names = ['get', 'post']
+
+    def dispatch(self, request, *args, **kwargs):
+        """Refuse after the start, once signed in."""
+        if not request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)
+        self.place = own_place(request,
+                               kwargs['registration_id'],
+                               Action.CHANGE_ANSWERS)
+        if timezone.now() >= self.place.event.starts_at:
+            messages.error(request, 'The event has started, '
+                           'so answers can no longer change.')
+            return redirect('registrations:mine')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form(self, form_class=None):
+        """Return the answers form, filled in."""
+        return DetailsForm(
+            **self.get_form_kwargs(), event=self.place.event,
+            member=self.request.user, registration=self.place,
+        )
+
+    def get_context_data(self, **kwargs):
+        """Add the place and its event."""
+        return super().get_context_data(**kwargs) | {
+            'place': self.place,
+            'event': self.place.event,
+        }
+
+    def form_valid(self, form):
+        """Keep the agreements; replace the other answers."""
+        agreed = {key: value for key, value
+                  in self.place.answers.items()
+                  if isinstance(value, dict)}
+        self.place.answers = agreed | form.answers(
+            timezone.now()
+        )
+        self.place.save(update_fields=['answers'])
+        messages.success(self.request, 'Answers saved.')
+        return redirect('registrations:mine')
+
+
+def shown(value):
+    """Return one answer as the attendee list shows it."""
+    if isinstance(value, list):
+        return ', '.join(value)
+    if isinstance(value, dict):
+        return 'Agreed'
+    return '' if value is None else str(value)
+
+
+class AttendeesView(LoginRequiredMixin, ListView):
+    """The attendee list, for the event's organizers.
+
+    One column per profile fact the event asks for, and
+    one per question; archived questions keep their column.
+    """
+
+    template_name = 'registrations/attendees.html'
+    context_object_name = 'places'
+
+    def get(self, request, *args, **kwargs):
+        """Refuse anyone who may not see the list."""
+        event = get_object_or_404(Event, pk=kwargs['event_id'])
+        if not event.is_visible_to(request.user):
+            deny(request, Action.VIEW_ATTENDEES, event,
+                 hidden=True)
+        if not event.can_see_attendees(request.user):
+            deny(request, Action.VIEW_ATTENDEES, event)
+        self.event = event
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        """Return places held now, with member and profile."""
+        return self.event.registrations.active().with_people()
+
+    def get_context_data(self, **kwargs):
+        """Add the columns and a row of answers per place."""
+        context = super().get_context_data(**kwargs)
+        questions = list(self.event.questions.all())
+        facts = self.event.asked_facts()
+        rows = [
+            (place,
+             [getattr(place.member.profile, name)
+              for name in facts],
+             [shown(place.answers.get(question.key))
+              for question in questions])
+            for place in context['places']
+        ]
+        return context | {
+            'event': self.event,
+            'facts': facts,
+            'questions': questions,
+            'rows': rows,
+            'counts': self.event.registrations
+            .cancellation_counts(),
+        }

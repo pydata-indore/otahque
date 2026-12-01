@@ -6,6 +6,8 @@ from django.urls import include, path
 
 admin.site.site_header = 'Otahque administration'
 admin.site.site_title = 'Otahque admin'
+admin.site.index_title = 'Community data'
+admin.site.site_title = 'Otahque admin'
 # Staff sign in through allauth's page, with its limits and
 # two-factor sign-in; the admin's own form is never used.
 admin.site.login = secure_admin_login(admin.site.login)

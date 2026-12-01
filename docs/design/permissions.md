@@ -97,6 +97,15 @@ redaction, and alerts: Chapter 65.
 
 Proved by AttendeeMatrixTests. See registration.md.
 
+Chapter 38: the attendee list also shows the profile
+facts an event asks for and each member's answers, so
+the same rows apply to them. A member changes only their
+own answers (another member's place: 404, recorded).
+
+Administrators read each event's questions in the admin
+(registrations.view_registrationquestion, granted by
+the migration registrations 0005_administrators).
+
 ## Planned rows
 
 - Chapter 46: check-in by assigned organizers; a token

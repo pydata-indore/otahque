@@ -143,3 +143,14 @@ http_method_names = ['get', 'post']. A signed-out
 visitor now gets the sign-in page for every method,
 where the functions answered 405 first; the tables
 declare it, and Chapter 39's middleware does the same.
+
+## Update, Chapter 38
+
+- attendees became AttendeesView (ListView with
+  LoginRequiredMixin), after its method table, because
+  this chapter changed it; it now answers 405 to methods
+  other than GET and HEAD.
+- AnswersView (FormView) is new: a member changes their
+  answers until the event starts.
+- RegistrationDetailsView builds its form at run time
+  from the event's questions.

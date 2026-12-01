@@ -6,7 +6,7 @@ chapters that change how sign-in works (37 and 39).
 """
 from django.test import TestCase
 
-from config.helpers import answers
+from config.helpers import answers, in_group
 from events.models import Event
 from events.tests.test_methods import SIGNED_OUT_FIRST
 
@@ -59,10 +59,10 @@ class MethodTableTests(TestCase):
                 )
 
     def test_the_details_page(self):
-        self.check(url('phone', self.event.pk), DETAILS)
+        self.check(url('details', self.event.pk), DETAILS)
 
     def test_the_details_page_of_a_hidden_draft(self):
-        self.check(url('phone', self.draft.pk),
+        self.check(url('details', self.draft.pk),
                    DETAILS_HIDDEN)
 
     def test_register(self):
@@ -80,3 +80,43 @@ class MyRegistrationsMethodTests(TestCase):
                     answers('/registrations/', sai, method),
                     (signed_out, signed_in),
                 )
+
+
+# The attendee list (Chapter 38), as a ListView: sign-in
+# first; then GET and HEAD for the event's organizers, and
+# 403, recorded, for anyone else.
+ALLOW = 'GET, HEAD, OPTIONS'
+ATTENDEES_OTHER = [
+    (method, 'sign in',
+     '403 recorded' if method in ('GET', 'HEAD')
+     else f'ok {ALLOW}' if method == 'OPTIONS'
+     else f'405 {ALLOW}')
+    for method, _, _ in SIGNED_OUT_FIRST
+]
+
+
+class AttendeesMethodTests(TestCase):
+    """The attendee list's answer to each method, pinned."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.event = soon()
+        cls.sam = in_group('sam@example.org', 'Organizers')
+        cls.event.add_organizer(cls.sam)
+        cls.sai = verified('sai@example.org')
+
+    def check(self, member, table):
+        """Compare the list's answers with each row."""
+        path = url('attendees', self.event.pk)
+        for method, signed_out, signed_in in table:
+            with self.subTest(method):
+                self.assertEqual(
+                    answers(path, member, method),
+                    (signed_out, signed_in),
+                )
+
+    def test_for_an_organizer(self):
+        self.check(self.sam, SIGNED_OUT_FIRST)
+
+    def test_for_anyone_else(self):
+        self.check(self.sai, ATTENDEES_OTHER)

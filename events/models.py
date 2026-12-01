@@ -43,7 +43,12 @@ REASONS = {
     'phone_missing': 'This event asks for your phone '
                      'number.',
     'busy': 'Otahque is busy. Please try again.',
+    'answers_needed': 'This event asks a few questions '
+                      'first.',
 }
+
+# Profile facts an event may ask for (Chapter 38).
+FACTS = ['company', 'college', 'website']
 
 # How long a request waits for an event row that another
 # request has locked, before Otahque says it is busy.
@@ -65,6 +70,12 @@ def phone_of(member):
     # A member made outside sign-up may have no Profile.
     profile = getattr(member, 'profile', None)
     return profile.phone if profile else ''
+
+
+def fact_of(member, name):
+    """Return one of member's profile facts, or ''."""
+    profile = getattr(member, 'profile', None)
+    return getattr(profile, name) if profile else ''
 
 
 def moved(moment, by):
@@ -224,6 +235,15 @@ class Event(models.Model):
     )
     phone_required = models.BooleanField(
         'ask for a phone number', default=False,
+    )
+    asks_company = models.BooleanField(
+        'ask for their company', default=False
+    )
+    asks_college = models.BooleanField(
+        'ask for their college', default=False
+    )
+    asks_website = models.BooleanField(
+        'ask for their website', default=False
     )
 
     objects = EventQuerySet.as_manager()
@@ -469,6 +489,7 @@ class Event(models.Model):
             )
         with transaction.atomic():
             self.organizer_assignments.all().delete()
+            self.questions.all().delete()
             self.delete()
 
     def copy_as_draft(self, member, starts_at):
@@ -486,6 +507,9 @@ class Event(models.Model):
                 location=self.location,
                 capacity=self.capacity,
                 phone_required=self.phone_required,
+                asks_company=self.asks_company,
+                asks_college=self.asks_college,
+                asks_website=self.asks_website,
                 starts_at=starts_at,
                 ends_at=self.ends_at + shift,
                 registration_opens_at=moved(
@@ -496,6 +520,11 @@ class Event(models.Model):
                     self.cancellation_deadline, shift),
             )
             copy.add_organizer(member)
+            for question in self.questions.filter(
+                    archived=False):
+                question.pk = None
+                question.event = copy
+                question.save()
         return copy
 
     def places_taken(self):
@@ -529,10 +558,13 @@ class Event(models.Model):
             problems.append('full')
         return problems
 
-    def registration_problems(self, member, now):
+    def registration_problems(self, member, now,
+                              answers=None):
         """List, by code, why member cannot register now.
 
-        An empty list means member may register.
+        An empty list means member may register. answers
+        are the event's own questions, answered on the
+        details page; None means not asked yet.
         """
         if self.place_of(member):
             return ['already_registered']
@@ -541,7 +573,33 @@ class Event(models.Model):
             problems.append('unverified')
         if self.phone_required and not phone_of(member):
             problems.append('phone_missing')
+        if self.needs_answers(member, answers):
+            problems.append('answers_needed')
         return problems
+
+    def asked_facts(self):
+        """Return the profile facts this event asks for."""
+        return [name for name in FACTS
+                if getattr(self, f'asks_{name}')]
+
+    def needs_answers(self, member, answers):
+        """Return whether member still owes an answer.
+
+        A fact the event asks for must be on the profile;
+        each required question needs an answer. Questions
+        are read here, under the register() lock, so one
+        added a moment ago counts.
+        """
+        if any(not fact_of(member, name)
+               for name in self.asked_facts()):
+            return True
+        questions = self.questions.filter(archived=False)
+        if answers is None:
+            return questions.exists()
+        required = questions.filter(required=True)
+        return any(f'q_{pk}' not in answers
+                   for pk in required.values_list('pk',
+                                                   flat=True))
 
     def locked(self):
         """Return this event's row, locked until commit.
@@ -567,24 +625,27 @@ class Event(models.Model):
                 raise
             raise refusal(['busy']) from None
 
-    def register(self, member, now):
+    def register(self, member, now, answers=None):
         """Give member a place, or raise ValidationError.
 
         The event row is locked first, so requests for it
         take turns, and every check reads the locked row,
         not this copy, which may be out of date. The unique
         rule is still the backstop for the same member.
+        The answers are saved with the place, or neither is.
         """
         with transaction.atomic():
             event = self.locked()
-            problems = event.registration_problems(member,
-                                                   now)
+            problems = event.registration_problems(
+                member, now, answers
+            )
             if problems:
                 raise refusal(problems)
             try:
                 with transaction.atomic():
                     return event.registrations.create(
-                        member=member, registered_at=now
+                        member=member, registered_at=now,
+                        answers=answers or {},
                     )
             except IntegrityError:
                 # Only the one-active-place rule means a

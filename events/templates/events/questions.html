@@ -1,0 +1,29 @@
+<fieldset class="form-section">
+  <legend>Questions for people who register</legend>
+  <p class="text-sm">Up to ten, answered when members
+     register. Ask only what you need to run the event:
+     never health details, ID numbers, or passwords, and an
+     age range rather than a date of birth.</p>
+  {{ questions.management_form }}
+  {{ questions.non_form_errors }}
+  <ol class="question-cards">
+    {% for question in questions %}
+      <li class="question-card">
+        {% for hidden in question.hidden_fields %}
+          {{ hidden }}
+        {% endfor %}
+        {{ question.non_field_errors }}
+        <div class="form-grid">
+          {{ question.label.as_field_group }}
+          {{ question.kind.as_field_group }}
+          {{ question.choices.as_field_group }}
+          {{ question.help_text.as_field_group }}
+          {{ question.required.as_field_group }}
+          {% if question.instance.pk %}
+            {{ question.DELETE.as_field_group }}
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+</fieldset>

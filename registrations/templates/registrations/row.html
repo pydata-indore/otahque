@@ -14,5 +14,9 @@
   {% elif now < place.event.starts_at %}
     <a href="{% url 'registrations:cancel' place.pk %}">
       Cancel my place</a>
+    {% if place.asks %}
+      <a href="{% url 'registrations:answers' place.pk %}">
+        Change my answers</a>
+    {% endif %}
   {% endif %}
 </li>

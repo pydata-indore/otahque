@@ -98,4 +98,18 @@ one UPDATE: a repeat changes nothing.
 
 - Emails to members: Chapters 43-44.
 - Waitlist and check-in: Chapter 46.
-- Registration questions: Chapter 38; download: 41.
+- The download of the attendee table: Chapter 41.
+
+## Registration questions (Chapter 38)
+
+- An event asks for profile facts (company, college,
+  website) and up to ten questions of eight kinds.
+- Register sends a member with something to answer to
+  the details page (answers_needed); the answers and the
+  place are saved together, under the event's lock.
+- A required question added later applies only to new
+  registrations; removing a question archives it and
+  keeps its answers; an answered choice cannot be
+  removed; an agreement keeps the time it was ticked
+  and cannot be unticked.
+- Members change their answers until the start.

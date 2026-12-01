@@ -39,6 +39,9 @@ class AuditEvent(models.Model):
         CANCEL_REGISTRATION = (
             'cancel_registration', 'Cancel a registration'
         )
+        CHANGE_ANSWERS = (
+            'change_answers', 'Change registration answers'
+        )
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""
