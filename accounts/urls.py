@@ -6,5 +6,6 @@ from . import views
 app_name = 'accounts'
 
 urlpatterns = [
-    path('accounts/profile/', views.profile, name='profile'),
+    path('accounts/profile/', views.ProfileView.as_view(),
+         name='profile'),
 ]
