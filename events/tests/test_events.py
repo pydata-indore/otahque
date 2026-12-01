@@ -1,6 +1,7 @@
 """Tests for the events app."""
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 from zoneinfo import ZoneInfo
 
 from django.contrib import admin
@@ -28,7 +29,7 @@ from django.utils import timezone
 from events import views
 from events.forms import CopyForm, EventForm
 from events.models import (
-    ORGANIZERS, Event, OrganizerAssignment,
+    ORGANIZERS, REASONS, Event, OrganizerAssignment, refusal,
 )
 from audit.models import AuditEvent
 from config.helpers import (
@@ -696,6 +697,15 @@ class EventAdminTests(TestCase):
         self.place.refresh_from_db()
         self.assertEqual(self.place.status, 'active')
 
+    def test_a_locked_event_is_busy_not_waiting(self):
+        busy = mock.Mock(side_effect=refusal(['busy']))
+        with mock.patch.object(Event, 'locked', busy):
+            response = self.client.post(self.url, {},
+                                        follow=True)
+        busy.assert_called_once()
+        self.assertRedirects(response, self.url)
+        self.assertContains(response, REASONS['busy'])
+
     def test_events_are_deleted_on_the_site_only(self):
         draft = Event.objects.get(title='Spring planning')
         for event in (self.workshop, draft):
@@ -1090,7 +1100,7 @@ def editor(email='sam@example.org'):
 
 
 def save_clinic(organizer):
-    """Sam's clinic, saved as a draft through EventForm."""
+    """Save Sam's clinic as a draft through EventForm."""
     clinic = EventForm(NEW_EVENT).save()
     clinic.add_organizer(organizer)
     return clinic
