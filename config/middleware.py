@@ -29,7 +29,22 @@ class RequestIDMiddleware:
         finally:
             current_id.reset(token)
         response['X-Request-ID'] = request.id
+        if response.streaming:
+            # A streamed body is made after this returns; keep
+            # the id for the logs written meanwhile.
+            response.streaming_content = with_id(
+                response.streaming_content, request.id
+            )
         return response
+
+
+def with_id(content, request_id):
+    """Yield content with request_id as the current id."""
+    current_id.set(request_id)
+    try:
+        yield from content
+    finally:
+        current_id.set('-')
 
 
 class RequestIDFilter(logging.Filter):
