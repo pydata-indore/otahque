@@ -50,6 +50,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | File uploads and storage | 42 | Written during the hackathon; chapter drafted |
 | Email delivery and templates | 43 | Written during the hackathon; chapter drafted |
 | Background tasks, scheduling, and retries | 44 | Written during the hackathon; chapter drafted |
+| HTMX and progressive enhancement | 45 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -79,7 +80,9 @@ Chapter 27, django-allauth 65.22.1 and disposable-email-domains
 qrcode 8.2), Chapter 31 django-phonenumber-field 9.0.0 with
 phonenumbers 9.0.44, Chapter 32 psycopg 3.3.9,
 Chapter 42 Pillow 13.0.0,
-and Chapter 44 django-tasks-db 0.13.0.
+Chapter 44 django-tasks-db 0.13.0,
+and Chapter 45 django-htmx 1.29.0 (htmx 2.0.11 itself is served
+from `static/otahque/`).
 
 ```
 uv sync --locked

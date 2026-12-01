@@ -17,6 +17,8 @@ urlpatterns = [
          views.EventDetailView.as_view(), name='detail'),
     path('events/<int:event_id>/edit/',
          views.EventUpdateView.as_view(), name='edit'),
+    path('events/<int:event_id>/questions/new/',
+         views.question_row, name='question_row'),
     path('events/<int:event_id>/publish/',
          views.event_publish, name='publish'),
     path('events/<int:event_id>/cancel/',

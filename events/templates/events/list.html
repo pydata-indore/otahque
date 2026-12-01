@@ -4,7 +4,13 @@
 
 {% block content %}
   <h1>Events</h1>
-  <form method="get" class="filters">
+  {# Chapter 45: htmx asks for the results alone and swaps #}
+  {# them in; without JavaScript the form loads the page. #}
+  <form method="get" class="filters"
+        hx-get="{% url 'events:list' %}" hx-target="#results"
+        hx-swap="outerHTML" hx-push-url="true"
+        hx-indicator="#results, #filter-spinner"
+        hx-disabled-elt="find button">
     {% include "includes/show.html" %}
     <input type="hidden" name="places" value="0">
     <label class="flex items-center gap-2">
@@ -13,8 +19,14 @@
              {% if form.places_only %}checked{% endif %}>
       Only events with places left
     </label>
-    <button type="submit" class="btn btn-sm">Filter</button>
+    <button type="submit" class="btn btn-sm">
+      <span id="filter-spinner" aria-hidden="true"
+            class="htmx-indicator loading loading-spinner
+                   loading-xs"></span>
+      Filter</button>
   </form>
+  {% partialdef results inline %}
+  <div id="results" class="results">
   {% if form.places_only %}
     <p class="filter-note text-sm">
       Showing only upcoming events with places left.
@@ -66,5 +78,13 @@
       {% endif %}
     </p>
   {% endfor %}
-  {% include "includes/pagination.html" %}
+  {# The page links swap the results too, and scroll back #}
+  {# to their top.                                         #}
+  <div hx-boost="true" hx-target="#results"
+       hx-swap="outerHTML show:#results:top"
+       hx-indicator="#results">
+    {% include "includes/pagination.html" %}
+  </div>
+  </div>
+  {% endpartialdef %}
 {% endblock %}

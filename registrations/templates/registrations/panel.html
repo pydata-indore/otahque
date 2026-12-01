@@ -1,13 +1,20 @@
-<section class="space-y-3 rounded-box border border-base-300
+{# Chapter 45: htmx swaps this whole section after #}
+{# Register or Cancel; swapped is true only then.  #}
+<section id="registration-panel" class="registration-panel
+                space-y-3 rounded-box border border-base-300
                 bg-base-200 p-4" aria-labelledby="register">
-  <h2 id="register" class="text-lg font-semibold">
+  <h2 id="register" class="text-lg font-semibold"
+      tabindex="-1" {% if swapped %}data-focus{% endif %}>
     Registration</h2>
+  {% for note in notes %}
+    <div class="alert alert-{{ note.level_tag }}">
+      <span>{{ note }}</span></div>
+  {% endfor %}
   {% if place %}
     <p><span class="badge badge-success">You have a
       place</span> Registered
       {{ place.registered_at|date:"j M Y, H:i" }}.</p>
-    <p><a href="{% url 'registrations:cancel' place.pk %}">
-      Cancel my place</a></p>
+    {% include "registrations/cancel_dialog.html" %}
   {% elif reasons %}
     <div class="alert alert-warning items-start"
          role="status">
@@ -37,10 +44,14 @@
       Register</a>
     {% include "registrations/sharing.html" %}
   {% else %}
-    <form method="post"
-          action="{% url 'registrations:register' event.pk %}">
+    {% url 'registrations:register' event.pk as register %}
+    <form method="post" action="{{ register }}"
+          hx-post="{{ register }}"
+          hx-target="#registration-panel" hx-swap="outerHTML"
+          hx-disabled-elt="find button">
       {% csrf_token %}
       <button type="submit" class="btn btn-primary">
+        {% include "includes/spinner.html" %}
         Register</button>
     </form>
     {% include "registrations/sharing.html" %}
