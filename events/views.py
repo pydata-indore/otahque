@@ -159,8 +159,11 @@ def event_edit(request, event_id):
             with transaction.atomic():
                 form.save()
                 after = model_to_dict(event)
+                # confirm_zone is a form field only, not
+                # one of the event's.
                 changed = [name for name in form.fields
-                           if before[name] != after[name]]
+                           if name in before
+                           and before[name] != after[name]]
                 record(request.user, Action.EDIT_EVENT,
                        event, fields=changed)
             messages.success(request, 'Changes saved.')
