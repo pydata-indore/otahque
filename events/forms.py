@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from .images import cleaned_image
 from .models import CAPACITY_MESSAGE, Event
 
 ZONE_CHOICES = [('', 'Choose a time zone')] + [
@@ -355,3 +356,37 @@ class MyEventsForm(PartsForm):
             ('cancelled', 'Cancelled'),
             ('past', 'Past'),
         ]
+
+
+PICTURE_HELP = ('JPEG, PNG, or WebP, up to 5 MB. Otahque keeps '
+                'a copy at most 1600 pixels wide, without '
+                'location or camera details.')
+
+
+class PictureForm(forms.Form):
+    """One uploaded picture, checked by cleaned_image().
+
+    A FileField, not an ImageField: Django's ImageField
+    decodes the file itself, before Otahque's checks.
+    """
+
+    image = forms.FileField(
+        label='Picture', help_text=PICTURE_HELP,
+        widget=forms.FileInput(attrs={
+            'accept': 'image/jpeg,image/png,image/webp',
+        }),
+    )
+
+    def clean_image(self):
+        """Return Otahque's own copy of the picture."""
+        return cleaned_image(self.cleaned_data['image'])
+
+
+class GalleryPhotoForm(PictureForm):
+    """A gallery photo and what it shows (Chapter 42)."""
+
+    alt_text = forms.CharField(
+        label='Description', max_length=200,
+        help_text='What the photo shows, for people who '
+                  'cannot see it.',
+    )

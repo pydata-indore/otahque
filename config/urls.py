@@ -4,6 +4,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from . import views
+
 admin.site.site_header = 'Otahque administration'
 admin.site.site_title = 'Otahque admin'
 admin.site.index_title = 'Community data'
@@ -18,6 +20,8 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('', include('events.urls')),
     path('', include('registrations.urls')),
+    path('media/<str:folder>/<str:name>', views.media,
+         name='media'),
 ]
 
 # The 500 page shows the request's reference (Chapter 39).

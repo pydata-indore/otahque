@@ -249,3 +249,7 @@ conformance/
 .coverage
 .coverage.*
 htmlcov/
+
+# Uploaded pictures (Chapter 42): members' files, never
+# committed
+media/

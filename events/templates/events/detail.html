@@ -5,6 +5,11 @@
 {% block content %}
   <article class="card space-y-4 border border-base-300
                   bg-base-100 p-6">
+    {% if event.cover %}
+      {# Decorative: the title below says what it is. #}
+      <img class="event-cover" src="{{ event.cover.url }}"
+           alt="">
+    {% endif %}
     {% if event.status == 'draft' %}
       <p class="rounded-box border border-base-content
                 px-3 py-1 text-sm">
@@ -16,10 +21,17 @@
     {% endif %}
     <header class="space-y-1">
       <h1>{{ event.title }}</h1>
-      {% with names=event.organizer_names %}
-        {% if names %}
-          <p class="text-sm">
-            Organized by {{ names|join:", " }}</p>
+      {% with people=event.organizer_people %}
+        {% if people %}
+          <div class="organized-by">
+            <span class="text-sm">Organized by</span>
+            <ul>
+              {% for person in people %}
+                <li>{% include "includes/avatar.html" %}
+                  {{ person.name }}</li>
+              {% endfor %}
+            </ul>
+          </div>
         {% endif %}
       {% endwith %}
     </header>
@@ -30,6 +42,7 @@
           <p>{{ event.description|linebreaksbr }}</p>
         {% endif %}
         {% include "events/facts.html" %}
+        {% include "events/gallery.html" %}
       </div>
       {% include "registrations/panel.html" %}
     </div>
@@ -40,6 +53,8 @@
             Edit event</a>
           <a href="{% url 'events:copy' event.pk %}">
             Copy as a new draft</a>
+          <a href="{% url 'events:pictures' event.pk %}">
+            Cover and photos</a>
           {% if event.status == 'draft' %}
             <a href="{% url 'events:delete' event.pk %}">
               Delete draft</a>

@@ -47,6 +47,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Middleware and context processors | 39 | Written during the hackathon; chapter drafted |
 | Signals, application lifecycle, and system checks | 40 | Written during the hackathon; chapter drafted |
 | Management commands and data import/export | 41 | Written during the hackathon; chapter drafted |
+| File uploads and storage | 42 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -74,7 +75,8 @@ Once the code is merged, you need [uv](https://docs.astral.sh/uv/) 0.13.5. uv in
 Chapter 27, django-allauth 65.22.1 and disposable-email-domains
 0.0.295. Chapter 29 adds allauth's `mfa` extra (fido2 2.2.1 and
 qrcode 8.2), Chapter 31 django-phonenumber-field 9.0.0 with
-phonenumbers 9.0.44, and Chapter 32 psycopg 3.3.9.
+phonenumbers 9.0.44, Chapter 32 psycopg 3.3.9,
+and Chapter 42 Pillow 13.0.0.
 
 ```
 uv sync --locked
