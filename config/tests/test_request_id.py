@@ -35,6 +35,16 @@ class RequestIDTests(TestCase):
         self.assertEqual(body, response['X-Request-ID'])
         self.assertEqual(current_id.get(), '-')
 
+    def test_a_streamed_body_restores_the_outer_id(self):
+        request = RequestFactory().get('/')
+        response = RequestIDMiddleware(streamed)(request)
+        token = current_id.set('outer')
+        try:
+            b''.join(response.streaming_content)
+            self.assertEqual(current_id.get(), 'outer')
+        finally:
+            current_id.reset(token)
+
     def test_the_header_holds_a_new_id_each_time(self):
         first = self.client.get(reverse('events:list'))
         second = self.client.get(reverse('events:list'))

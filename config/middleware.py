@@ -40,11 +40,12 @@ class RequestIDMiddleware:
 
 def with_id(content, request_id):
     """Yield content with request_id as the current id."""
+    outer = current_id.get()
     current_id.set(request_id)
     try:
         yield from content
     finally:
-        current_id.set('-')
+        current_id.set(outer)
 
 
 class RequestIDFilter(logging.Filter):
