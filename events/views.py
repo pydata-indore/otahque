@@ -7,7 +7,7 @@ from allauth.account.decorators import (
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import (
-    PermissionRequiredMixin,
+    LoginRequiredMixin, PermissionRequiredMixin,
 )
 from django.core.exceptions import (
     PermissionDenied, ValidationError,
@@ -19,10 +19,11 @@ from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
 from django.utils import timezone
-from django.views.generic import DetailView, ListView
-from django.views.decorators.http import (
-    require_http_methods, require_POST,
+from django.views.generic import (
+    CreateView, DeleteView, DetailView, FormView, ListView,
+    UpdateView,
 )
+from django.views.decorators.http import require_POST
 
 from audit.models import AuditEvent, record
 
@@ -177,25 +178,35 @@ def registration_panel(event, user, now):
     }
 
 
-@login_required
-def event_create(request):
-    """Create an event, for members who may add events."""
-    if not request.user.has_perm('events.add_event'):
-        deny(request, Action.CREATE_EVENT)
-    if request.method == 'POST':
-        form = EventForm(request.POST)
-        if form.is_valid():
-            with transaction.atomic():
-                event = form.save()
-                event.add_organizer(request.user)
-                record(request.user, Action.CREATE_EVENT,
-                       event)
-            messages.success(request, 'Draft saved.')
-            return redirect(event)
-    else:
-        form = EventForm()
-    return render(request, 'events/form.html',
-                  {'form': form})
+class EventCreateView(LoginRequiredMixin, CreateView):
+    """Create an event, for members who may add events.
+
+    dispatch() here runs before LoginRequiredMixin's, so it
+    lets visitors through to be sent to sign in, and refuses
+    a signed-in member without add_event, recorded.
+    """
+
+    form_class = EventForm
+    template_name = 'events/form.html'
+    http_method_names = ['get', 'post']
+
+    def dispatch(self, request, *args, **kwargs):
+        """Refuse members who may not add events."""
+        user = request.user
+        if (user.is_authenticated
+                and not user.has_perm('events.add_event')):
+            deny(request, Action.CREATE_EVENT)
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        """Save the draft; its author becomes an organizer."""
+        with transaction.atomic():
+            event = form.save()
+            event.add_organizer(self.request.user)
+            record(self.request.user, Action.CREATE_EVENT,
+                   event)
+        messages.success(self.request, 'Draft saved.')
+        return redirect(event)
 
 
 def event_to_manage(request, event_id, action):
@@ -209,6 +220,24 @@ def event_to_manage(request, event_id, action):
     if not event.can_be_edited_by(request.user):
         deny(request, action, event)
     return event
+
+
+class ManageEventMixin:
+    """Fetch the address's event if this member may change it.
+
+    Write it left of the generic view: LoginRequiredMixin,
+    then this mixin, then the view. A refusal is recorded
+    as an attempt at manage_action: 404 if the event is
+    hidden, 403 if not (Chapter 30).
+    """
+
+    manage_action = None
+
+    def get_object(self, queryset=None):
+        """Return the event, or refuse with deny()."""
+        return event_to_manage(self.request,
+                               self.kwargs['event_id'],
+                               self.manage_action)
 
 
 STALE = ('This event was changed after you opened this '
@@ -249,40 +278,59 @@ def save_edit(request, event):
     return None
 
 
-@login_required
-def event_edit(request, event_id):
-    """Edit the event, for those who may change it."""
-    event = event_to_manage(request, event_id,
-                            Action.EDIT_EVENT)
-    title = event.title
-    if request.method == 'POST':
+class EventUpdateView(LoginRequiredMixin, ManageEventMixin,
+                      UpdateView):
+    """Edit the event, for those who may change it.
+
+    GET is UpdateView's own. post() keeps save_edit(), so
+    the form is checked on the locked row (Chapter 33).
+    """
+
+    form_class = EventForm
+    template_name = 'events/edit.html'
+    manage_action = Action.EDIT_EVENT
+    http_method_names = ['get', 'post']
+
+    def get_object(self, queryset=None):
+        """Fetch the event; keep its title for the page."""
+        event = super().get_object(queryset)
+        self.title = event.title
+        return event
+
+    def post(self, request, *args, **kwargs):
+        """Save under the lock, or show the form again."""
+        self.object = self.get_object()
         try:
-            form = save_edit(request, event)
+            form = save_edit(request, self.object)
         except ValidationError as error:
             refuse(request, error)
             # Keep the version this page was opened at, so a
             # retry is still checked against later saves.
             seen = VersionForm(request.POST)
             if seen.is_valid():
-                event.version = seen.cleaned_data['version']
-            form = EventForm(request.POST, instance=event)
+                self.object.version = (
+                    seen.cleaned_data['version'])
+            form = EventForm(request.POST,
+                             instance=self.object)
         if form is None:
             messages.success(request, 'Changes saved.')
-            return redirect(event)
+            return redirect(self.object)
         if not form.is_bound:
             # Refused as out of date: the new form holds the
             # event as saved, read under the lock, so the
             # heading and count come from it too.
-            event = form.instance
-            title = event.title
-    else:
-        form = EventForm(instance=event)
-    return render(request, 'events/edit.html', {
-        'form': form,
-        'title': title,
-        'event_id': event.pk,
-        'taken': event.places_taken(),
-    })
+            self.object = form.instance
+            self.title = self.object.title
+        return self.render_to_response(
+            self.get_context_data(form=form)
+        )
+
+    def get_context_data(self, **kwargs):
+        """Add the title as saved, and the places taken."""
+        return super().get_context_data(**kwargs) | {
+            'title': self.title,
+            'taken': self.object.places_taken(),
+        }
 
 
 class MyEventsView(PermissionRequiredMixin, ListView):
@@ -362,63 +410,106 @@ def event_cancel(request, event_id):
     return redirect(event)
 
 
-@require_http_methods(['GET', 'POST'])
-@login_required
-def event_delete(request, event_id):
-    """Confirm, then delete a draft; or say why not."""
-    event = event_to_manage(request, event_id,
-                            Action.DELETE_EVENT)
-    if request.method == 'POST':
+class EventDeleteView(LoginRequiredMixin, ManageEventMixin,
+                      DeleteView):
+    """Confirm, then delete a draft; or say why not.
+
+    Only GET and POST: DeleteView would answer DELETE by
+    calling Event.delete() directly, without form_valid(),
+    so without the draft rule and the record.
+    """
+
+    template_name = 'events/delete.html'
+    manage_action = Action.DELETE_EVENT
+    http_method_names = ['get', 'post']
+
+    def get(self, request, *args, **kwargs):
+        """Confirm a draft; send anything else back."""
+        self.object = self.get_object()
+        if self.object.status != Event.Status.DRAFT:
+            refuse(request, ValidationError(
+                'Only a draft can be deleted.'
+            ))
+            return redirect(self.object)
+        return self.render_to_response(
+            self.get_context_data()
+        )
+
+    def form_valid(self, form):
+        """Record, then delete the draft; or say why not."""
+        event = self.object
         try:
             with transaction.atomic():
                 # Recorded first: deleting clears event.pk.
-                record(request.user, Action.DELETE_EVENT,
-                       event, title=event.title)
+                record(self.request.user,
+                       Action.DELETE_EVENT, event,
+                       title=event.title)
                 event.delete_draft()
         except ValidationError as error:
-            refuse(request, error)
+            refuse(self.request, error)
             return redirect(event)
-        messages.success(request, 'Draft deleted.')
+        messages.success(self.request, 'Draft deleted.')
         return redirect('events:manage')
-    if event.status != Event.Status.DRAFT:
-        refuse(request, ValidationError(
-            'Only a draft can be deleted.'
-        ))
-        return redirect(event)
-    return render(request, 'events/delete.html',
-                  {'event': event})
 
 
-@require_http_methods(['GET', 'POST'])
-@login_required
-def event_copy(request, event_id):
+class EventCopyView(LoginRequiredMixin, ManageEventMixin,
+                    FormView):
     """Ask for a start, then copy the event as a draft.
 
-    A copy is a new event, so it also needs add_event, as the
-    New event page does.
+    A FormView never calls get_object(), so get() and
+    post() fetch the event first; the method check still
+    comes before them, in dispatch().
     """
-    event = event_to_manage(request, event_id,
-                            Action.COPY_EVENT)
-    if not request.user.has_perm('events.add_event'):
-        deny(request, Action.COPY_EVENT, event)
-    if request.method == 'POST':
-        form = CopyForm(request.POST, event=event)
-        if form.is_valid():
-            with transaction.atomic():
-                copy = event.copy_as_draft(
-                    request.user,
-                    form.cleaned_data['starts_at'],
-                )
-                record(request.user, Action.COPY_EVENT,
-                       copy, source=event.pk)
-            messages.success(
-                request, 'Copied as a new draft.'
+
+    form_class = CopyForm
+    template_name = 'events/copy.html'
+    manage_action = Action.COPY_EVENT
+    http_method_names = ['get', 'post']
+
+    def get(self, request, *args, **kwargs):
+        """Fetch the event, then show the form."""
+        self.object = self.get_object()
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        """Fetch the event, then check the form."""
+        self.object = self.get_object()
+        return super().post(request, *args, **kwargs)
+
+    def get_object(self, queryset=None):
+        """Return the event; a copy also needs add_event.
+
+        A copy is a new event, as on the New event page.
+        """
+        event = super().get_object(queryset)
+        if not self.request.user.has_perm('events.add_event'):
+            deny(self.request, Action.COPY_EVENT, event)
+        return event
+
+    def get_form_kwargs(self):
+        """Give the form the event, for its default start."""
+        return super().get_form_kwargs() | {
+            'event': self.object
+        }
+
+    def get_context_data(self, **kwargs):
+        """Add the event to the page."""
+        return super().get_context_data(**kwargs) | {
+            'event': self.object
+        }
+
+    def form_valid(self, form):
+        """Copy the event as a draft, then open it to edit."""
+        with transaction.atomic():
+            copy = self.object.copy_as_draft(
+                self.request.user,
+                form.cleaned_data['starts_at'],
             )
-            return redirect('events:edit', copy.pk)
-    else:
-        form = CopyForm(event=event)
-    return render(request, 'events/copy.html',
-                  {'event': event, 'form': form})
+            record(self.request.user, Action.COPY_EVENT,
+                   copy, source=self.object.pk)
+        messages.success(self.request,
+                         'Copied as a new draft.')
+        return redirect('events:edit', copy.pk)
 
 
 def organizer_access(view):

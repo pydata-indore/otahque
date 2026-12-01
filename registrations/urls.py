@@ -15,7 +15,8 @@ urlpatterns = [
          views.MyRegistrationsView.as_view(),
          name='mine'),
     path('registrations/<int:registration_id>/cancel/',
-         views.cancel_registration, name='cancel'),
+         views.CancelRegistrationView.as_view(),
+         name='cancel'),
     path('events/<int:event_id>/registrations/',
          views.attendees, name='attendees'),
 ]

@@ -49,3 +49,14 @@ the Organizer access page.
   module (option B).
 - Communities (Chapters 67-68) make organizing rights
   per community.
+
+## Update, Chapter 37
+
+The editing pages became classes. ManageEventMixin fetches
+the event through event_to_manage(), so the rule is still
+the Event methods and deny() (404 or 403, recorded). It is
+written left of the generic view; a test checks that its
+get_object() is the one each view uses. The option of
+UserPassesTestMixin was compared in the chapter and not
+used: it answers 403 for a hidden draft and records
+nothing.

@@ -9,7 +9,7 @@ from django.shortcuts import (
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
-from django.views.generic import ListView
+from django.views.generic import DetailView, ListView
 from django.views.decorators.http import (
     require_http_methods, require_POST,
 )
@@ -130,35 +130,51 @@ class MyRegistrationsView(LoginRequiredMixin, ListView):
         }
 
 
-@require_http_methods(['GET', 'POST'])
-@login_required
-def cancel_registration(request, registration_id):
-    """Confirm, then cancel the member's own place."""
-    registration = get_object_or_404(
-        Registration.objects.select_related('event'),
-        pk=registration_id,
-    )
-    if registration.member_id != request.user.pk:
-        # Someone else's place: answered as if missing.
-        deny(request, Action.CANCEL_REGISTRATION,
-             registration, hidden=True)
-    now = timezone.now()
-    if request.method == 'POST':
+class CancelRegistrationView(LoginRequiredMixin, DetailView):
+    """Confirm, then cancel the member's own place.
+
+    get_object() answers someone else's place as if it were
+    missing, and records the attempt (Chapter 31).
+    """
+
+    template_name = 'registrations/cancel.html'
+    pk_url_kwarg = 'registration_id'
+    http_method_names = ['get', 'post']
+
+    def get_queryset(self):
+        """Return places with their events, in one query."""
+        return Registration.objects.select_related('event')
+
+    def get_object(self, queryset=None):
+        """Return the place, or 404 if it is not theirs."""
+        registration = super().get_object(queryset)
+        if registration.member_id != self.request.user.pk:
+            deny(self.request, Action.CANCEL_REGISTRATION,
+                 registration, hidden=True)
+        return registration
+
+    def get_context_data(self, **kwargs):
+        """Add what the page says about the deadline."""
+        now = timezone.now()
+        event = self.object.event
+        deadline = event.cancellation_deadline
+        return super().get_context_data(**kwargs) | {
+            'registration': self.object,
+            'event': event,
+            'started': now >= event.starts_at,
+            'late': deadline is not None and now >= deadline,
+        }
+
+    def post(self, request, *args, **kwargs):
+        """Cancel the place, then say what happened."""
+        registration = self.get_object()
         try:
-            changed = registration.cancel(now)
+            changed = registration.cancel(timezone.now())
         except ValidationError as error:
             messages.error(request, error.messages[0])
         else:
             say_cancelled(request, registration, changed)
         return redirect('registrations:mine')
-    event = registration.event
-    deadline = event.cancellation_deadline
-    return render(request, 'registrations/cancel.html', {
-        'registration': registration,
-        'event': event,
-        'started': now >= event.starts_at,
-        'late': deadline is not None and now >= deadline,
-    })
 
 
 def say_cancelled(request, registration, changed):
