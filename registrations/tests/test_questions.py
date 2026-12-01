@@ -364,6 +364,26 @@ class ChangeAnswersTests(TestCase):
         self.assertEqual(self.place.answers[self.level.key],
                          'New')
 
+    def test_a_start_moved_meanwhile_is_seen(self):
+        is_valid = DetailsForm.is_valid
+        past = timezone.now() - timedelta(minutes=5)
+
+        def moved_meanwhile(form):
+            """Move the start into the past, then check."""
+            Event.objects.filter(pk=self.event.pk).update(
+                starts_at=past, registration_closes_at=past,
+                cancellation_deadline=past)
+            return is_valid(form)
+
+        with mock.patch.object(DetailsForm, 'is_valid',
+                               moved_meanwhile):
+            response = self.client.post(
+                self.page, {f'q_{self.level.pk}': 'Some'})
+        self.assertRedirects(response, url('mine'))
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.answers[self.level.key],
+                         'New')
+
     def test_not_after_the_start(self):
         past = timezone.now() - timedelta(minutes=5)
         type(self.event).objects.filter(
