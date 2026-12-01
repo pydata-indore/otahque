@@ -997,9 +997,12 @@ class RaceTests(TransactionTestCase):
             at_once(self.register(sai), lower_capacity)
         self.event.refresh_from_db()
         # Either order is fair: Sai's place, then the edit
-        # refused; or the edit, then "full". Never both.
-        self.assertLessEqual(self.event.places_taken(),
-                             self.event.capacity)
+        # refused; or the edit, then "full". Never both, and
+        # never neither: one of the two requests succeeds.
+        self.assertIn(
+            (self.event.capacity, self.event.places_taken()),
+            [(2, 2), (1, 1)],
+        )
 
     def test_a_cancel_during_a_request_only_refuses(self):
         raj = verified('raj@example.org')
