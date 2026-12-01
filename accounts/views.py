@@ -29,7 +29,9 @@ def profile(request):
         'two_factor': Authenticator.objects.filter(
             user=user, type=Authenticator.Type.TOTP,
         ).exists(),
-        'unconfirmed': EmailAddress.objects.filter(
-            user=user, verified=False,
+        # A member from createsuperuser has no address record
+        # at all, which also blocks two-factor sign-in.
+        'unconfirmed': not EmailAddress.objects.filter(
+            user=user, verified=True,
         ).exists(),
     })
