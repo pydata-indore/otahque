@@ -69,8 +69,12 @@ def take_place(request, event, answers=None):
     whole page (HX-Redirect).
     """
     try:
-        place = event.register(request.user, timezone.now(),
-                               answers)
+        # The email's Delivery row is written with the place,
+        # so a crash in between cannot lose it (Chapter 44).
+        with transaction.atomic():
+            place = event.register(request.user,
+                                   timezone.now(), answers)
+            emails.place_confirmed(place)
     except ValidationError as error:
         codes = [e.code for e in error.error_list]
         if set(codes) <= {'phone_missing', 'answers_needed'}:
@@ -91,7 +95,6 @@ def take_place(request, event, answers=None):
                 messages.error(request, message)
     else:
         messages.success(request, 'You have a place.')
-        emails.place_confirmed(place)
     if request.htmx:
         return swapped_panel(request, event)
     return redirect(event)
@@ -219,7 +222,10 @@ class CancelRegistrationView(DetailView):
         """Cancel the place, then say what happened."""
         registration = self.get_object()
         try:
-            changed = registration.cancel(timezone.now())
+            with transaction.atomic():
+                changed = registration.cancel(timezone.now())
+                if changed:
+                    emails.place_cancelled(registration)
         except ValidationError as error:
             messages.error(request, error.messages[0])
         else:
@@ -236,7 +242,6 @@ def say_cancelled(request, registration, changed):
         messages.info(request,
                       'This place was already cancelled.')
         return
-    emails.place_cancelled(registration)
     if registration.is_late():
         messages.success(request, 'Place cancelled. It '
                          'counts as a late cancellation.')

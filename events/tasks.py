@@ -1,11 +1,11 @@
-"""Otahque's background work (Chapter 44).
+"""Otahque's background work (Chapter 44)."""
 
-Every email is a Delivery row, written in the transaction
-of the change it is about, and a task, enqueued after
-commit, that sends it. If the process dies between the
-commit and the enqueue, send_due_reminders finds the row
-still queued and enqueues it again: the row is the outbox.
-"""
+# Every email is a Delivery row, written in the transaction
+# of the change it is about, and a task, enqueued after
+# commit, that sends it. If the process dies between the
+# commit and the enqueue, send_due_reminders finds the row
+# still queued and enqueues it again: the row is the outbox.
+
 from datetime import timedelta
 
 from django.db import transaction
@@ -111,8 +111,11 @@ def requeue_stale(now):
     count = 0
     for delivery_id in stale.values_list('pk', flat=True):
         with transaction.atomic():
-            Delivery.objects.filter(pk=delivery_id).update(
+            # Still stale? A worker may have set a retry time
+            # since the list was read.
+            moved = stale.filter(pk=delivery_id).update(
                 due_at=now)
-            emails.after_commit(enqueue, delivery_id)
-        count += 1
+            if moved:
+                emails.after_commit(enqueue, delivery_id)
+        count += moved
     return count
