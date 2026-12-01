@@ -98,7 +98,7 @@ one UPDATE: a repeat changes nothing.
 
 - Emails to members: Chapters 43-44.
 - Waitlist and check-in: Chapter 46.
-- The download of the attendee table: Chapter 41.
+- A web upload of a spreadsheet: after Chapter 44.
 
 ## Registration questions (Chapter 38)
 
@@ -113,3 +113,17 @@ one UPDATE: a repeat changes nothing.
   removed; an agreement keeps the time it was ticked
   and cannot be unticked.
 - Members change their answers until the start.
+
+## Download and import (Chapter 41)
+
+- AttendeesDownloadView streams the attendee table as
+  CSV, with the page's own columns (registrations/
+  table.py). The same people as the page; each GET is
+  an allowed download_attendees record with its row
+  count. A BOM starts the file; typed text starting
+  = + - @, tab, or CR gets an apostrophe; phone numbers
+  are written +44 7700 900123 and not guarded.
+- Registration.source: site or import. The
+  import_registrations command (docs/runbooks/import.md)
+  calls Event.register(..., source='import'), which
+  ignores only not_open and closed.

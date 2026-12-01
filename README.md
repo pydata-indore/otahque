@@ -46,6 +46,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Advanced admin and formsets | 38 | Written during the hackathon; chapter drafted |
 | Middleware and context processors | 39 | Written during the hackathon; chapter drafted |
 | Signals, application lifecycle, and system checks | 40 | Written during the hackathon; chapter drafted |
+| Management commands and data import/export | 41 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

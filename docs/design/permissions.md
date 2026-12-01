@@ -124,3 +124,11 @@ and allauth's own pages. The per-view sign-in checks
 (LoginRequiredMixin, login_required) were removed;
 permission checks stay in the views. A visitor now gets
 the sign-in page for every method on every other page.
+
+## The attendee download (Chapter 41)
+
+The download answers exactly as the attendee list does
+(DownloadMethodTests): its organizers and the
+administrator, GET and HEAD; anyone else 403, recorded,
+or 404 for a hidden draft. Each GET is recorded as an
+allowed download_attendees event.

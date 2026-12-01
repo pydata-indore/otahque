@@ -3,6 +3,7 @@ import logging
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import StreamingHttpResponse
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
@@ -17,7 +18,7 @@ from django.views.decorators.http import (
     require_http_methods, require_POST,
 )
 
-from audit.models import AuditEvent
+from audit.models import AuditEvent, record
 from events.models import (
     LOCK_NOT_AVAILABLE, LOCK_TIMEOUT, REASONS, Event,
 )
@@ -25,6 +26,7 @@ from events.views import deny, page_numbers
 
 from .forms import DetailsForm, MyPlacesForm
 from .models import Registration
+from .table import columns, csv_lines, extra_cells
 
 Action = AuditEvent.Action
 log = logging.getLogger('otahque.registrations')
@@ -301,13 +303,18 @@ def locked_place(pk):
             .select_related('event').get(pk=pk))
 
 
-def shown(value):
-    """Return one answer as the attendee list shows it."""
-    if isinstance(value, list):
-        return ', '.join(value)
-    if isinstance(value, dict):
-        return 'Agreed'
-    return '' if value is None else str(value)
+def attendees_of(request, event_id, action):
+    """Return the event, if this member may see its list.
+
+    The page and the download refuse the same people, each
+    refusal recorded as an attempt at action.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    if not event.is_visible_to(request.user):
+        deny(request, action, event, hidden=True)
+    if not event.can_see_attendees(request.user):
+        deny(request, action, event)
+    return event
 
 
 class AttendeesView(ListView):
@@ -322,13 +329,8 @@ class AttendeesView(ListView):
 
     def get(self, request, *args, **kwargs):
         """Refuse anyone who may not see the list."""
-        event = get_object_or_404(Event, pk=kwargs['event_id'])
-        if not event.is_visible_to(request.user):
-            deny(request, Action.VIEW_ATTENDEES, event,
-                 hidden=True)
-        if not event.can_see_attendees(request.user):
-            deny(request, Action.VIEW_ATTENDEES, event)
-        self.event = event
+        self.event = attendees_of(request, kwargs['event_id'],
+                                  Action.VIEW_ATTENDEES)
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -338,19 +340,9 @@ class AttendeesView(ListView):
     def get_context_data(self, **kwargs):
         """Add the columns and a row of answers per place."""
         context = super().get_context_data(**kwargs)
-        questions = list(self.event.questions.all())
-        facts = self.event.asked_facts()
-        rows = [
-            (place,
-             # A member made outside sign-up may have no
-             # profile; their facts show empty.
-             [getattr(getattr(place.member, 'profile', None),
-                      name, '')
-              for name in facts],
-             [shown(place.answers.get(question.key))
-              for question in questions])
-            for place in context['places']
-        ]
+        facts, questions = columns(self.event)
+        rows = [(place, *extra_cells(place, facts, questions))
+                for place in context['places']]
         return context | {
             'event': self.event,
             'facts': facts,
@@ -359,3 +351,28 @@ class AttendeesView(ListView):
             'counts': self.event.registrations
             .cancellation_counts(),
         }
+
+
+class AttendeesDownloadView(View):
+    """The attendee table as a CSV file (Chapter 41).
+
+    The same people as the page may download it; each
+    download is recorded, with how many rows it held.
+    """
+
+    def get(self, request, event_id):
+        """Record the download, then stream the file."""
+        event = attendees_of(request, event_id,
+                             Action.DOWNLOAD_ATTENDEES)
+        places = event.registrations.active().with_people()
+        if request.method == 'GET':
+            record(request.user, Action.DOWNLOAD_ATTENDEES,
+                   event, rows=places.count())
+        response = StreamingHttpResponse(
+            csv_lines(event, places),
+            content_type='text/csv; charset=utf-8',
+        )
+        response['Content-Disposition'] = (
+            f'attachment; filename="attendees-{event.pk}.csv"'
+        )
+        return response
