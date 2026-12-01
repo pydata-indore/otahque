@@ -13,28 +13,30 @@ from events.tests.test_methods import SIGNED_OUT_FIRST
 from .test_registrations import soon, url, verified
 
 # A method, then the answer signed out and the answer
-# signed in as a member with no phone number yet.
+# signed in as a member with no phone number yet. Since
+# Chapter 39 the middleware answers a visitor first:
+# sign in, whatever the method.
 DETAILS = [
     ('GET', 'sign in', 'ok'),
-    ('HEAD', '405 GET, POST', '405 GET, POST'),
+    ('HEAD', 'sign in', '405 GET, POST'),
     ('POST', 'sign in', 'ok'),
-    ('PUT', '405 GET, POST', '405 GET, POST'),
-    ('PATCH', '405 GET, POST', '405 GET, POST'),
-    ('DELETE', '405 GET, POST', '405 GET, POST'),
-    ('OPTIONS', '405 GET, POST', '405 GET, POST'),
-    ('TRACE', '405 GET, POST', '405 GET, POST'),
+    ('PUT', 'sign in', '405 GET, POST'),
+    ('PATCH', 'sign in', '405 GET, POST'),
+    ('DELETE', 'sign in', '405 GET, POST'),
+    ('OPTIONS', 'sign in', '405 GET, POST'),
+    ('TRACE', 'sign in', '405 GET, POST'),
 ]
 DETAILS_HIDDEN = [
     ('GET', 'sign in', '404 recorded'),
     ('POST', 'sign in', '404 recorded'),
-    ('PUT', '405 GET, POST', '405 GET, POST'),
+    ('PUT', 'sign in', '405 GET, POST'),
 ]
 REGISTER = [
-    ('GET', '405 POST', '405 POST'),
-    ('HEAD', '405 POST', '405 POST'),
+    ('GET', 'sign in', '405 POST'),
+    ('HEAD', 'sign in', '405 POST'),
     ('POST', 'sign in', 'ok'),
-    ('PUT', '405 POST', '405 POST'),
-    ('OPTIONS', '405 POST', '405 POST'),
+    ('PUT', 'sign in', '405 POST'),
+    ('OPTIONS', 'sign in', '405 POST'),
 ]
 
 

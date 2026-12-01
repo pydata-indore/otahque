@@ -35,8 +35,8 @@ group since Chapter 30; see permissions.md.
 
 ## Request path
 
-- POST events/<id>/publish/ and .../cancel/: require_POST,
-  login_required, event_to_manage (404 hidden, 403
+- POST events/<id>/publish/ and .../cancel/: sign-in,
+  require_POST, event_to_manage (404 hidden, 403
   refused), then event.publish() or event.cancel();
   ValidationError messages become error messages; 302 to
   the event.

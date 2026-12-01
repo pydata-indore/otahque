@@ -5,10 +5,10 @@ from allauth.account.decorators import (
     reauthentication_required,
 )
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import (
-    LoginRequiredMixin, PermissionRequiredMixin,
+from django.contrib.auth.decorators import (
+    login_not_required,
 )
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import (
     PermissionDenied, ValidationError,
 )
@@ -19,6 +19,7 @@ from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.views.generic import (
     CreateView, DeleteView, DetailView, FormView, ListView,
     UpdateView,
@@ -51,6 +52,7 @@ def deny(request, action, event=None, hidden=False):
     raise PermissionDenied
 
 
+@login_not_required
 def home(request):
     """Welcome visitors to Otahque."""
     return render(request, 'events/home.html')
@@ -95,6 +97,7 @@ def list_filters(request):
     })
 
 
+@method_decorator(login_not_required, name='dispatch')
 class EventListView(ListView):
     """Published events, twelve to a page (Chapter 36).
 
@@ -130,6 +133,7 @@ class EventListView(ListView):
         }
 
 
+@method_decorator(login_not_required, name='dispatch')
 class EventDetailView(DetailView):
     """Show an event its viewer may see, or 404.
 
@@ -184,12 +188,11 @@ def registration_panel(event, user, now):
     }
 
 
-class EventCreateView(LoginRequiredMixin, CreateView):
+class EventCreateView(CreateView):
     """Create an event, for members who may add events.
 
-    dispatch() here runs before LoginRequiredMixin's, so it
-    lets visitors through to be sent to sign in, and refuses
-    a signed-in member without add_event, recorded.
+    The middleware has sent visitors to sign in; dispatch()
+    refuses a member without add_event, recorded.
     """
 
     form_class = EventForm
@@ -198,9 +201,7 @@ class EventCreateView(LoginRequiredMixin, CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         """Refuse members who may not add events."""
-        user = request.user
-        if (user.is_authenticated
-                and not user.has_perm('events.add_event')):
+        if not request.user.has_perm('events.add_event'):
             deny(request, Action.CREATE_EVENT)
         return super().dispatch(request, *args, **kwargs)
 
@@ -231,8 +232,8 @@ def event_to_manage(request, event_id, action):
 class ManageEventMixin:
     """Fetch the address's event if this member may change it.
 
-    Write it left of the generic view: LoginRequiredMixin,
-    then this mixin, then the view. A refusal is recorded
+    Write it left of the generic view: this mixin, then the
+    view. A refusal is recorded
     as an attempt at manage_action: 404 if the event is
     hidden, 403 if not (Chapter 30).
     """
@@ -293,8 +294,7 @@ def save_edit(request, event):
     return None
 
 
-class EventUpdateView(LoginRequiredMixin, ManageEventMixin,
-                      UpdateView):
+class EventUpdateView(ManageEventMixin, UpdateView):
     """Edit the event, for those who may change it.
 
     GET is UpdateView's own. post() keeps save_edit(), so
@@ -357,9 +357,9 @@ class EventUpdateView(LoginRequiredMixin, ManageEventMixin,
 class MyEventsView(PermissionRequiredMixin, ListView):
     """My events: what this member organizes now.
 
-    PermissionRequiredMixin sends a visitor to sign in and
-    refuses a member without change_event with 403, as the
-    two decorators did.
+    The middleware sends a visitor to sign in first;
+    PermissionRequiredMixin refuses a member without
+    change_event with 403.
     """
 
     permission_required = 'events.change_event'
@@ -396,7 +396,6 @@ def refuse(request, error):
 
 
 @require_POST
-@login_required
 def event_publish(request, event_id):
     """Publish the event, or say why not."""
     event = event_to_manage(request, event_id,
@@ -414,7 +413,6 @@ def event_publish(request, event_id):
 
 
 @require_POST
-@login_required
 def event_cancel(request, event_id):
     """Cancel the event, or say why not."""
     event = event_to_manage(request, event_id,
@@ -431,8 +429,7 @@ def event_cancel(request, event_id):
     return redirect(event)
 
 
-class EventDeleteView(LoginRequiredMixin, ManageEventMixin,
-                      DeleteView):
+class EventDeleteView(ManageEventMixin, DeleteView):
     """Confirm, then delete a draft; or say why not.
 
     Only GET and POST: DeleteView would answer DELETE by
@@ -473,8 +470,7 @@ class EventDeleteView(LoginRequiredMixin, ManageEventMixin,
         return redirect('events:manage')
 
 
-class EventCopyView(LoginRequiredMixin, ManageEventMixin,
-                    FormView):
+class EventCopyView(ManageEventMixin, FormView):
     """Ask for a start, then copy the event as a draft.
 
     A FormView never calls get_object(), so get() and
@@ -547,7 +543,6 @@ def organizer_access(view):
     return wrapper
 
 
-@login_required
 @organizer_access
 def organizer_events(request):
     """Every event with its current organizers."""
@@ -564,7 +559,6 @@ def organizer_events(request):
                   {'events': events})
 
 
-@login_required
 @organizer_access
 @reauthentication_required(allow_get=True)
 def event_organizers(request, event_id):
@@ -592,7 +586,6 @@ def event_organizers(request, event_id):
 
 
 @require_POST
-@login_required
 @organizer_access
 @reauthentication_required
 def remove_organizer(request, event_id):

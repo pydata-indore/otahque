@@ -61,6 +61,11 @@ if (not re.fullmatch(r'(?:[A-Za-z0-9_-]+/)+', ADMIN_URL)
 # members' sign-in page.
 LOGIN_URL = 'account_login'
 
+# Shown on every page's footer and on error pages.
+SITE_NAME = 'Otahque'
+SUPPORT_EMAIL = config('DJANGO_SUPPORT_EMAIL',
+                       default='support@otahque.example')
+
 
 # Application definition
 
@@ -90,11 +95,16 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
+    # First, so every response and log line has an id.
+    'config.middleware.RequestIDMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Every page needs sign-in unless its view is marked
+    # login_not_required (Chapter 39).
+    'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'accounts.middleware.TimezoneMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -119,6 +129,7 @@ TEMPLATES = [
                     'django.contrib.messages.'
                     'context_processors.messages'
                 ),
+                'config.context_processors.site',
             ],
         },
     },
@@ -316,3 +327,42 @@ MFA_FORMS = {
 # Phone numbers (Chapter 31): a number typed without a
 # country code is read as an Indian number.
 PHONENUMBER_DEFAULT_REGION = 'IN'
+
+
+# Logging (Chapter 39): each line names its request's id.
+# Otahque's own warnings, and errors from Django's request
+# handling, such as a 500, go to the console.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'request_id': {
+            '()': 'config.middleware.RequestIDFilter',
+        },
+    },
+    'formatters': {
+        'plain': {
+            'format': '{levelname} [{request_id}] {name}: '
+                      '{message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'filters': ['request_id'],
+            'formatter': 'plain',
+        },
+    },
+    'loggers': {
+        # Warnings and above, the level loggers inherit.
+        'otahque': {
+            'handlers': ['console'],
+        },
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
+}
