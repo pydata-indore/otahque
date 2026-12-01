@@ -2,13 +2,14 @@
 from datetime import timedelta
 from unittest import mock
 
+from django.db import OperationalError
 from django.test import TestCase
 from django.utils import timezone
 
 from accounts.models import Profile, User
 from audit.models import AuditEvent
 from config.helpers import admin_url, as_sent, in_group
-from events.models import Event
+from events.models import REASONS, Event
 from registrations.forms import DetailsForm
 from registrations.models import Registration
 from registrations.models import RegistrationQuestion as Question
@@ -383,6 +384,19 @@ class ChangeAnswersTests(TestCase):
         self.place.refresh_from_db()
         self.assertEqual(self.place.answers[self.level.key],
                          'New')
+
+    def test_a_held_row_says_busy(self):
+        cause = Exception('lock timeout')
+        cause.sqlstate = '55P03'  # As psycopg's error has.
+        timeout = OperationalError('lock timeout')
+        timeout.__cause__ = cause
+        with mock.patch('registrations.views.locked_place',
+                        side_effect=timeout):
+            response = self.client.post(
+                self.page, {f'q_{self.level.pk}': 'Some'},
+                follow=True)
+        self.assertRedirects(response, self.page)
+        self.assertContains(response, REASONS['busy'])
 
     def test_not_after_the_start(self):
         past = timezone.now() - timedelta(minutes=5)
