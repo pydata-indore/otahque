@@ -29,6 +29,17 @@
             {% if item.public %}On the event page{% else %}
             Emailed only{% endif %}</p>
           <p>{{ item.body|linebreaksbr }}</p>
+          {# Chapter 44: what became of its emails. #}
+          <p class="delivery-badges">
+            <span class="badge badge-success">
+              {{ item.sent }} sent</span>
+            <span class="badge badge-ghost">
+              {{ item.queued }} queued</span>
+            {% if item.failed %}
+              <span class="badge badge-error">
+                {{ item.failed }} failed</span>
+            {% endif %}
+          </p>
         </li>
       {% endfor %}
     </ul>

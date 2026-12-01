@@ -92,7 +92,17 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.github',
     'allauth.mfa',
     'phonenumber_field',
+    'django_tasks_db',
 ]
+
+# Background work (Chapter 44): Django's task interface, with
+# django-tasks-db keeping the queue in PostgreSQL. A second
+# process, manage.py db_worker, runs what is queued.
+TASKS = {
+    'default': {
+        'BACKEND': 'django_tasks_db.DatabaseBackend',
+    },
+}
 
 # Otahque's own user model, set before the first migration.
 # See docs/adr/ADR-002-user-model.md.

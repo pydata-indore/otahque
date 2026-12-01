@@ -10,7 +10,9 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from .images import cleaned_image
-from .models import CAPACITY_MESSAGE, Announcement, Event
+from .models import (
+    CAPACITY_MESSAGE, REMINDER_CHOICES, Announcement, Event,
+)
 
 ZONE_CHOICES = [('', 'Choose a time zone')] + [
     (name, name) for name in sorted(available_timezones())
@@ -92,6 +94,14 @@ class EventForm(UtcCleaning, forms.ModelForm):
         label='Time zone',
         help_text='Starts and Ends are read in this zone.',
     )
+    # Chapter 44: when members holding places are reminded.
+    reminders = forms.TypedMultipleChoiceField(
+        choices=REMINDER_CHOICES, coerce=int, required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Remind members holding places',
+        help_text='By email. A reminder whose time has passed '
+                  'when someone registers is not sent.',
+    )
 
     class Meta:
         model = Event
@@ -101,7 +111,7 @@ class EventForm(UtcCleaning, forms.ModelForm):
                   'registration_closes_at',
                   'cancellation_deadline', 'phone_required',
                   'asks_company', 'asks_college',
-                  'asks_website']
+                  'asks_website', 'reminders']
         labels = {'starts_at': 'Starts', 'ends_at': 'Ends'}
         help_texts = {
             'description': 'Needed before the event can be '

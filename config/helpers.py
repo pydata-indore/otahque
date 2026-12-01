@@ -209,3 +209,12 @@ def bomb():
         '>I', zlib.crc32(bytes(data[12:29]))
     )
     return SimpleUploadedFile('huge.png', bytes(data))
+
+
+# Chapter 44: tests that check what an email says run each
+# task as soon as it is enqueued, instead of queueing it.
+RUN_TASKS_NOW = {'default': {
+    'BACKEND': (
+        'django.tasks.backends.immediate.ImmediateBackend'
+    ),
+}}
