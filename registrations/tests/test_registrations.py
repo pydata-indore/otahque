@@ -994,15 +994,19 @@ class RaceTests(TransactionTestCase):
         # The edit's capacity floor counts too, so it meets
         # the registration right after both have counted.
         with meet_after_counting():
-            at_once(self.register(sai), lower_capacity)
+            outcomes = at_once(self.register(sai),
+                               lower_capacity)
         self.event.refresh_from_db()
         # Either order is fair: Sai's place, then the edit
-        # refused; or the edit, then "full". Never both, and
-        # never neither: one of the two requests succeeds.
-        self.assertIn(
-            (self.event.capacity, self.event.places_taken()),
-            [(2, 2), (1, 1)],
-        )
+        # refused (the form again, 200); or the edit saved
+        # (302), then "full". Never both, never neither, and
+        # no other error in either request.
+        state = (self.event.capacity,
+                 self.event.places_taken())
+        self.assertIn((outcomes, state), [
+            (['place', 200], (2, 2)),
+            ([['full'], 302], (1, 1)),
+        ])
 
     def test_a_cancel_during_a_request_only_refuses(self):
         raj = verified('raj@example.org')

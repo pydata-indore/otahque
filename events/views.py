@@ -210,6 +210,10 @@ def event_edit(request, event_id):
         if form is None:
             messages.success(request, 'Changes saved.')
             return redirect(event)
+        # Someone may have saved it while this request waited
+        # for the lock: show the heading and count as saved.
+        event.refresh_from_db()
+        title = event.title
     else:
         form = EventForm(instance=event)
     return render(request, 'events/edit.html', {
