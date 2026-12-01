@@ -3,6 +3,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from audit.models import AuditEvent, record
 from events.models import ORGANIZERS
@@ -96,6 +97,17 @@ class UserAdmin(admin.ModelAdmin):
                       if after else
                       AuditEvent.Action.LEAVE_ORGANIZERS)
             record(request.user, action, member)
+        if before and not after:
+            # Leaving the group ends every current assignment,
+            # so the attendee lists close to them too.
+            for place in member.organizer_assignments.filter(
+                    revoked_at__isnull=True
+            ).select_related('event'):
+                place.revoked_at = timezone.now()
+                place.save(update_fields=['revoked_at'])
+                record(request.user,
+                       AuditEvent.Action.REMOVE_ORGANIZER,
+                       place.event, member=member.pk)
 
 
 @admin.register(LogEntry)

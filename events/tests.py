@@ -1,6 +1,7 @@
 """Tests for the events app."""
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 from zoneinfo import ZoneInfo
 
 from django.contrib import admin
@@ -1261,16 +1262,31 @@ class EditFormTests(TestCase):
         self.assertEqual(form.save().starts_at, stored)
 
     def test_a_repeated_hour_saves_unchanged(self):
+        start = datetime(2026, 11, 1, 6, 30, tzinfo=UTC)
         event = save_event(
-            timezone='America/New_York',
-            starts_at=datetime(2026, 11, 1, 6, 30,
-                               tzinfo=UTC),
+            timezone='America/New_York', starts_at=start,
             ends_at=datetime(2026, 11, 1, 8, 0, tzinfo=UTC),
+            # A published event keeps both (Chapter 31).
+            registration_closes_at=start,
+            cancellation_deadline=start,
         )
         stored = event.starts_at
         form = edit_form(event, location='Room 2')
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().starts_at, stored)
+
+    def test_a_published_event_keeps_its_deadlines(self):
+        start = datetime(2026, 12, 3, 19, 0, tzinfo=UTC)
+        event = save_event(starts_at=start,
+                           registration_closes_at=start,
+                           cancellation_deadline=start)
+        form = edit_form(event, registration_closes_at='',
+                         cancellation_deadline='')
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            sorted(form.errors),
+            ['cancellation_deadline', 'registration_closes_at'],
+        )
 
     def test_changing_the_end_moves_only_the_end(self):
         form = edit_form(self.clinic,
@@ -2661,6 +2677,15 @@ class OrganizerRuleTests(TestCase):
             (self.admin, 'add_organizer', 'allowed',
              self.event.pk, {'member': self.soni.pk}),
         )
+
+    def test_adding_twice_at_once_is_refused_cleanly(self):
+        self.event.grant_organizer(self.soni, self.admin)
+        # The other request checked before this one inserted.
+        with mock.patch.object(Event, 'has_organizer',
+                               return_value=False):
+            with self.assertRaisesMessage(
+                    ValidationError, 'already organizes'):
+                self.event.grant_organizer(self.soni, self.admin)
 
     def test_only_the_organizers_group_may_organize(self):
         sai = member('sai@example.org')

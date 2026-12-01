@@ -309,7 +309,7 @@ def organizer_access(view):
 @login_required
 @organizer_access
 def organizer_events(request):
-    """Every event with its current organizers."""
+    """List every event with its current organizers."""
     current = OrganizerAssignment.objects.filter(
         revoked_at__isnull=True
     ).select_related('member')

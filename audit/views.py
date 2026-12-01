@@ -1,3 +1,1 @@
-from django.shortcuts import render
-
-# Create your views here.
+"""The audit app has no pages of its own (Chapter 30)."""

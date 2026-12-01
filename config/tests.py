@@ -244,6 +244,19 @@ class AdministratorAdminTests(TestCase):
                         for name in groups]} | fields,
         )
 
+    def test_leaving_organizers_ends_assignments(self):
+        self.save_soni(ORGANIZERS)
+        self.event.add_organizer(self.soni)
+        self.save_soni()
+        self.assertFalse(self.event.has_organizer(self.soni))
+        self.assertIn(('remove_organizer', 'allowed'),
+                      self.trail())
+
+    def test_status_is_read_only_here(self):
+        page = self.client.get(
+            admin_url(Event, 'change', self.event.pk))
+        self.assertNotContains(page, 'name="status"')
+
     def test_organizers_membership_is_recorded(self):
         self.save_soni(ORGANIZERS)
         self.save_soni()
