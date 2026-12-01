@@ -172,19 +172,6 @@ class EventForm(UtcCleaning, forms.ModelForm):
                     )
                 except ValidationError as error:
                     self.add_error(name, error)
-        # Needed to publish (Chapter 31), so a published event
-        # cannot lose them by an edit either.
-        if self.instance.status == Event.Status.PUBLISHED:
-            for name, label in (
-                    ('registration_closes_at',
-                     'when registration closes'),
-                    ('cancellation_deadline',
-                     'a cancellation deadline')):
-                if name in self.fields and not data.get(name):
-                    self.add_error(
-                        name,
-                        f'A published event needs {label}.',
-                    )
         starts = data.get('starts_at')
         ends = data.get('ends_at')
         if starts and ends and ends <= starts:

@@ -247,10 +247,22 @@ class AdministratorAdminTests(TestCase):
     def test_leaving_organizers_ends_assignments(self):
         self.save_soni(ORGANIZERS)
         self.event.add_organizer(self.soni)
+        self.event.add_organizer(User.objects.create_user(
+            'raj@example.org', display_name='Raj'))
         self.save_soni()
         self.assertFalse(self.event.has_organizer(self.soni))
         self.assertIn(('remove_organizer', 'allowed'),
                       self.trail())
+
+    def test_a_last_organizer_cannot_leave(self):
+        self.save_soni(ORGANIZERS)
+        self.event.add_organizer(self.soni)
+        response = self.save_soni()
+        self.assertContains(response, 'Assign another organizer '
+                                      'first to: Python meetup.')
+        self.assertTrue(self.event.has_organizer(self.soni))
+        self.assertTrue(self.soni.groups.filter(
+            name=ORGANIZERS).exists())
 
     def test_status_is_read_only_here(self):
         page = self.client.get(

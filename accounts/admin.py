@@ -3,12 +3,18 @@ from django import forms
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 
 from audit.models import AuditEvent, record
 from events.models import ORGANIZERS
 
 from .models import User
+
+
+def current_places(member):
+    """Return member's current organizer assignments."""
+    return member.organizer_assignments.filter(
+        revoked_at__isnull=True
+    ).select_related('event')
 
 
 class UserForm(forms.ModelForm):
@@ -19,8 +25,26 @@ class UserForm(forms.ModelForm):
     """
 
     def clean_groups(self):
-        """Keep every group but Organizers as it was."""
+        """Keep every group but Organizers as it was.
+
+        Leaving Organizers ends the member's assignments, so
+        it waits while they are an event's last organizer.
+        """
         groups = self.cleaned_data['groups']
+        member = self.instance
+        was = bool(member.pk) and member.groups.filter(
+            name=ORGANIZERS).exists()
+        leaving = was and not groups.filter(
+            name=ORGANIZERS).exists()
+        if leaving:
+            last = [place.event.title
+                    for place in current_places(member)
+                    if place.is_last()]
+            if last:
+                raise ValidationError(
+                    'Assign another organizer first to: '
+                    + ', '.join(last) + '.'
+                )
         if self.request.user.is_superuser:
             return groups
         kept = self.instance.groups.exclude(name=ORGANIZERS)
@@ -99,15 +123,11 @@ class UserAdmin(admin.ModelAdmin):
             record(request.user, action, member)
         if before and not after:
             # Leaving the group ends every current assignment,
-            # so the attendee lists close to them too.
-            for place in member.organizer_assignments.filter(
-                    revoked_at__isnull=True
-            ).select_related('event'):
-                place.revoked_at = timezone.now()
-                place.save(update_fields=['revoked_at'])
-                record(request.user,
-                       AuditEvent.Action.REMOVE_ORGANIZER,
-                       place.event, member=member.pk)
+            # so the attendee lists close to them too. The form
+            # already refused a last organizer; revoke() checks
+            # again under the event's lock and records each.
+            for place in current_places(member):
+                place.revoke(request.user)
 
 
 @admin.register(LogEntry)

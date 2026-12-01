@@ -492,10 +492,23 @@ class Event(models.Model):
             raise refusal(['already_registered'])
 
     def clean(self):
-        """Check a saved event keeps room for its places.
+        """Check a saved event keeps its deadlines and places.
 
-        Zero is left to the event_capacity_gt_0 rule.
+        A published event needed both deadlines to publish,
+        so no form may clear one it has. Zero capacity is
+        left to the event_capacity_gt_0 rule.
         """
+        if self.pk and self.status == self.Status.PUBLISHED:
+            saved = Event.objects.filter(pk=self.pk).values(
+                *DEADLINES).first() or {}
+            cleared = {
+                name: f'A published event needs {label}.'
+                for name, label in DEADLINES.items()
+                if saved.get(name)
+                and getattr(self, name) is None
+            }
+            if cleared:
+                raise ValidationError(cleared)
         if self.pk is None or not self.capacity:
             return
         taken = self.places_taken()
@@ -508,6 +521,13 @@ class Event(models.Model):
                     params={'taken': taken},
                 ),
             })
+
+
+# The times an event needs before it is published (Ch. 31).
+DEADLINES = {
+    'registration_closes_at': 'when registration closes',
+    'cancellation_deadline': 'a cancellation deadline',
+}
 
 
 class OrganizerAssignment(models.Model):
@@ -564,6 +584,13 @@ class OrganizerAssignment(models.Model):
     def __str__(self):
         return f'{self.member} organizes {self.event}'
 
+    def is_last(self):
+        """Return whether it is a live event's last organizer."""
+        return (self.event.status != Event.Status.CANCELLED
+                and not self.event.organizer_assignments.filter(
+                    revoked_at__isnull=True,
+                ).exclude(pk=self.pk).exists())
+
     def revoke(self, by):
         """End this assignment now at by's request.
 
@@ -574,11 +601,7 @@ class OrganizerAssignment(models.Model):
             # Locked, so two removals of different organizers
             # take turns and cannot both leave the other.
             Event.objects.select_for_update().get(pk=event.pk)
-            others = event.organizer_assignments.filter(
-                revoked_at__isnull=True
-            ).exclude(pk=self.pk)
-            refused = (event.status != Event.Status.CANCELLED
-                       and not others.exists())
+            refused = self.is_last()
             if not refused:
                 self.revoked_at = timezone.now()
                 self.save(update_fields=['revoked_at'])

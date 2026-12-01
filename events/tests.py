@@ -1275,6 +1275,18 @@ class EditFormTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().starts_at, stored)
 
+    def test_no_form_may_clear_a_published_deadline(self):
+        start = datetime(2026, 12, 3, 19, 0, tzinfo=UTC)
+        event = save_event(starts_at=start,
+                           registration_closes_at=start,
+                           cancellation_deadline=start)
+        # The admin's form runs the same full_clean().
+        event.cancellation_deadline = None
+        with self.assertRaises(ValidationError) as caught:
+            event.full_clean()
+        self.assertIn('cancellation_deadline',
+                      caught.exception.message_dict)
+
     def test_a_published_event_keeps_its_deadlines(self):
         start = datetime(2026, 12, 3, 19, 0, tzinfo=UTC)
         event = save_event(starts_at=start,
