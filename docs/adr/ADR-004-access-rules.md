@@ -40,8 +40,9 @@ the Organizer access page.
   for any active superuser before a backend is asked, so
   C would let every superuser manage every event.
 - D would repeat OrganizerAssignment as permission rows.
-- Changing a group's permissions needs a migration until
-  Chapter 41 adds a command.
+- Changing a group's permissions needs a migration; since
+  Chapter 41, ensure_groups puts back the list in
+  accounts/roles.py and reports any difference.
 
 ## Revisit when
 

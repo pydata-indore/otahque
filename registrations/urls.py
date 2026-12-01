@@ -20,6 +20,9 @@ urlpatterns = [
     path('events/<int:event_id>/registrations/',
          views.AttendeesView.as_view(),
          name='attendees'),
+    path('events/<int:event_id>/registrations/download/',
+         views.AttendeesDownloadView.as_view(),
+         name='download'),
     path('registrations/<int:registration_id>/answers/',
          views.AnswersView.as_view(), name='answers'),
 ]

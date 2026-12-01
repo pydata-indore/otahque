@@ -8,9 +8,20 @@
   <p>{{ places|length }} of {{ event.capacity }} places
      taken. Cancellations: {{ counts.cancelled }}, of
      which late: {{ counts.late }}.</p>
-  <p class="text-sm">Contact details are for running this
-     event only. Do not copy them elsewhere.</p>
   {% if places %}
+    {# Chapter 41: the download, and what it holds. #}
+    <div class="table-actions">
+      <a href="{% url 'registrations:download' event.pk %}"
+         class="btn btn-primary">Download CSV</a>
+      <span>{{ places|length }} row{{ places|length|pluralize }},
+        with the columns below</span>
+    </div>
+    <aside class="notice-card" aria-label="Personal data">
+      <p><strong>This list holds personal data.</strong>
+        Names, email addresses, phone numbers, and answers
+        are for running this event only. Every download is
+        recorded. Delete the file when the event is over.</p>
+    </aside>
     <div class="table-card" role="region" tabindex="0"
          aria-labelledby="attendees-caption">
       <table class="table">
