@@ -250,13 +250,23 @@ class AnswersView(LoginRequiredMixin, FormView):
         }
 
     def form_valid(self, form):
-        """Keep the agreements; replace the other answers."""
-        agreed = {key: value for key, value
-                  in self.place.answers.items()
-                  if isinstance(value, dict)}
-        self.place.answers = agreed | form.answers(
-            timezone.now()
-        )
+        """Keep agreements and archived answers; save the rest.
+
+        An answer to a question no longer asked stays, as the
+        attendee list still shows it.
+        """
+        now = timezone.now()
+        # Checked again: the form may finish after the start.
+        if now >= self.place.event.starts_at:
+            messages.error(self.request,
+                           'The event has started, so answers '
+                           'can no longer change.')
+            return redirect('registrations:mine')
+        asked = {question.key for question in form.questions}
+        kept = {key: value for key, value
+                in self.place.answers.items()
+                if isinstance(value, dict) or key not in asked}
+        self.place.answers = kept | form.answers(now)
         self.place.save(update_fields=['answers'])
         messages.success(self.request, 'Answers saved.')
         return redirect('registrations:mine')
@@ -303,7 +313,10 @@ class AttendeesView(LoginRequiredMixin, ListView):
         facts = self.event.asked_facts()
         rows = [
             (place,
-             [getattr(place.member.profile, name)
+             # A member made outside sign-up may have no
+             # profile; their facts show empty.
+             [getattr(getattr(place.member, 'profile', None),
+                      name, '')
               for name in facts],
              [shown(place.answers.get(question.key))
               for question in questions])

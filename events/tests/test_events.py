@@ -2278,6 +2278,12 @@ class PlacesFilterTests(TestCase):
             'Showing only upcoming events with places left.',
         )
 
+    def test_a_malformed_link_shows_every_event(self):
+        self.client.get('/events/?places=1')
+        page = self.client.get('/events/?places=maybe')
+        self.assertContains(page, 'Django workshop')
+        self.assertTrue(self.client.session['places_only'])
+
     def test_show_all_clears_it(self):
         self.client.get('/events/?places=1')
         self.client.get('/events/?places=0')

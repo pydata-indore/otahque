@@ -56,11 +56,11 @@ class QuestionInline(admin.TabularInline):
     can_delete = False
 
     def has_add_permission(self, request, obj=None):
-        """Questions are added on the site, not here."""
+        """Refuse adds: questions are added on the site."""
         return False
 
     def has_change_permission(self, request, obj=None):
-        """Read-only here."""
+        """Refuse changes: questions are read-only here."""
         return False
 
 
