@@ -2,7 +2,9 @@
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.db import connection
+from django.test import TestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from audit.models import AuditEvent
@@ -33,6 +35,14 @@ class CheckInRuleTests(TestCase):
         cls.event.add_organizer(cls.sam)
         cls.sai = verified('sai@example.org')
         cls.place = cls.event.register(cls.sai, timezone.now())
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_the_events_row_is_locked_first(self):
+        with CaptureQueriesContext(connection) as queries:
+            self.check_in()
+        locks = [q['sql'] for q in queries
+                 if 'FOR UPDATE' in q['sql']]
+        self.assertIn('FROM "events_event"', locks[0])
 
     def check_in(self, at=None):
         """Check Sai in, as Sam, by name."""

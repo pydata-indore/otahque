@@ -6,6 +6,7 @@
 # has ended.
 from datetime import timedelta
 
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.db.models import Q
@@ -68,10 +69,34 @@ def close_waitlists(now):
     count = 0
     for entry in WaitlistEntry.objects.waiting().filter(
             ended).select_related('event', 'member'):
-        with transaction.atomic():
-            entry.close(now)
-        count += 1
+        count += close_if_ended(entry, now)
     return count
+
+
+def close_if_ended(entry, now):
+    """Close entry if it still waits and its time has come.
+
+    Read again under the event's lock, as promotion takes
+    it: the member may have been given a place, or left,
+    since the list was read (AGENTS.md rule 8). Return
+    whether it was closed; a busy event waits for the next
+    run.
+    """
+    with transaction.atomic():
+        try:
+            event = entry.event.locked()
+        except ValidationError:
+            return False
+        entry = WaitlistEntry.objects.select_for_update(
+        ).select_related('member').get(pk=entry.pk)
+        entry.event = event
+        closes = event.registration_closes_at or event.starts_at
+        if (entry.status != WaitlistEntry.Status.WAITING
+                or not (event.status == Event.Status.CANCELLED
+                        or closes <= now)):
+            return False
+        entry.close(now)
+    return True
 
 
 class Command(BaseCommand):

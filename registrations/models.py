@@ -283,11 +283,15 @@ class Registration(models.Model):
         is told it is done. Raises ValidationError if the
         place is not held, check-in is not open, or the
         member is checked in already. Recorded (N46.11).
+        The event's row is locked before the place's, as
+        cancelling and editing lock it (AGENTS.md rule 8).
         """
         with transaction.atomic():
+            event = self.event.locked()
             place = Registration.objects.select_for_update(
                 of=('self',),
-            ).select_related('event').get(pk=self.pk)
+            ).get(pk=self.pk)
+            place.event = event
             place.can_check_in(now)
             checkin = CheckIn.objects.filter(
                 registration=place).first()

@@ -6,7 +6,11 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from events.management.commands.send_due_reminders import (
+    close_if_ended,
+)
 from events.models import Delivery, Event
+from registrations.models import WaitlistEntry
 from events.tests.test_tasks import QUEUE_ONLY
 
 from .test_waitlist import full
@@ -46,6 +50,20 @@ class ClosingTests(TestCase):
             Delivery.objects.get(
                 key__startswith='waitlist_closed').subject,
             'No place came up: Django clinic')
+
+    def test_an_entry_that_ended_meanwhile_is_kept(self):
+        # Read as waiting; then Sai leaves before it is closed.
+        stale = WaitlistEntry.objects.get(pk=self.entry.pk)
+        WaitlistEntry.objects.filter(pk=self.entry.pk).update(
+            status=WaitlistEntry.Status.LEFT)
+        Event.objects.filter(pk=self.event.pk).update(
+            registration_closes_at=timezone.now()
+            - timedelta(minutes=1))
+        self.assertFalse(close_if_ended(stale, timezone.now()))
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.status, 'left')
+        self.assertFalse(Delivery.objects.filter(
+            key__startswith='waitlist_closed').exists())
 
     def test_a_cancelled_event_closes_it(self):
         Event.objects.filter(pk=self.event.pk).update(
