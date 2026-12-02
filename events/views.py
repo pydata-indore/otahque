@@ -213,8 +213,11 @@ def registration_panel(event, user, now):
     ).filter(member=user).first()
     codes = [] if place or entry else (
         event.registration_problems(user, now))
+    # An unverified member is told to confirm first: the
+    # waitlist would refuse them too.
     can_wait = 'full' in codes and not {
-        'not_published', 'not_open', 'closed'} & set(codes)
+        'not_published', 'not_open', 'closed',
+        'unverified'} & set(codes)
     asks = {'phone_missing', 'answers_needed'}
     # A full event that offers its waitlist says so itself.
     shown = [c for c in codes if c not in asks

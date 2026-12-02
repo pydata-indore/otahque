@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from accounts.models import Profile
+from accounts.models import Profile, User
 from audit.models import AuditEvent
 from events.models import Event
 from events.tests.test_tasks import QUEUE_ONLY
@@ -44,6 +44,15 @@ class JoinTests(TestCase):
         # Sai owes nothing, so the button joins at once.
         join = url('join_waitlist', self.event.pk)
         self.assertContains(page, f'hx-post="{join}"')
+
+    def test_an_unverified_member_is_not_offered_it(self):
+        una = User.objects.create_user('una@example.org',
+                                       display_name='Una')
+        self.client.force_login(una)
+        page = self.client.get(self.event.get_absolute_url())
+        join = url('join_waitlist', self.event.pk)
+        self.assertNotContains(page, f'hx-post="{join}"')
+        self.assertContains(page, 'This event is full.')
 
     def test_members_wait_in_the_order_they_joined(self):
         self.join(self.sai)

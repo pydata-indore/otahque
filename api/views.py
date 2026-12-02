@@ -88,19 +88,34 @@ def is_dry_run(request):
     return request.query_params.get('dry_run') == 'true'
 
 
-def version_in(request):
-    """Return the version an If-Match names, or refuse.
+def versions_in(request):
+    """Return the versions an If-Match lists, or refuse.
 
-    No If-Match is 428; a tag that is not one of ours, such
-    as a weak W/ tag, can never match, so it is 412.
+    No If-Match is 428. It may list several tags (RFC 9110
+    13.1.1); a tag that is not one of ours, such as a weak
+    W/ tag, can never match, so a list with none of ours
+    is 412.
     """
-    tag = request.headers.get('If-Match')
-    if tag is None:
+    header = request.headers.get('If-Match')
+    if header is None:
         raise PreconditionRequired
-    found = re.fullmatch(r'"v(\d+)"', tag.strip())
-    if found is None:
+    found = [int(tag.group(1)) for tag in
+             re.finditer(r'(?:^|,)\s*"v(\d+)"\s*(?=,|$)',
+                         header)]
+    if not found:
         raise PreconditionFailed
-    return int(found.group(1))
+    return found
+
+
+def version_in(request, event):
+    """Return the If-Match version that event has, if any.
+
+    Otherwise the first listed, which Event.edit() refuses
+    as stale.
+    """
+    versions = versions_in(request)
+    return (event.version if event.version in versions
+            else versions[0])
 
 
 def with_tag(response, event):
@@ -126,7 +141,8 @@ class MyEventCreate(generics.GenericAPIView):
         event.save_draft(request.user, dry_run=dry_run)
         body = MyEventSerializer(event).data
         if dry_run:
-            body['id'] = None
+            # Rolled back: the draft has no id and no page.
+            body['id'] = body['url'] = None
             return Response({'dry_run': True, 'event': body})
         response = Response(body, status.HTTP_201_CREATED)
         response['Location'] = reverse(
@@ -159,7 +175,7 @@ class MyEventDetail(generics.GenericAPIView):
     def patch(self, request, event_id):
         """Change the fields sent, if the ETag still holds."""
         event = self.get_object()
-        version = version_in(request)
+        version = version_in(request, event)
 
         def change(locked):
             """Check the fields sent, and set them on locked."""

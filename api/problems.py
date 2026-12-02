@@ -62,7 +62,9 @@ def pointers(errors, prefix='#'):
             messages = [messages]
         where = prefix
         if name not in ('non_field_errors', '__all__'):
-            where = f'{prefix}/{name}'
+            # RFC 6901: ~ and / in a name are escaped.
+            key = name.replace('~', '~0').replace('/', '~1')
+            where = f'{prefix}/{key}'
         for message in messages:
             found.append({'pointer': where,
                           'detail': str(message)})
@@ -76,6 +78,20 @@ def detail_of(exc, request):
     if isinstance(exc, exceptions.NotAcceptable):
         return 'This address answers only in application/json.'
     return str(exc.detail)
+
+
+class Busy(exceptions.APIException):
+    """The event's row stayed locked (Chapter 33): retry."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = 'Otahque is busy. Please try again.'
+
+
+def is_busy(exc):
+    """Return whether exc is Event.locked()'s busy refusal."""
+    return (isinstance(exc, ModelError)
+            and getattr(exc, 'error_list', None) is not None
+            and [e.code for e in exc.error_list] == ['busy'])
 
 
 def exception_handler(exc, context):
@@ -92,6 +108,8 @@ def exception_handler(exc, context):
         exc = exceptions.NotFound()
     elif isinstance(exc, PermissionDenied):
         exc = exceptions.PermissionDenied()
+    elif is_busy(exc):
+        exc = Busy()
     elif isinstance(exc, ModelError):
         exc = exceptions.ValidationError(
             as_serializer_error(exc))
@@ -119,5 +137,8 @@ def exception_handler(exc, context):
             'status': code,
             'detail': detail_of(exc, request),
         }
+    if isinstance(exc, Busy):
+        # The lock waits LOCK_TIMEOUT, three seconds.
+        response['Retry-After'] = '3'
     response.content_type = PROBLEM
     return response

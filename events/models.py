@@ -979,11 +979,11 @@ class Event(models.Model):
         """Give free places to waiting members; return them.
 
         Call it on the locked row, inside its transaction:
-        cancel() and save_edit() do. First come, first
-        served, each through register(), so every rule
-        holds. A member who now owes the event an answer is
-        skipped and keeps their turn (N46.9); once
-        registration has closed, nobody is promoted.
+        cancel(), Event.edit(), and save_answers() do. First
+        come, first served, each through register(), so
+        every rule holds. A member who now owes the event an
+        answer is skipped and keeps their turn (N46.9);
+        once registration has closed, nobody is promoted.
         """
         made = []
         for entry in self.waitlist.waiting().select_related(
@@ -1179,6 +1179,12 @@ class Delivery(models.Model):
         """Return whether the email should still be sent."""
         if self.needs == 'reminder':
             return self.reminder_wanted()
+        if self.needs == 'waiting':
+            # Still passed over: not placed, left, or closed.
+            return (self.event.status == Event.Status.PUBLISHED
+                    and self.event.waitlist.waiting().filter(
+                        member=self.member_id,
+                        skipped_at__isnull=False).exists())
         if self.needs != 'place':
             return True
         holders = self.event.holders()

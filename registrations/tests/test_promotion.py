@@ -1,5 +1,9 @@
 """A freed place goes to the first member waiting (46)."""
-from django.test import TestCase, override_settings
+from django.db import connection
+from django.test import (
+    TestCase, override_settings, skipUnlessDBFeature,
+)
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from config.helpers import as_sent, in_group
@@ -64,7 +68,7 @@ class PromotionTests(TestCase):
         # the place stays free for anyone who registers.
         self.assertEqual(self.event.places_taken(), 0)
 
-    def test_answering_keeps_the_turn(self):
+    def test_answering_takes_the_free_place(self):
         question = Question.objects.create(
             event=self.event, label='Level', required=True)
         self.raj_place.cancel(timezone.now())
@@ -72,8 +76,54 @@ class PromotionTests(TestCase):
         self.client.post(url('waitlist_details', self.event.pk),
                          {question.key: 'New'})
         sai = WaitlistEntry.objects.get(member=self.sai)
-        self.assertEqual(sai.position(), 1)
-        self.assertIsNone(sai.skipped_at)
+        self.assertEqual(sai.status, 'promoted')
+        self.assertEqual(sai.place.answers[question.key], 'New')
+
+    def test_an_answer_keeps_answers_not_on_the_form(self):
+        entry = WaitlistEntry.objects.get(member=self.sai)
+        WaitlistEntry.objects.filter(pk=entry.pk).update(
+            answers={'q_old': 'Kept'})
+        self.client.force_login(self.sai)
+        self.client.post(url('waitlist_details', self.event.pk),
+                         {})
+        entry.refresh_from_db()
+        self.assertEqual(entry.answers, {'q_old': 'Kept'})
+
+    def test_an_entry_promoted_meanwhile_is_not_changed(self):
+        entry = WaitlistEntry.objects.get(member=self.sai)
+        WaitlistEntry.objects.filter(pk=entry.pk).update(
+            status=WaitlistEntry.Status.CLOSED)
+        self.assertIsNone(entry.save_answers({}, timezone.now()))
+        entry.refresh_from_db()
+        self.assertEqual(entry.status, 'closed')
+
+    def test_an_entry_that_left_is_not_promoted(self):
+        stale = WaitlistEntry.objects.get(member=self.sai)
+        stale.leave(timezone.now())
+        self.raj_place.cancel(timezone.now())
+        stale.refresh_from_db()
+        self.assertEqual(stale.status, 'left')
+        self.assertEqual(self.event.place_of(self.soni).source,
+                         'waitlist')
+
+    def test_a_skipped_note_is_not_sent_once_placed(self):
+        Question.objects.create(event=self.event, label='Level',
+                                required=True)
+        self.raj_place.cancel(timezone.now())
+        delivery = Delivery.objects.get(
+            key__startswith='skipped', member=self.sai)
+        WaitlistEntry.objects.filter(member=self.sai).update(
+            status=WaitlistEntry.Status.PROMOTED)
+        self.assertFalse(delivery.still_wanted())
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_leaving_locks_the_event_first(self):
+        entry = WaitlistEntry.objects.get(member=self.sai)
+        with CaptureQueriesContext(connection) as queries:
+            entry.leave(timezone.now())
+        locks = [q['sql'] for q in queries
+                 if 'FOR UPDATE' in q['sql']]
+        self.assertIn('FROM "events_event"', locks[0])
 
     def test_nobody_is_promoted_once_closed(self):
         closed = self.event.registration_closes_at

@@ -37,6 +37,15 @@ class CheckInRuleTests(TestCase):
         cls.place = cls.event.register(cls.sai, timezone.now())
 
     @skipUnlessDBFeature('has_select_for_update')
+    def test_an_undo_locks_the_event_first(self):
+        checkin = self.check_in()
+        with CaptureQueriesContext(connection) as queries:
+            checkin.undo(self.sam, timezone.now())
+        locks = [q['sql'] for q in queries
+                 if 'FOR UPDATE' in q['sql']]
+        self.assertIn('FROM "events_event"', locks[0])
+
+    @skipUnlessDBFeature('has_select_for_update')
     def test_the_events_row_is_locked_first(self):
         with CaptureQueriesContext(connection) as queries:
             self.check_in()

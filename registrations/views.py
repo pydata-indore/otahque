@@ -518,11 +518,15 @@ class WaitlistDetailsView(RegistrationDetailsView):
             member=request.user).first()
         if entry is None:
             return join(request, self.event, answers)
-        entry.answers = answers
-        entry.skipped_at = None
-        entry.save(update_fields=['answers', 'skipped_at'])
-        messages.success(request,
-                         'Answers saved. You keep your turn.')
+        entry = entry.save_answers(answers, timezone.now())
+        if entry is None:
+            messages.info(request, 'You were no longer waiting.')
+        elif entry.status == WaitlistEntry.Status.PROMOTED:
+            messages.success(request, 'Answers saved. A place '
+                             'was free, and it is yours.')
+        else:
+            messages.success(
+                request, 'Answers saved. You keep your turn.')
         return redirect(self.event)
 
 
