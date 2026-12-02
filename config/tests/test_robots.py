@@ -18,8 +18,7 @@ class TestRobotsTxt(TestCase):
     """Test the robots.txt view."""
 
     def test_robots_txt_is_plain_text(self):
-        """GET /robots.txt returns 200 with text/plain
-        content type."""
+        """Check robots.txt answers 200 as plain text."""
         client = Client()
         response = client.get('/robots.txt')
         self.assertEqual(response.status_code, 200)
@@ -27,8 +26,7 @@ class TestRobotsTxt(TestCase):
                          'text/plain; charset=utf-8')
 
     def test_robots_txt_keeps_private_pages_out(self):
-        """Disallow lines cover private pages, not public
-        ones."""
+        """Check the rules cover private pages only."""
         client = Client()
         response = client.get('/robots.txt')
         content = response.content.decode()
@@ -46,7 +44,7 @@ class TestRobotsTxt(TestCase):
                                  (page, rule))
 
     def test_robots_txt_paths_match_the_urls(self):
-        """Disallow prefixes match the actual URL patterns."""
+        """Check each rule is where its pages live."""
         client = Client()
         response = client.get('/robots.txt')
         content = response.content.decode()
@@ -67,7 +65,7 @@ class TestRobotsTxt(TestCase):
         self.assertTrue(api_event_list.startswith('/api/'))
 
     def test_robots_txt_never_names_the_admin(self):
-        """The admin URL never appears in robots.txt."""
+        """Check the admin's address is never listed."""
         client = Client()
         response = client.get('/robots.txt')
         content = response.content.decode()
