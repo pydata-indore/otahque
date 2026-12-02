@@ -1,11 +1,9 @@
-"""Run the checks every change must pass, as CI does.
-
-Usage: uv run python check.py
-Runs Django's system checks, the migration check, and the
-whole test suite, in that order. It stops at the first
-check that fails and exits with that check's code, so CI
-marks the run as failed.
-"""
+"""Run the checks every change must pass, as CI does."""
+# Usage: uv run python check.py
+# Runs Django's system checks, the migration check, and the
+# whole test suite, in that order. It stops at the first
+# check that fails and exits with that check's code, so CI
+# marks the run as failed.
 import subprocess
 import sys
 
