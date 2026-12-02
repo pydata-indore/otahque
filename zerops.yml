@@ -1,0 +1,95 @@
+# Otahque on Zerops: a NONPRODUCTION demo with sample data.
+# Not book code; see deploy/zerops/README.md. Services: app
+# (this file) and db (PostgreSQL 18), from zerops-import.yml.
+zerops:
+  - setup: app
+    build:
+      base: python@3.14
+      buildCommands:
+        - echo "Nothing to build: site.css is committed."
+      deployFiles:
+        - accounts
+        - audit
+        - config
+        - deploy
+        - events
+        - registrations
+        - static
+        - templates
+        - manage.py
+        - pyproject.toml
+        - uv.lock
+        - .python-version
+      addToRunPrepare:
+        - pyproject.toml
+        - uv.lock
+        - .python-version
+        - deploy/zerops/requirements.txt
+    run:
+      base: python@3.14
+      # Runs once per image, in /home/zerops: uv installs the
+      # exact Python in .python-version and the locked
+      # packages, then the demo's server and static files.
+      prepareCommands:
+        - python3 -m venv /home/zerops/tools
+        - /home/zerops/tools/bin/pip install uv==0.13.12
+        - >-
+          UV_PROJECT_ENVIRONMENT=/home/zerops/venv
+          /home/zerops/tools/bin/uv sync --locked --no-dev
+          --no-install-project
+        - >-
+          /home/zerops/tools/bin/uv pip install
+          --python /home/zerops/venv
+          -r deploy/zerops/requirements.txt
+      envVariables:
+        DJANGO_SETTINGS_MODULE: deploy.zerops.settings
+        DEMO_URL: ${zeropsSubdomain}
+        DJANGO_MAILER: console
+        DJANGO_SUPPORT_EMAIL: support@otahque.example
+        DJANGO_FROM_EMAIL: noreply@otahque.example
+        DB_ENGINE: django.db.backends.postgresql
+        DB_NAME: ${db_dbName}
+        DB_USER: ${db_user}
+        DB_PASSWORD: ${db_password}
+        DB_HOST: ${db_hostname}
+        DB_PORT: ${db_port}
+        PYTHONUNBUFFERED: "1"
+        # DJANGO_SECRET_KEY and DJANGO_ADMIN_URL are secret
+        # variables, set in the Zerops GUI, never here.
+      initCommands:
+        # Once per deployed version, on one container.
+        - >-
+          zsc execOnce migrate-${ZEROPS_appVersionId} --
+          /home/zerops/venv/bin/python manage.py migrate
+          --no-input
+        - >-
+          zsc execOnce groups-${ZEROPS_appVersionId} --
+          /home/zerops/venv/bin/python manage.py ensure_groups
+        # Once ever: the sample community (Chapter 41).
+        - >-
+          zsc execOnce seed-demo-1 --
+          /home/zerops/venv/bin/python manage.py seed_demo
+        # Each container serves its own copy.
+        - >-
+          /home/zerops/venv/bin/python manage.py collectstatic
+          --no-input
+      ports:
+        - port: 8000
+          httpSupport: true
+      startCommands:
+        - name: web
+          command: >-
+            /home/zerops/venv/bin/gunicorn config.wsgi
+            --bind 0.0.0.0:8000 --workers 2
+            --forwarded-allow-ips "*"
+        # Sends queued emails (Chapter 44).
+        - name: worker
+          command: /home/zerops/venv/bin/python manage.py db_worker
+      crontab:
+        # Queues due reminders and stale deliveries (44).
+        - command: >-
+            /home/zerops/venv/bin/python manage.py
+            send_due_reminders
+          timing: "*/10 * * * *"
+          allContainers: false
+          workingDir: /var/www

@@ -1,0 +1,41 @@
+# Otahque on Zerops: a nonproduction demo
+
+This deploys Otahque with sample data (`seed_demo`) for the hackathon's
+Day 20 monitoring challenge. It is **not** the book's deployment:
+Chapters 62 to 65 teach that. Nothing here changes `config/settings.py`
+or `uv.lock`; the demo adds its own settings module and two packages.
+
+## What is in it
+
+| File | Purpose |
+|---|---|
+| `zerops.yml` (repository root) | Build and run steps for the `app` service |
+| `zerops-import.yml` (repository root) | Creates the `app` and `db` (PostgreSQL 18) services |
+| `deploy/zerops/settings.py` | Otahque's settings plus the proxy, host, HTTPS and static-file settings a demo needs |
+| `deploy/zerops/requirements.txt` | gunicorn and WhiteNoise, pinned, installed on Zerops only |
+
+## Steps
+
+1. In Zerops, **Import a project** and paste `zerops-import.yml`.
+2. On the `app` service, add two **secret variables**:
+   - `DJANGO_SECRET_KEY`: a new key (`uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`).
+   - `DJANGO_ADMIN_URL`: a path that is hard to guess, ending in `/`.
+3. Connect the `app` service to this repository and branch, then deploy.
+4. Open the `zerops.app` subdomain. The event list shows the sample events.
+
+On each new version, `migrate` and `ensure_groups` run once. `seed_demo` runs
+only on the first deployment. `collectstatic` runs in each container. The web
+server and the email worker (`db_worker`) run side by side, and cron runs
+`send_due_reminders` every ten minutes.
+
+## Limits
+
+- **Email:** the console mailer prints each email to the log, and nothing is
+  delivered. `check --deploy` reports this as `mail.E001`.
+- **Uploaded pictures:** these are kept in the container, so a new deployment
+  loses them. Object storage comes in Chapter 63.
+- **Sample dates:** the sample events are dated relative to the first
+  deployment, so they move into the past over the following weeks.
+- **ASGI from Chapters 53 and 54:** once Channels is in, gunicorn's WSGI
+  server cannot serve WebSockets. Change the `web` start command to the ASGI
+  server the book locks, and add the channel layer those chapters use.

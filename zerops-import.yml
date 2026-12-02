@@ -1,0 +1,14 @@
+# Paste into Zerops > Import a project to create the demo's
+# two services; then connect app to this repository.
+project:
+  name: otahque-demo
+  corePackage: LIGHT
+services:
+  - hostname: app
+    type: python@3.14
+    enableSubdomainAccess: true
+    minContainers: 1
+    maxContainers: 1
+  - hostname: db
+    type: postgresql:single@18
+    priority: 1
