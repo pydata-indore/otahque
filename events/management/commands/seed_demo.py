@@ -6,12 +6,19 @@
 # Every name comes from fixed lists, and every choice from
 # random.Random(seed), so two runs with the same seed make
 # the same members, events, and places. Demo members have
-# addresses at demo.otahque.example and no password: they
-# cannot sign in.
+# addresses at demo.otahque.example. They sign in with the
+# password in OTAHQUE_DEMO_PASSWORD, never printed; without
+# it they cannot sign in (#151).
+#
+# It runs only with DEBUG on, or with --preview on a
+# nonproduction preview, such as the Zerops one (#145).
 import random
 from datetime import timedelta
 
 from allauth.account.models import EmailAddress
+from decouple import config
+from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -19,6 +26,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from events.models import Event
+from registrations.models import Registration
 
 DOMAIN = 'demo.otahque.example'
 NAMES = ['Aarav', 'Bea', 'Chen', 'Dara', 'Elif', 'Farah',
@@ -51,13 +59,21 @@ class Command(BaseCommand):
     help = 'Create the sample community used in later chapters.'
 
     def add_arguments(self, parser):
-        """Add --size and --seed."""
+        """Add --size, --seed, and --preview."""
         parser.add_argument('--size', choices=SIZES,
                             default='small')
         parser.add_argument('--seed', type=int, default=41)
+        parser.add_argument(
+            '--preview', action='store_true',
+            help='A nonproduction preview: run with DEBUG off.')
 
-    def handle(self, *args, size='small', seed=41, **options):
+    def handle(self, *args, size='small', seed=41,
+               preview=False, **options):
         """Refuse if demo data exists; otherwise make it."""
+        if not (settings.DEBUG or preview):
+            raise CommandError(
+                'seed_demo runs only with DEBUG=True, or with '
+                '--preview on a nonproduction preview.')
         if User.objects.filter(
                 email__endswith=f'@{DOMAIN}').exists():
             raise CommandError('Demo data exists already.')
@@ -101,7 +117,58 @@ class Command(BaseCommand):
                     for member in taken
                 ])
                 places += len(taken)
+            # After the loop, so its choices, and so its events,
+            # are the same as before these were added (#151).
+            made = events_wanted + more_states(
+                chance, today, members[0], events_wanted)
+            password = config('OTAHQUE_DEMO_PASSWORD',
+                              default='')
+            if password:
+                # One hash for them all; never printed.
+                User.objects.filter(
+                    email__endswith=f'@{DOMAIN}').update(
+                    password=make_password(password))
         self.stdout.write(
-            f'Made {len(members)} members, {events_wanted} '
-            f'events, and {places} places (seed {seed}).'
+            f'Made {len(members)} members, {made} events, and '
+            f'{places} places (seed {seed}).'
         )
+        self.stdout.write(
+            'Demo members sign in with OTAHQUE_DEMO_PASSWORD.'
+            if password else 'Demo members cannot sign in: '
+            'set OTAHQUE_DEMO_PASSWORD to let them.')
+
+
+def more_states(chance, today, organizer, count):
+    """Add a draft, a cancelled event, and cancelled places.
+
+    Return how many events it made. Two places of the first
+    event to come are given back, so lists show both kinds.
+    """
+    for status, days in ((Event.Status.DRAFT, 14),
+                         (Event.Status.CANCELLED, 21)):
+        starts = today + timedelta(days=days)
+        count += 1
+        event = Event.objects.create(
+            title=f'{TOPICS[count % len(TOPICS)]} {count}',
+            starts_at=starts,
+            ends_at=starts + timedelta(hours=2),
+            timezone='Europe/London', location=PLACES[0][0],
+            capacity=20, status=status,
+            registration_closes_at=starts,
+            cancellation_deadline=starts,
+        )
+        event.add_organizer(organizer)
+    upcoming = Event.objects.filter(
+        status=Event.Status.PUBLISHED, starts_at__gt=today,
+    ).order_by('starts_at').first()
+    if upcoming is not None:
+        places = list(upcoming.registrations.order_by('pk'))
+        for place in chance.sample(places,
+                                   k=min(2, len(places))):
+            # Never before it was registered: some sample
+            # places are dated after today.
+            cancelled = max(today, place.registered_at)
+            Registration.objects.filter(pk=place.pk).update(
+                status=Registration.Status.CANCELLED,
+                cancelled_at=cancelled + timedelta(hours=1))
+    return 2

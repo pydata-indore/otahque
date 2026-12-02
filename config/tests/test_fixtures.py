@@ -31,7 +31,8 @@ class FixtureRoundTripTests(TransactionTestCase):
     serialized_rollback = True
 
     def test_a_round_trip_keeps_every_row(self):
-        call_command('seed_demo', stdout=io.StringIO())
+        call_command('seed_demo', preview=True,
+                     stdout=io.StringIO())
         before = counts()
         dumped = io.StringIO()
         call_command('dumpdata', '--natural-foreign',

@@ -62,6 +62,7 @@ zerops:
         - >-
           zsc execOnce seed-demo-1 --
           /home/zerops/venv/bin/python manage.py seed_demo
+          --preview
         # Each container serves its own copy.
         - >-
           /home/zerops/venv/bin/python manage.py collectstatic
