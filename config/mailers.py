@@ -3,6 +3,8 @@
 # catches them on this computer (Chapter 43); smtp sends
 # through a real provider, every detail from the environment.
 # Chapter 63 teaches choosing and setting up the provider.
+import re
+
 from django.core.exceptions import ImproperlyConfigured
 
 CONSOLE = 'django.core.mail.backends.console.EmailBackend'
@@ -40,9 +42,12 @@ def smtp_options(read):
         raise ImproperlyConfigured(
             'DJANGO_MAILER=smtp needs DJANGO_EMAIL_HOST.')
     port = read('DJANGO_EMAIL_PORT', '587')
-    if not port.isdigit():
+    # ASCII digits only: isdigit() also takes such as ².
+    if (not re.fullmatch(r'[0-9]{1,5}', port)
+            or not 1 <= int(port) <= 65535):
         raise ImproperlyConfigured(
-            'DJANGO_EMAIL_PORT must be a number, such as 587.')
+            'DJANGO_EMAIL_PORT must be a port number, such as '
+            '587.')
     use_tls = flag(read, 'DJANGO_EMAIL_USE_TLS', 'True')
     use_ssl = flag(read, 'DJANGO_EMAIL_USE_SSL', 'False')
     if use_tls and use_ssl:

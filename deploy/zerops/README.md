@@ -35,8 +35,12 @@ server and the email worker (`db_worker`) run side by side, and cron runs
 
 ## Limits
 
-- **Email:** the console mailer prints each email to the log, and nothing is
-  delivered. `check --deploy` reports this as `mail.E001`.
+- **Email:** with nothing set, the console mailer prints each email to the
+  log, and nothing is delivered. To send for real (#141), set these on the
+  `app` service in the GUI: `DJANGO_MAILER=smtp`, `DJANGO_EMAIL_HOST`,
+  `DJANGO_EMAIL_USER`, and `DJANGO_EMAIL_PASSWORD` as a secret, plus
+  `DJANGO_FROM_EMAIL` and `DJANGO_SUPPORT_EMAIL`. `.env.example` explains
+  each one.
 - **Uploaded pictures:** these are kept in the container, so a new deployment
   loses them. Object storage comes in Chapter 63.
 - **Sample dates:** the sample events are dated relative to the first
