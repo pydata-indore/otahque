@@ -2,15 +2,59 @@ openapi: 3.1.0
 info:
   title: Otahque API
   version: 1.0.0
-  description: Read Otahque's published and cancelled events; manage your own events
-    if you organize them. Times are UTC; show them in each event's timezone. The rules
-    are in docs/api/contract.md.
+  description: 'Read Otahque''s published and cancelled events; manage your own events
+    if you organize them. Times are UTC; show them in each event''s timezone. Lists
+    come a page at a time: follow next. Each kind of caller has a rate limit; over
+    it, 429 with Retry-After. The rules are in docs/api/contract.md.'
 paths:
   /events/:
     get:
       operationId: listEvents
-      description: 'Send the list, as {"results": [...]}.'
+      description: 'Send one page: next, previous, and results.'
       summary: List events that have not ended yet.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: has_places
+        schema:
+          type: string
+          enum:
+          - 'false'
+          - 'true'
+        description: |-
+          true: places left; false: full.
+
+          * `true` - true
+          * `false` - false
+      - in: query
+        name: starts_after
+        schema:
+          type: string
+          format: date-time
+        description: Starts at or after this time.
+      - in: query
+        name: starts_before
+        schema:
+          type: string
+          format: date-time
+        description: Starts before this time.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - published
+        description: |-
+          published or cancelled.
+
+          * `published` - published
+          * `cancelled` - cancelled
       tags:
       - events
       security:
@@ -22,7 +66,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventList'
+                $ref: '#/components/schemas/PaginatedEventList'
           description: ''
         '405':
           content:
@@ -36,6 +80,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invalid'
+          description: Invalid fields, each pointed at.
   /events/{event_id}/:
     get:
       operationId: getEvent
@@ -81,8 +131,15 @@ paths:
   /my/events/:
     get:
       operationId: listMyEvents
-      description: 'GET: my events, drafts first; 403 for members.'
+      description: 'GET: a page of my events; 403 for members.'
       summary: List the events you organize, drafts too.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       tags:
       - my
       security:
@@ -93,9 +150,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MyEventList'
+                $ref: '#/components/schemas/PaginatedMyEventList'
           description: ''
         '401':
           content:
@@ -525,15 +580,6 @@ components:
       - timezone
       - title
       - url
-    EventList:
-      type: object
-      properties:
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Event'
-      required:
-      - results
     EventWrite:
       type: object
       description: |-
@@ -705,15 +751,44 @@ components:
       - timezone
       - title
       - url
-    MyEventList:
+    PaginatedEventList:
       type: object
+      required:
+      - results
       properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+    PaginatedMyEventList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
         results:
           type: array
           items:
             $ref: '#/components/schemas/MyEvent'
-      required:
-      - results
     PatchedEventWrite:
       type: object
       description: |-

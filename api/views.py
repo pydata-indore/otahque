@@ -18,9 +18,10 @@ from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.utils.decorators import decorator_from_middleware
 from django.views.decorators.http import require_safe
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import (
     OpenApiParameter, OpenApiResponse, extend_schema,
-    extend_schema_view, inline_serializer,
+    extend_schema_view,
 )
 from rest_framework import (
     exceptions, generics, status, viewsets,
@@ -35,6 +36,8 @@ from audit.models import AuditEvent
 from events.models import Event, StaleEdit
 from events.views import deny, event_to_manage
 
+from .filters import EventFilter
+from .pagination import EventCursor
 from .permissions import TokenScope
 from .problems import (
     PreconditionFailed, PreconditionRequired, problem,
@@ -90,18 +93,32 @@ class PublicRead(generics.GenericAPIView):
 
 
 class EventList(PublicRead):
-    """Published and cancelled events not yet ended."""
+    """Published and cancelled events not yet ended.
+
+    Chapter 51: filtered by the query string (EventFilter),
+    and paged by cursor, twenty at a time (EventCursor).
+    """
+
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = EventFilter
+    pagination_class = EventCursor
+
+    def get_queryset(self):
+        """Return the events the list starts from."""
+        return upcoming()
 
     @extend_schema(
         operation_id='listEvents',
         summary='List events that have not ended yet.',
-        responses={200: inline_serializer('EventList', {
-            'results': EventSerializer(many=True)}),
-            405: PROBLEM, 406: PROBLEM})
+        responses={200: EventSerializer(many=True),
+                   405: PROBLEM, 406: PROBLEM,
+                   422: INVALID})
     def get(self, request):
-        """Send the list, as {"results": [...]}."""
-        events = self.get_serializer(upcoming(), many=True)
-        return Response({'results': events.data})
+        """Send one page: next, previous, and results."""
+        events = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(events)
+        data = self.get_serializer(page, many=True).data
+        return self.get_paginated_response(data)
 
 
 class EventDetail(PublicRead):
@@ -170,9 +187,8 @@ def with_tag(response, event):
     list=extend_schema(
         operation_id='listMyEvents',
         summary='List the events you organize, drafts too.',
-        responses={200: inline_serializer('MyEventList', {
-            'results': MyEventSerializer(many=True)}),
-            401: NO_TOKEN, 403: PROBLEM}),
+        responses={200: MyEventSerializer(many=True),
+                   401: NO_TOKEN, 403: PROBLEM}),
     create=extend_schema(
         operation_id='createDraft',
         summary='Create a draft event that you organize.',
@@ -231,6 +247,8 @@ class MyEventViewSet(viewsets.GenericViewSet):
     """
 
     serializer_class = MyEventSerializer
+    # Chapter 51: paged as the public list is, soonest first.
+    pagination_class = EventCursor
     # Chapter 50: signed in, by session or token, and a
     # token must carry the scope of the action it is used for.
     permission_classes = [IsAuthenticated, TokenScope]
@@ -259,13 +277,13 @@ class MyEventViewSet(viewsets.GenericViewSet):
                                self.kwargs['pk'], action)
 
     def list(self, request):
-        """GET: my events, drafts first; 403 for members."""
+        """GET: a page of my events; 403 for members."""
         if not request.user.has_perm('events.change_event'):
             raise exceptions.PermissionDenied(
                 'Only organizers have events here.')
-        events = self.get_serializer(self.get_queryset(),
-                                     many=True)
-        return Response({'results': events.data})
+        page = self.paginate_queryset(self.get_queryset())
+        data = self.get_serializer(page, many=True).data
+        return self.get_paginated_response(data)
 
     def create(self, request):
         """POST: save a draft by the requester."""
@@ -384,4 +402,9 @@ def developers(request):
     events = absolute(reverse('api:event_list'))
     return render(request, 'api/developers.html', {
         'example': f'curl {events}',
+        # Chapter 51: a filtered list, with the + of an
+        # offset written %2B, as an address needs it.
+        'filtered': (f'curl "{events}?has_places=true'
+                     '&starts_after=2027-01-01T09:00%2B05:30"'),
+        'docs': settings.DEBUG,
     })
