@@ -839,8 +839,10 @@
     font-size: 1.2rem;
     font-weight: 800;
   }
-  .registration-panel > .btn,
-  .registration-panel form .btn {
+  /* The red and outline buttons keep their own look:
+     cancelling must not look like the main action. */
+  .registration-panel > .btn:not(.btn-error, .btn-outline),
+  .registration-panel form .btn:not(.btn-error, .btn-outline) {
     width: 100%;
     border: 0;
     border-radius: 9999px;
@@ -1633,5 +1635,17 @@
         minmax(0, 1.6fr) auto;
       align-items: center;
     }
+  }
+}
+
+/* #132 review: what sits on a dark hero or a white card
+   keeps at least 4.5:1 contrast. */
+@layer components {
+  .event-detail-hero .live-status {
+    color: #dbe5ef;
+  }
+
+  .event-description .event-detail-kicker {
+    color: #176b6b;
   }
 }

@@ -2484,6 +2484,9 @@
   .max-w-6xl {
     max-width: var(--container-6xl);
   }
+  .max-w-\[82\.5rem\] {
+    max-width: 82.5rem;
+  }
   .max-w-xl {
     max-width: var(--container-xl);
   }
@@ -3522,7 +3525,7 @@
     font-size: 1.2rem;
     font-weight: 800;
   }
-  .registration-panel > .btn, .registration-panel form .btn {
+  .registration-panel > .btn:not(.btn-error, .btn-outline), .registration-panel form .btn:not(.btn-error, .btn-outline) {
     width: 100%;
     border: 0;
     border-radius: 9999px;
@@ -4213,6 +4216,12 @@
       grid-template-columns: minmax(0, 2fr) 8.5rem minmax(0, 1.6fr) minmax(0, 1.6fr) auto;
       align-items: center;
     }
+  }
+  .event-detail-hero .live-status {
+    color: #dbe5ef;
+  }
+  .event-description .event-detail-kicker {
+    color: #176b6b;
   }
 }
 @layer base {
