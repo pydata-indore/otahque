@@ -1,10 +1,8 @@
-"""Signing webhooks, as Standard Webhooks v1 describes.
-
-The receiver recomputes the signature with the shared
-secret; a match proves the message came from Otahque and
-was not changed. The id and time are signed with the body,
-so an old message cannot be sent again as new.
-"""
+"""Signing webhooks, as Standard Webhooks v1 describes."""
+# The receiver recomputes the signature with the shared
+# secret; a match proves the message came from Otahque and
+# was not changed. The id and time are signed with the body,
+# so an old message cannot be sent again as new.
 import base64
 import hashlib
 import hmac

@@ -1,11 +1,9 @@
-"""Queueing and sending webhooks (Chapter 52).
-
-A change to an event queues one WebhookDelivery per
-endpoint that wants it, in the change's own transaction;
-a task sends each one after commit. As for Chapter 44's
-emails, the row is the outbox: nothing is sent for a
-change that rolled back, and nothing queued is lost.
-"""
+"""Queueing and sending webhooks (Chapter 52)."""
+# A change to an event queues one WebhookDelivery per
+# endpoint that wants it, in the change's own transaction;
+# a task sends each one after commit. As for Chapter 44's
+# emails, the row is the outbox: nothing is sent for a
+# change that rolled back, and nothing queued is lost.
 import json
 from datetime import timedelta
 

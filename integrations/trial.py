@@ -1,12 +1,10 @@
-"""Send test: one message to an endpoint, now (Chapter 53).
-
-The Webhooks page's Send test button calls send() from an
-async view. The slow part is waiting for the partner, up
-to 15 seconds; an async view waits without holding a
-thread. The message is signed like any other, but it is
-sent once, never retried, and never counts toward the
-endpoint's failures in a row.
-"""
+"""Send test: one message to an endpoint, now (Chapter 53)."""
+# The Webhooks page's Send test button calls send() from an
+# async view. The slow part is waiting for the partner, up
+# to 15 seconds; an async view waits without holding a
+# thread. The message is signed like any other, but it is
+# sent once, never retried, and never counts toward the
+# endpoint's failures in a row.
 import json
 import time
 
