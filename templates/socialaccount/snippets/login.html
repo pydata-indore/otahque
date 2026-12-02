@@ -1,0 +1,31 @@
+{% comment %}
+  allauth's snippet, with an else (#146): when no sign-in
+  provider is configured, say so and how to turn one on,
+  instead of leaving an empty space under the form.
+{% endcomment %}
+{% load i18n allauth socialaccount %}
+{% get_providers as socialaccount_providers %}
+{% if socialaccount_providers %}
+  {% if not SOCIALACCOUNT_ONLY %}
+    {% element hr %}
+    {% endelement %}
+    {% element h2 %}
+      {% translate "Or use a third-party" %}
+    {% endelement %}
+  {% endif %}
+  {% with process="login" %}
+    {% include "socialaccount/snippets/provider_list.html" %}
+  {% endwith %}
+  {% include "socialaccount/snippets/login_extra.html" %}
+{% else %}
+  {# The guide's address, in two parts short enough to print. #}
+  {% with repo="https://github.com/pydata-indore/otahque/" %}
+  {% with guide="blob/main/docs/design/sign-in-providers.md" %}
+  <p class="text-sm text-base-content/70">
+    Google and GitHub sign-in aren't set up on this server.
+    <a class="link" href="{{ repo }}{{ guide }}">How to turn them
+      on</a>
+  </p>
+  {% endwith %}
+  {% endwith %}
+{% endif %}

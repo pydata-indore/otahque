@@ -10,6 +10,9 @@ EXPLANATION = (
     "Google and GitHub sign-in aren't set up on this "
     'server.'
 )
+# What a provider's button links to; allauth 65 gives the
+# list no class of its own to look for.
+GOOGLE_BUTTON = '/accounts/google/login/'
 GOOGLE_CONFIG = {
     'google': {
         'APPS': [{
@@ -21,7 +24,7 @@ GOOGLE_CONFIG = {
 
 
 class SignInOptionsTests(TestCase):
-    """Sign-in options when providers are absent or configured."""
+    """Sign-in options with providers absent or configured."""
 
     @override_settings(SOCIALACCOUNT_PROVIDERS={})
     def test_no_providers_shows_guide_link_and_no_buttons(self):
@@ -32,7 +35,7 @@ class SignInOptionsTests(TestCase):
                 self.assertContains(response, EXPLANATION)
                 self.assertContains(response, GUIDE_URL)
                 self.assertNotContains(
-                    response, 'socialaccount_provider'
+                    response, GOOGLE_BUTTON
                 )
 
     @override_settings(SOCIALACCOUNT_PROVIDERS={})
@@ -47,8 +50,7 @@ class SignInOptionsTests(TestCase):
     def test_configured_provider_shows_button_and_no_guide(self):
         response = self.client.get(reverse('account_login'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'socialaccount_provider')
-        self.assertContains(response, 'Google')
+        self.assertContains(response, GOOGLE_BUTTON)
         self.assertNotContains(response, EXPLANATION)
         self.assertNotContains(response, GUIDE_URL)
         self.assertContains(response, 'name="login"')
