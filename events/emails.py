@@ -148,9 +148,18 @@ def reminder(event, member, hours):
     return tasks.queue(
         member, event, 'reminder',
         f'{event.pk}h{hours}@{start_stamp(event)}',
-        f'Reminder: {event} is {LEFT[hours]}', [
-            f'{event} starts {when(event)}, at '
-            f'{event.location}.',
-            'If you cannot come, cancel your place, so '
-            'someone else can have it.',
-        ], needs='reminder')
+        *reminder_text(event, hours), needs='reminder')
+
+
+def reminder_text(event, hours):
+    """Return a reminder's subject and lines.
+
+    Written again when it is sent, so a place or time zone
+    changed meanwhile is the one members read.
+    """
+    return (f'Reminder: {event} is {LEFT[hours]}', [
+        f'{event} starts {when(event)}, at '
+        f'{event.location}.',
+        'If you cannot come, cancel your place, so '
+        'someone else can have it.',
+    ])

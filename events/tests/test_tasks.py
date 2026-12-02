@@ -86,6 +86,13 @@ class SendTests(TestCase):
         self.delivery.refresh_from_db()
         self.assertEqual(self.delivery.status, 'sent')
 
+    def test_a_reminder_says_the_current_place(self):
+        type(self.event).objects.filter(pk=self.event.pk).update(
+            location='Room 2, Leeds Library')
+        send_delivery.call(self.delivery.pk)
+        [email] = mail.outbox
+        self.assertIn('Room 2, Leeds Library', email.body)
+
     def test_a_held_row_is_left_to_its_worker(self):
         cause = Exception('lock timeout')
         cause.sqlstate = '55P03'  # As psycopg's error has.

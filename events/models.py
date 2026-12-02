@@ -988,6 +988,11 @@ class Delivery(models.Model):
         return (self.event.status == Event.Status.PUBLISHED
                 and holders.filter(pk=self.member_id).exists())
 
+    def reminder_of(self):
+        """Return a reminder's hours and the start it is for."""
+        hours, start = REMINDER_KEY.match(self.key).groups()
+        return int(hours), int(start)
+
     def reminder_wanted(self):
         """Return whether this reminder still fits its event.
 
@@ -995,12 +1000,12 @@ class Delivery(models.Model):
         reminder was written for, and still asks for it; the
         member held their place before it was due.
         """
-        hours, start = REMINDER_KEY.match(self.key).groups()
+        hours, start = self.reminder_of()
         event = self.event
-        due = event.starts_at - timedelta(hours=int(hours))
+        due = event.starts_at - timedelta(hours=hours)
         return (event.status == Event.Status.PUBLISHED
-                and int(start) == start_stamp(event)
-                and int(hours) in event.reminders
+                and start == start_stamp(event)
+                and hours in event.reminders
                 and event.registrations.filter(
                     member=self.member_id, status='active',
                     registered_at__lt=due,
