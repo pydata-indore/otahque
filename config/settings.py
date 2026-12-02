@@ -64,7 +64,7 @@ LOGIN_URL = 'account_login'
 # Shown on every page's footer and on error pages.
 SITE_NAME = 'Otahque'
 SUPPORT_EMAIL = config('DJANGO_SUPPORT_EMAIL',
-                       default='sumit@otahque.com')
+                       default='support@otahque.example')
 # Where links in emails point (Chapter 43). An email sent by
 # a background task has no request to take it from.
 SITE_URL = config('DJANGO_SITE_URL',
