@@ -25,7 +25,7 @@ from config.helpers import save_event
 PUBLIC = {'events:home', 'events:about', 'events:list',
           'events:detail', 'media', 'developers',
           'api:event_list', 'api:event_detail', 'api:openapi',
-          'api:not_found'}
+          'api:not_found', 'robots_txt'}
 
 
 def own_pages():

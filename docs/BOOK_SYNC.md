@@ -41,6 +41,12 @@ goes back through a pull request here first.
   sign in with `OTAHQUE_DEMO_PASSWORD`, and it adds a draft
   event, a cancelled event, and two cancelled places. This is
   against Chapter 41, which prints the command.
+- #155, `/robots.txt`: `templates/robots.txt` and its
+  `TemplateView` in `config/urls.py`, behind
+  `login_not_required`, plus `robots_txt` in the public pages
+  of `config/tests/test_public.py`. Chapter 61 teaches robots
+  with the sitemap, so it may add a `Sitemap:` line there. It
+  was added for the Zerops preview first.
 
 ## Status words
 
