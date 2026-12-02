@@ -63,8 +63,15 @@ def deny(request, action, event=None, hidden=False):
 
 @login_not_required
 def home(request):
-    """Welcome visitors to Otahque."""
-    return render(request, 'events/home.html')
+    """Show the next published events to every visitor."""
+    now = timezone.now()
+    events = Event.objects.published().upcoming(now)
+    events = events.filter(starts_at__gt=now)
+    events = events.with_places()[:3]
+    return render(request, 'events/home.html', {
+        'events': events,
+        'now': now,
+    })
 
 
 def page_numbers(page):

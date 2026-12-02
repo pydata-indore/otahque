@@ -3,23 +3,23 @@
 {% block title %}{{ event.title }} | Otahque{% endblock %}
 
 {% block content %}
-  <article class="card space-y-4 border border-base-300
-                  bg-base-100 p-6">
+  <article class="event-detail-shell">
     {% if event.cover %}
       {# Decorative: the title below says what it is. #}
       <img class="event-cover" src="{{ event.cover.url }}"
            alt="">
     {% endif %}
     {% if event.status == 'draft' %}
-      <p class="rounded-box border border-base-content
-                px-3 py-1 text-sm">
+      <p class="event-status event-status-draft">
         {{ event.get_status_display }}: only its organizers
         and the administrator can see this page.</p>
     {% elif event.status == 'cancelled' %}
-      <p><span class="badge badge-error">Cancelled</span>
+      <p class="event-status event-status-cancelled">
+        <span class="badge badge-error">Cancelled</span>
         This event is off.</p>
     {% endif %}
-    <header class="space-y-1">
+    <header class="event-detail-hero">
+      <p class="event-detail-kicker">Community gathering</p>
       <h1>{{ event.title }}</h1>
       {% with people=event.organizer_people %}
         {% if people %}
@@ -35,13 +35,21 @@
         {% endif %}
       {% endwith %}
     </header>
-    <div class="grid gap-6 lg:grid-cols-[1fr_20rem]
-                lg:items-start">
-      <div class="space-y-4">
+    <div class="event-detail-grid">
+      <div class="event-detail-content">
         {% if event.description %}
-          <p>{{ event.description|linebreaksbr }}</p>
+          <section class="event-description"
+                   aria-labelledby="event-about">
+            <p class="event-detail-kicker">Get to know it</p>
+            <h2 id="event-about">About this event</h2>
+            <p>{{ event.description|linebreaksbr }}</p>
+          </section>
         {% endif %}
-        {% include "events/facts.html" %}
+        <section class="event-facts-card"
+                 aria-labelledby="event-facts-title">
+          <h2 id="event-facts-title">The details</h2>
+          {% include "events/facts.html" %}
+        </section>
         {% include "events/announcement_cards.html" %}
         {% include "events/gallery.html" %}
       </div>
@@ -83,7 +91,7 @@
       </div>
     {% endif %}
   </article>
-  <p>
+  <p class="event-back-link">
     <a href="{% url 'events:list' %}">All events</a>
   </p>
 {% endblock %}

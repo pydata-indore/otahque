@@ -42,7 +42,7 @@ class ServerErrorTests(TestCase):
         request.id = 'abc123'
         page = server_error(request)
         self.assertContains(page, 'abc123', status_code=500)
-        self.assertContains(page, 'support@otahque.example',
+        self.assertContains(page, 'sumit@otahque.com',
                             status_code=500)
 
 
