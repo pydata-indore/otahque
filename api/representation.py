@@ -1,9 +1,7 @@
-"""An event as the API shows it: the contract's fields.
-
-The fields and their names are listed in
-docs/api/contract.md; a test compares them with
-docs/api/openapi.yaml. Nothing here names a member.
-"""
+"""An event as the API shows it: the contract's fields."""
+# The fields and their names are listed in
+# docs/api/contract.md; a test compares them with
+# docs/api/openapi.yaml. Nothing here names a member.
 from datetime import UTC
 
 from django.conf import settings

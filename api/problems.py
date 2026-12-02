@@ -1,10 +1,8 @@
-"""Errors as problem details (RFC 9457), not HTML pages.
-
-A client reads the status code first, then this body: a
-title for the kind of problem, a detail for this time.
-Since Chapter 48, DRF's errors come here too, through
-exception_handler().
-"""
+"""Errors as problem details (RFC 9457), not HTML pages."""
+# A client reads the status code first, then this body: a
+# title for the kind of problem, a detail for this time.
+# Since Chapter 48, DRF's errors come here too, through
+# exception_handler().
 from http import HTTPStatus
 
 from django.conf import settings
