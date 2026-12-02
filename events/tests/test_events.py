@@ -3054,17 +3054,19 @@ class EditVersionTests(TestCase):
 
     def test_a_refusal_shows_the_saved_title(self):
         opened = as_sent(self.clinic, title='Clinic, room 2')
-        locked = Event.locked
+        read = views.EventUpdateView.get_object
 
-        def raj_saves_first(event):
-            """Save Raj's change, then take the lock."""
+        def raj_saves_meanwhile(view, queryset=None):
+            """Read the event, then let Raj's save commit."""
+            event = read(view, queryset)
             Event.objects.filter(pk=event.pk).update(
                 title='Raj clinic', version=2
             )
-            return locked(event)
+            return event
 
-        with mock.patch.object(Event, 'locked',
-                               raj_saves_first):
+        with mock.patch.object(views.EventUpdateView,
+                               'get_object',
+                               raj_saves_meanwhile):
             response = self.client.post(self.url, opened)
         self.assertContains(response, '<h1>Edit Raj clinic</h1>',
                             html=True)

@@ -10,6 +10,7 @@ dependencies = [
     "django-htmx==1.29.0",
     "django-phonenumber-field[phonenumbers]==9.0.0",
     "django-tasks-db==0.13.0",
+    "djangorestframework==3.18.3",
     "phonenumbers==9.0.44",
     "pillow==13.0.0",
     "psycopg[binary]==3.3.9",
