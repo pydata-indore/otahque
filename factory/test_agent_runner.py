@@ -4,6 +4,7 @@ Run from the repository root with:
 python -m unittest factory/test_agent_runner.py
 """
 
+import contextlib
 import hashlib
 import json
 import os
@@ -745,6 +746,28 @@ class RunChecksTests(unittest.TestCase):
         self.assertTrue(passed)
         self.assertIn(('check',), self.calls)
         self.assertIn(('test',), self.calls)
+
+
+class TestFilesTests(unittest.TestCase):
+    """The tests step names where the tests go."""
+
+    def setUp(self):
+        use_layout(self)
+
+    def test_the_tickets_own_test_files_are_named(self):
+        agent_runner.STEPS['files'] = [
+            'events/models.py', 'events/tests/test_mail.py']
+        self.assertEqual(agent_runner.test_files(),
+                         ['events/tests/test_mail.py'])
+
+    def test_a_tests_package_is_named_not_tests_py(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, 'events', 'tests'))
+            with contextlib.chdir(root):
+                found = agent_runner.test_files()
+        self.assertEqual(found, ['accounts/tests.py',
+                                 'events/tests/',
+                                 'config/tests.py'])
 
 
 class LayoutTests(unittest.TestCase):
