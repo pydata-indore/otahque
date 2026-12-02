@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}API tokens | Otahque{% endblock %}
+
+{% block content %}
+  <h1>API tokens</h1>
+  <p>A token lets a program, such as a script or an AI
+    agent, use the API for you, without your password. It
+    can do only what its scopes allow, and never more than
+    you may do yourself.</p>
+
+  {% if new %}
+    <section class="token-card token-new" role="status"
+             aria-labelledby="new-heading">
+      <h2 id="new-heading">Copy your new token now</h2>
+      <p>It is shown only this once. Keep it where your
+        program reads it, never in code or an address.</p>
+      <p class="copy-field">
+        <code id="new-token">{{ new }}</code>
+        <button type="button" class="btn btn-primary btn-sm
+                needs-js" data-copy="new-token"
+                data-copied="Token copied.">Copy token</button>
+      </p>
+    </section>
+  {% endif %}
+
+  <div class="token-layout">
+    <section class="token-card" aria-labelledby="create">
+      <h2 id="create">Create a token</h2>
+      <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {% include "includes/error_summary.html" %}
+        <div class="form-grid">{{ form }}</div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            Create token</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="yours">
+      <h2 id="yours" class="list-heading">Your tokens</h2>
+      <ul class="token-list">
+        {% for token in tokens %}
+          <li class="token-card">
+            <p class="token-head">
+              <strong>{{ token.name }}</strong>
+              {% if token.revoked_at %}
+                <span class="badge badge-outline">
+                  Revoked</span>
+              {% elif token.is_active %}
+                <span class="badge badge-success">
+                  Active</span>
+              {% else %}
+                <span class="badge badge-outline">
+                  Expired</span>
+              {% endif %}
+            </p>
+            <p><code>{{ token.shown }}</code></p>
+            <p class="scope-badges">
+              <span class="sr-only">Scopes:</span>
+              {% for scope in token.scopes %}
+                <span class="badge badge-ghost">
+                  {{ scope }}</span>
+              {% endfor %}
+            </p>
+            <dl class="facts text-sm">
+              <dt>Last used</dt>
+              <dd>
+                {% if token.last_used_at %}
+                  {{ token.last_used_at|date:"j M Y, H:i" }}
+                {% else %}Never{% endif %}</dd>
+              <dt>Expires</dt>
+              <dd>{{ token.expires_at|date:"j M Y" }}</dd>
+            </dl>
+            {% if token.is_active %}
+              <form method="post"
+                    action="{% url 'revoke_token' token.pk %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="btn btn-outline btn-error btn-sm">
+                  Revoke {{ token.name }}</button>
+              </form>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="token-card">You have no tokens yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

@@ -62,6 +62,8 @@ document.addEventListener('htmx:load', (event) => {
 // Chapter 49: copy an address, and say so in the live
 // region, which screen readers announce. One listener on
 // the page also serves buttons htmx swaps in later.
+// Chapter 50: any button may say what it copied, with
+// data-copied, such as a new API token.
 document.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-copy]');
   if (!button) {
@@ -73,5 +75,5 @@ document.addEventListener('click', async (event) => {
     source.textContent.trim());
   button.textContent = 'Copied';
   document.getElementById('live').textContent =
-    'API address copied.';
+    button.dataset.copied || 'Copied.';
 });

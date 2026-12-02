@@ -14,6 +14,7 @@ paths:
       tags:
       - events
       security:
+      - token: []
       - cookieAuth: []
       - {}
       responses:
@@ -49,6 +50,7 @@ paths:
       tags:
       - events
       security:
+      - token: []
       - cookieAuth: []
       - {}
       responses:
@@ -84,6 +86,7 @@ paths:
       tags:
       - my
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '200':
@@ -94,6 +97,12 @@ paths:
                 items:
                   $ref: '#/components/schemas/MyEventList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -119,6 +128,7 @@ paths:
               $ref: '#/components/schemas/EventWrite'
         required: true
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '201':
@@ -127,6 +137,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -154,6 +170,7 @@ paths:
       tags:
       - my
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '200':
@@ -162,6 +179,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -206,6 +229,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedEventWrite'
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '200':
@@ -214,6 +238,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -263,10 +293,17 @@ paths:
       tags:
       - my
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -305,6 +342,7 @@ paths:
       tags:
       - my
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '200':
@@ -313,6 +351,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -351,6 +395,7 @@ paths:
       tags:
       - my
       security:
+      - token: []
       - cookieAuth: []
       responses:
         '200':
@@ -359,6 +404,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
             application/json:
@@ -744,5 +795,9 @@ components:
       type: apiKey
       in: cookie
       name: sessionid
+    token:
+      type: http
+      scheme: bearer
+      description: A personal access token, otq_..., from Account, API tokens.
 servers:
 - url: /api/v1

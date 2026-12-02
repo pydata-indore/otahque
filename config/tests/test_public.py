@@ -9,7 +9,8 @@ developers.
 Chapter 48: DRF's views opt out of the middleware and
 follow DRF's own default instead, IsAuthenticated, so a
 DRF view is public only if it says AllowAny, and refuses
-a visitor with a 403 problem instead of a redirect.
+a visitor with a problem instead of a redirect: since
+Chapter 50, 401 with WWW-Authenticate: Bearer.
 """
 import re
 from importlib import import_module
@@ -77,7 +78,9 @@ class LoginByDefaultTests(TestCase):
                 address = reverse(name, args=args)
                 page = self.client.get(address)
                 if drf_view(view) is not None:
-                    self.assertEqual(page.status_code, 403)
+                    self.assertEqual(page.status_code, 401)
+                    self.assertEqual(page['WWW-Authenticate'],
+                                     'Bearer realm="api"')
                     self.assertEqual(page['Content-Type'],
                                      'application/problem+json')
                     continue

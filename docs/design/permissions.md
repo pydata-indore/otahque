@@ -106,9 +106,42 @@ Administrators read each event's questions in the admin
 (registrations.view_registrationquestion, granted by
 the migration registrations 0005_administrators).
 
+## The API (Chapter 50)
+
+The organizer's own events at /api/v1/my/events/ follow
+the rules above, by session or by a personal access
+token. A token acts for its owner, never with more than
+the owner may do now, and only within its scopes: read
+(list, read), write (create, change), publish (publish,
+cancel), delete (delete a draft). A session has all four.
+
+| Person                | List | Read | Change |
+|-----------------------|------|------|--------|
+| Visitor               | 401  | 401  | 401    |
+| Member                | 403  | 404  | 404    |
+| Other organizer       | ok   | 404  | 404    |
+| Administrator         | ok   | 403  | 403    |
+| Superuser             | ok   | 403  | 403    |
+| Organizer             | ok   | ok   | ok     |
+| Organizer, read token | ok   | ok   | 403    |
+
+Read is the organizer's view of Sam's draft, so it
+answers as the edit page does. A list for someone who
+organizes nothing is empty. Proved by MatrixTests in
+api/tests/test_tokens.py.
+
+- Missing or bad credentials: 401 with
+  WWW-Authenticate: Bearer. A token in the address: 400,
+  never checked.
+- Only organizers make tokens, on the API tokens page,
+  after giving the password again; at most five active,
+  each expiring in 7, 30, or 90 days. Revoking one asks
+  for the password again too.
+- Making, revoking, and every change made with a token
+  are recorded; the record names the token.
+
 ## Planned rows
 
-- Chapter 50: the same rules behind the API.
 - Chapter 70: volunteers, a role separate from
   organizers.
 

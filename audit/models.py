@@ -1,4 +1,6 @@
 """The audit trail: who did what, and whether allowed."""
+from contextvars import ContextVar
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -51,6 +53,10 @@ class AuditEvent(models.Model):
         VIEW_CODE = 'view_code', 'Open a check-in code'
         CHECK_IN = 'check_in', 'Check a member in'
         UNDO_CHECK_IN = 'undo_check_in', 'Undo a check-in'
+        # Chapter 50: tokens for programs.
+        MANAGE_TOKENS = 'manage_tokens', 'Open API tokens'
+        CREATE_TOKEN = 'create_token', 'Create an API token'
+        REVOKE_TOKEN = 'revoke_token', 'Revoke an API token'
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""
@@ -72,6 +78,12 @@ class AuditEvent(models.Model):
     target_type = models.CharField(max_length=40, blank=True)
     target_id = models.BigIntegerField(null=True, blank=True)
     detail = models.JSONField(default=dict, blank=True)
+    # Chapter 50: the token a program used, if any, so
+    # "Sam via token clinic-agent" can be told from Sam.
+    token = models.ForeignKey(
+        'api.PersonalAccessToken', on_delete=models.PROTECT,
+        null=True, blank=True, related_name='audit_events',
+    )
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -93,12 +105,21 @@ class AuditEvent(models.Model):
         return f'{self.get_action_display()}: {self.outcome}'
 
 
+# Chapter 50: the token the current request used, set by
+# the API's authentication and cleared when the request
+# ends (CredentialMiddleware). A context variable belongs to
+# one request, even with threads or async code.
+acting_token = ContextVar('acting_token', default=None)
+
+
 def record(actor, action, target=None,
            outcome=AuditEvent.Outcome.ALLOWED, **detail):
     """Add one audit row.
 
     Call it inside the action's own transaction, so a failed
-    action leaves no row.
+    action leaves no row. Since Chapter 50 the row also
+    names the token the request used, read from
+    acting_token, so no caller has to pass it.
     """
     if actor is not None and not actor.is_authenticated:
         actor = None
@@ -110,4 +131,5 @@ def record(actor, action, target=None,
                      if target is not None else ''),
         target_id=target.pk if target is not None else None,
         detail=detail,
+        token=acting_token.get(),
     )

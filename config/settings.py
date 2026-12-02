@@ -139,6 +139,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    # Chapter 50: forget a request's API token when it ends.
+    'audit.middleware.CredentialMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -466,7 +468,11 @@ CORS_ALLOW_HEADERS = ['accept', 'if-none-match']
 # view says AllowAny, JSON in and out, errors as problem
 # details. Chapter 50 adds tokens for programs.
 REST_FRAMEWORK = {
+    # Chapter 50: a program's token first, so a request with
+    # no credentials, or a bad one, gets 401 and is told to
+    # send a Bearer token; then the site's own session.
     'DEFAULT_AUTHENTICATION_CLASSES': [
+        'api.authentication.BearerAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
