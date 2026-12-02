@@ -7,9 +7,9 @@ attendance history, and sponsor reporting.
 This repository is the codebase of the Otahque book I am writing: a
 beginner-first Django book that builds this one project from requirements
 to production, one chapter at a time. The draft book is published at
-<https://otahque.tech>. The opening chapters are written; during the
+<https://otahque.tech>. During the
 [Qodo Hackathon 2026](https://hackathon.qodo.ai/) (2 November to
-2 December 2026) I plan to keep building it here, with every change
+2 December 2026) I built Chapters 12 to 54 here, with every change
 going through a pull request and a Qodo review before it reaches the book.
 
 ## Where the code is now
@@ -65,18 +65,19 @@ The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
 assignments have their migrations, and from Chapter 21 the database
 refuses rows that break their rules. There is no stored data in the
-repository and no deployed server yet. The event pages show the
-published events saved in your own database, so a fresh
-database lists none until you save one.
+repository. The event pages show the published events saved in your
+own database, so a fresh database lists none until you save one or
+run `seed_demo` (step 5). A nonproduction preview runs on Zerops (see
+the end of "Run it").
 
-`main` holds only this README and the working docs. All code arrives
-through reviewed pull requests, one branch each.
+All code reaches `main` through reviewed pull requests, one branch
+each.
 
 ### Work that existed before the hackathon
 
-The code for Chapters 6 to 11 was written before the event. It comes in
+The code for Chapters 6 to 11 was written before the event. It came in
 unchanged, exactly as it stood on 1 November 2026, through its own pull
-request from the branch `chapters-06-11-baseline`, so that it is
+request from the branch `chapters-06-11-baseline`, so that it was
 reviewed too. Everything after it was built during the hackathon and is
 listed in [docs/hackathon/](docs/hackathon/).
 
@@ -142,8 +143,10 @@ uv run python check.py
 
 It runs `manage.py check`, `makemigrations --check`, and the tests in
 parallel, as CI does. `uv run python manage.py test` runs the same
-tests one at a time: about five minutes. On SQLite a few tests skip,
-because they need PostgreSQL's row locks.
+tests one at a time: over 900 tests in about five and a half
+minutes. On SQLite about a dozen tests skip, and that is expected:
+most need PostgreSQL's row locks, and on Windows the symlink tests
+need extra rights.
 
 ### 5. Run it, with sample data
 
@@ -181,6 +184,13 @@ rebuild with Node.js 26.13.0 and npm 11.20.0:
 npm ci
 npm run build
 ```
+
+`npm run build` writes two things into the repository:
+`static/otahque/site.css` and the three.js files in
+`static/otahque/vendor/`, which the homepage uses. Both are committed,
+so an unchanged build leaves `git status` clean. Another Node.js
+version prints an `EBADENGINE` warning; use 26.13.0 for a stylesheet
+you commit, so it matches CI and the book.
 
 ### On Zerops, and monitored
 
