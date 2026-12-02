@@ -665,7 +665,10 @@ class Event(models.Model):
             if source == 'import':
                 problems = [code for code in problems
                             if code not in WINDOW]
-                if now >= event.starts_at:
+                # A member with a place already is a skip,
+                # started or not.
+                if (now >= event.starts_at and
+                        'already_registered' not in problems):
                     problems.append('started')
             if problems:
                 raise refusal(problems)

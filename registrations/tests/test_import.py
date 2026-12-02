@@ -112,6 +112,17 @@ class ImportTests(TestCase):
                       'started', out)
         self.assertEqual(Registration.objects.count(), 0)
 
+    def test_a_rerun_after_the_start_skips(self):
+        run(self.event, ROWS)
+        past = timezone.now() - timedelta(minutes=5)
+        type(self.event).objects.filter(
+            pk=self.event.pk
+        ).update(starts_at=past, registration_closes_at=past,
+                 cancellation_deadline=past)
+        out = run(self.event, ROWS)
+        self.assertIn('row 2: sai@example.org: skipped', out)
+        self.assertIn('Imported 0, skipped 3, refused 2.', out)
+
     def test_an_unclosed_quote_is_refused(self):
         # Without strict parsing the quote swallows Raj's line.
         out = run(self.event, 'email,note\n'
