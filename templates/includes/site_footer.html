@@ -4,6 +4,7 @@
   <p>Need help? Write to
     <a href="mailto:{{ support_email }}">
       {{ support_email }}</a>.</p>
+  <p><a href="{% url 'developers' %}">For developers</a></p>
   {% if request_id %}
     <p>Reference <code>{{ request_id }}</code></p>
   {% endif %}

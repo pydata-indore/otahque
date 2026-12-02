@@ -3,6 +3,8 @@
 Chapter 39: LoginRequiredMiddleware sends a visitor to
 sign in unless the view is marked login_not_required.
 Chapter 42 adds the media view, which decides per file.
+Chapter 47 adds the API's public reads and the page for
+developers.
 """
 import re
 from importlib import import_module
@@ -14,12 +16,13 @@ from config.helpers import save_event
 
 # The pages anyone may open, signed in or not.
 PUBLIC = {'events:home', 'events:list', 'events:detail',
-          'media'}
+          'media', 'developers', 'api:event_list',
+          'api:event_detail', 'api:openapi', 'api:not_found'}
 
 
 def own_pages():
     """Yield each page of Otahque's apps: name, route, view."""
-    for app in ('accounts', 'events', 'registrations'):
+    for app in ('accounts', 'events', 'registrations', 'api'):
         urls = import_module(f'{app}.urls')
         for pattern in urls.urlpatterns:
             yield (f'{app}:{pattern.name}', str(pattern.pattern),

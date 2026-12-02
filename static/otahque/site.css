@@ -3258,6 +3258,45 @@
     align-items: center;
     gap: 0.5rem 1rem;
   }
+  .dev-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1rem;
+  }
+  .dev-card {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-base-300);
+    border-top: 6px solid var(--color-primary);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .dev-card h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .dev-card ul {
+    display: grid;
+    gap: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .dev-endpoints dt {
+    margin-top: 0.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .dev-example {
+    padding: 0.75rem;
+    border-radius: var(--radius-field);
+    background-color: var(--color-neutral);
+    color: var(--color-neutral-content);
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .form-actions {
     display: flex;
     flex-wrap: wrap;

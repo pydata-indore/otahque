@@ -95,6 +95,10 @@ INSTALLED_APPS = [
     'allauth.mfa',
     'phonenumber_field',
     'django_tasks_db',
+    # Chapter 47: the API, and browser access to its
+    # public reads from other sites.
+    'api.apps.ApiConfig',
+    'corsheaders',
 ]
 
 # Background work (Chapter 44): Django's task interface, with
@@ -113,6 +117,9 @@ AUTH_USER_MODEL = 'accounts.User'
 MIDDLEWARE = [
     # First, so every response and log line has an id.
     'config.middleware.RequestIDMiddleware',
+    # Chapter 47: as high as possible, before any middleware
+    # that can answer by itself (django-cors-headers' advice).
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -429,3 +436,19 @@ LOGGING = {
         },
     },
 }
+
+
+# Browser access from other sites (Chapter 47, N47.8). Only
+# the public reads and the contract file: any site may read
+# them, without cookies. Every other address, the organizer
+# endpoints included, sends no CORS headers, so a browser
+# on another site cannot read its answers.
+CORS_URLS_REGEX = r'^/api/v1/(events/.*|openapi\.yaml)$'
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_METHODS = ['GET', 'HEAD', 'OPTIONS']
+CORS_ALLOW_CREDENTIALS = False
+# A script may read the ETag and send it back: If-None-Match
+# is not a header browsers send freely, so the preflight
+# must allow it.
+CORS_EXPOSE_HEADERS = ['ETag']
+CORS_ALLOW_HEADERS = ['accept', 'if-none-match']
