@@ -36,6 +36,11 @@ goes back through a pull request here first.
   `.env.example`. These are against Chapter 43, where `MAILERS`
   is set, and Chapter 63, which teaches the provider. They were
   added for the Zerops preview before Chapter 63.
+- #151, `seed_demo`: it runs only with `DEBUG` on, or with
+  `--preview` (which the Zerops preview passes). Demo members
+  sign in with `OTAHQUE_DEMO_PASSWORD`, and it adds a draft
+  event, a cancelled event, and two cancelled places. This is
+  against Chapter 41, which prints the command.
 
 ## Status words
 

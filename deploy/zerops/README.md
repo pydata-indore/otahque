@@ -21,6 +21,8 @@ It needs the code from Chapter 54 on: Daphne serves it.
 2. On the `app` service, add two **secret variables**:
    - `DJANGO_SECRET_KEY`: a new key (`uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`).
    - `DJANGO_ADMIN_URL`: a path that is hard to guess, ending in `/`.
+   - `OTAHQUE_DEMO_PASSWORD` (optional): the password the sample members
+     sign in with. Leave it out and they cannot sign in.
 3. Connect the `app` service to this repository and branch, then deploy.
 4. Open the `zerops.app` subdomain. The event list shows the sample events.
 5. For a domain of your own, such as `app.otahque.tech`: add it to the
