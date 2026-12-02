@@ -3,7 +3,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.db import OperationalError, connection
-from django.test import TestCase
+from django.test import TestCase, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -246,6 +246,14 @@ class RegisterTests(TestCase):
                 self.assertContains(response, error)
                 self.assertFalse(Registration.objects.exists())
 
+    def test_a_zero_answer_takes_a_place(self):
+        count = ask(self.event, 'Laptops to bring',
+                    Kind.NUMBER, required=True)
+        self.client.post(self.details,
+                         self.sent(**{f'q_{count.pk}': '0'}))
+        place = Registration.objects.get()
+        self.assertEqual(place.answers[count.key], 0)
+
     def test_a_question_added_meanwhile_is_asked(self):
         ask(self.event, 'T-shirt size', required=True)
         response = self.client.post(self.details, self.sent())
@@ -429,6 +437,8 @@ class ChangeAnswersTests(TestCase):
         self.assertEqual(self.place.answers[self.level.key],
                          'New')
 
+    # SQLite takes no row locks, so it sends no FOR UPDATE.
+    @skipUnlessDBFeature('has_select_for_update')
     def test_the_events_row_is_locked_first(self):
         # An edit that moves the start locks the event's row,
         # so the save waits for it instead of missing it.
