@@ -1,0 +1,9 @@
+{# An event's status, in words and colour (#132): never in #}
+{# colour alone, so it reads the same without it. #}
+{% if event.status == 'draft' %}
+  <span class="status-pill status-draft">Draft</span>
+{% elif event.status == 'published' %}
+  <span class="status-pill status-published">Published</span>
+{% else %}
+  <span class="status-pill status-cancelled">Cancelled</span>
+{% endif %}
