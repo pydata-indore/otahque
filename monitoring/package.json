@@ -1,0 +1,13 @@
+{
+  "name": "otahque-preview-monitoring",
+  "private": true,
+  "description": "Checkly checks for the Otahque preview (#133).",
+  "scripts": {
+    "test": "checkly test",
+    "deploy": "checkly deploy"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "checkly": "10.6.0"
+  }
+}
