@@ -1,37 +1,43 @@
-<nav class="site-nav navbar flex-wrap gap-5 bg-neutral
+{% load otahque_nav %}
+{# The current page is marked for screen readers and drawn #}
+{# as a lighter pill (nav_link, aria-current="page"). #}
+<nav class="site-nav navbar flex-wrap gap-2 bg-neutral
             px-4 text-neutral-content" aria-label="Site">
   <a class="site-brand" href="{% url 'events:home' %}">
+    <span class="brand-mark" aria-hidden="true">O</span>
     Otahque</a>
-  <a href="{% url 'events:home' %}">Home</a>
-  <a href="{% url 'events:list' %}">Events</a>
+  {% nav_link 'events:home' 'Home' %}
+  {% nav_link 'events:list' 'Events' %}
   {% if perms.events.change_event %}
-    <a href="{% url 'events:manage' %}">My events</a>
+    {% nav_link 'events:manage' 'My events' %}
   {% endif %}
   {% if perms.events.add_event %}
-    <a href="{% url 'events:create' %}">New event</a>
+    {% nav_link 'events:create' 'New event' %}
   {% endif %}
   {% if perms.events.manage_organizers %}
-    <a href="{% url 'events:organizer_events' %}">
-      Organizer access</a>
+    {% nav_link 'events:organizer_events' 'Organizer access' %}
   {% endif %}
   {% if perms.integrations.manage_webhooks %}
-    <a href="{% url 'integrations:endpoints' %}">Webhooks</a>
+    {% nav_link 'integrations:endpoints' 'Webhooks' %}
   {% endif %}
-  <span class="ml-auto flex items-center gap-5">
+  <span class="ml-auto flex items-center gap-2">
     {% if user.is_authenticated %}
-      <a href="{% url 'registrations:mine' %}">
-        My registrations</a>
-      <a href="{% url 'accounts:profile' %}">
+      {% nav_link 'registrations:mine' 'My registrations' %}
+      <a class="nav-member" href="{% url 'accounts:profile' %}">
+        {# Initials only: a photo would cost a query a page. #}
+        <span class="avatar avatar-initials" aria-hidden="true">
+          {{ user.display_name|initials_of }}</span>
         {{ user.display_name|default:"Profile" }}</a>
       <form method="post"
             action="{% url 'account_logout' %}">
         {% csrf_token %}
-        <button type="submit" class="underline">
+        <button type="submit" class="nav-sign-out">
           Sign out</button>
       </form>
     {% else %}
-      <a href="{% url 'account_login' %}">Sign in</a>
-      <a href="{% url 'account_signup' %}">Sign up</a>
+      {% nav_link 'account_login' 'Sign in' %}
+      <a class="nav-cta" href="{% url 'account_signup' %}">
+        Sign up</a>
     {% endif %}
   </span>
 </nav>

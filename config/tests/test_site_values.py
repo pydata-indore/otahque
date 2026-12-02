@@ -2,6 +2,7 @@
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
+from accounts.models import User
 from config.context_processors import site
 
 
@@ -29,3 +30,29 @@ class SiteValuesTests(TestCase):
             page, '<main id="main" tabindex="-1"',
         )
         self.assertContains(page, 'aria-label="Site"')
+
+
+class NavTests(TestCase):
+    """The nav marks the page you are on (#132)."""
+
+    def test_the_current_page_is_marked(self):
+        page = self.client.get(reverse('events:list'))
+        html = page.content.decode()
+        self.assertRegex(
+            html, r'href="/events/"\s+aria-current="page"')
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_the_brand_mark_is_hidden_from_readers(self):
+        page = self.client.get(reverse('events:home'))
+        self.assertContains(
+            page, '<span class="brand-mark" aria-hidden="true">'
+            'O</span>', html=True)
+
+    def test_a_member_sees_their_initials(self):
+        member = User.objects.create_user(
+            'sai@example.org', display_name='Sai Kumar')
+        self.client.force_login(member)
+        page = self.client.get(reverse('events:list'))
+        self.assertContains(
+            page, '<span class="avatar avatar-initials" '
+            'aria-hidden="true">SK</span>', html=True)

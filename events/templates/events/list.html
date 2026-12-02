@@ -3,7 +3,14 @@
 {% block title %}Events | Otahque{% endblock %}
 
 {% block content %}
-  <h1>Events</h1>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Community events</p>
+      <h1>Events</h1>
+      <p class="page-intro">What is on, soonest first; open one
+        to see where it is and save your place.</p>
+    </div>
+  </header>
   {# Chapter 45: htmx asks for the results alone and swaps #}
   {# them in; without JavaScript the form loads the page. #}
   <form method="get" class="filters"

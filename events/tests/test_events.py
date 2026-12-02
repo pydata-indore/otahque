@@ -322,16 +322,13 @@ class LayoutTests(TestCase):
                 self.assertTemplateUsed(
                     response, 'includes/site_nav.html'
                 )
-                self.assertContains(
-                    response,
-                    '<a href="/">Home</a>',
-                    html=True,
-                )
-                self.assertContains(
-                    response,
-                    '<a href="/events/">Events</a>',
-                    html=True,
-                )
+                # The current page's link is also marked
+                # aria-current="page" (#132).
+                html = response.content.decode()
+                self.assertRegex(
+                    html, r'<a href="/"[^>]*>Home</a>')
+                self.assertRegex(
+                    html, r'<a href="/events/"[^>]*>Events</a>')
 
     def test_a_skip_link_comes_first(self):
         link = ('<a href="#main" class="skip-link">'

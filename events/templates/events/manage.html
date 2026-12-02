@@ -3,28 +3,35 @@
 {% block title %}My events | Otahque{% endblock %}
 
 {% block content %}
-  <h1>My events</h1>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Organizer workspace</p>
+      <h1>My events</h1>
+      <p class="page-intro">Your drafts, published and cancelled
+        events, and what to do next with each.</p>
+    </div>
+    {% if perms.events.add_event %}
+      <a class="btn btn-primary"
+         href="{% url 'events:create' %}">
+        <span aria-hidden="true">+</span> New event</a>
+    {% endif %}
+  </header>
   <form method="get" class="filters">
     {% include "includes/show.html" %}
     <button type="submit" class="btn btn-sm">Filter</button>
   </form>
-  <ul class="event-list event-cards">
+  <ul class="event-list event-cards manage-list">
     {% for event in page_obj %}
-      <li class="event-row event-card">
-        <p>
+      <li class="event-row event-card manage-row">
+        <div class="manage-event">
           <a class="event-title"
              href="{{ event.get_absolute_url }}">
             {{ event.title }}</a>
-          {% if event.status == 'draft' %}
-            <span class="badge badge-outline">Draft</span>
-          {% elif event.status == 'published' %}
-            <span class="badge badge-primary">
-              Published</span>
-          {% else %}
-            <span class="badge badge-error">Cancelled</span>
-          {% endif %}
-        </p>
-        <p class="text-sm">
+          <span class="text-sm">{{ event.location }}</span>
+        </div>
+        <p class="manage-status">
+          {% include "events/status_pill.html" %}</p>
+        <p class="manage-when text-sm">
           {% include "events/when.html" %}</p>
         {# Chapter 49: where a program finds this event. #}
         {% url 'api:my_event-detail' event.pk as api %}
@@ -35,7 +42,7 @@
                   data-copied="API address copied.">
             Copy API address</button>
         </p>
-        <p class="flex flex-wrap items-center gap-4 text-sm">
+        <p class="manage-actions">
           <a href="{% url 'events:edit' event.pk %}">Edit</a>
           <a href="{% url 'events:copy' event.pk %}">Copy</a>
           {% if event.status == 'draft' %}
@@ -55,5 +62,4 @@
     {% endfor %}
   </ul>
   {% include "includes/pagination.html" %}
-  <p><a href="{% url 'events:create' %}">New event</a></p>
 {% endblock %}
