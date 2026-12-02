@@ -1,10 +1,8 @@
-"""Events in and out of the API, with DRF (Chapter 48).
-
-A serializer is to the API what a form is to a page: it
-turns an event into the contract's fields, and checks and
-converts what a client sends. The rules themselves stay on
-the model, which full_clean() runs, as the edit page does.
-"""
+"""Events in and out of the API, with DRF (Chapter 48)."""
+# A serializer is to the API what a form is to a page: it
+# turns an event into the contract's fields, and checks and
+# converts what a client sends. The rules themselves stay on
+# the model, which full_clean() runs, as the edit page does.
 from datetime import UTC
 
 from django.core.exceptions import NON_FIELD_ERRORS
