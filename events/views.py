@@ -177,6 +177,15 @@ class EventDetailView(DetailView):
         """Return events with places_left, as the page shows."""
         return Event.objects.with_places()
 
+    def get_template_names(self):
+        """Return the places alone when htmx polls for them.
+
+        Chapter 54: the fallback when live updates fail.
+        """
+        if self.request.htmx.target == 'places-left':
+            return ['events/facts.html#places-left']
+        return super().get_template_names()
+
     def get_object(self, queryset=None):
         """Return the event, or 404 if it is hidden."""
         event = super().get_object(queryset)

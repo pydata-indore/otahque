@@ -112,7 +112,18 @@ INSTALLED_APPS = [
     'drf_spectacular_sidecar',
     # Chapter 52: webhooks to partners' servers.
     'integrations.apps.IntegrationsConfig',
+    # Chapter 54: live updates to open pages.
+    'live.apps.LiveConfig',
 ]
+
+# Chapter 54: how consumers in one process reach each other.
+# The in-memory layer works only within one process, which
+# is enough for runserver and tests; Chapter 62 runs Redis.
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+    },
+}
 
 # Background work (Chapter 44): Django's task interface, with
 # django-tasks-db keeping the queue in PostgreSQL. A second

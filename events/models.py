@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit.models import AuditEvent, record
+from live import groups as live
 
 from .images import cover_name, delete_later, gallery_name
 
@@ -405,10 +406,16 @@ class Event(models.Model):
         return reverse('events:detail', args=[self.pk])
 
     def add_organizer(self, member):
-        """Make member a current organizer of this event."""
-        return self.organizer_assignments.create(
+        """Make member a current organizer of this event.
+
+        Since Chapter 54, the member's open pages check
+        their access again once this commits.
+        """
+        assignment = self.organizer_assignments.create(
             member=member
         )
+        live.access_changed(member.pk)
+        return assignment
 
     def has_organizer(self, user):
         """Return True for an active, current organizer."""
@@ -668,6 +675,7 @@ class Event(models.Model):
                 emails.event_changed(event, told)
             queued = event.deliveries.count() - queued
             announce(event, 'event.changed')
+            live.places_changed(event)
             if dry_run:
                 transaction.set_rollback(True)
         return Edit(event, changed, promoted, queued)
@@ -705,6 +713,7 @@ class Event(models.Model):
             emails.event_cancelled(self)
             queued = self.deliveries.count() - queued
             announce(self, 'event.cancelled')
+            live.places_changed(self)
             if dry_run:
                 transaction.set_rollback(True)
         return queued
@@ -840,9 +849,11 @@ class Event(models.Model):
             )
             if recent.count() >= ANNOUNCE_LIMIT:
                 raise ValidationError(ANNOUNCE_FULL)
-            return event.announcements.create(
+            made = event.announcements.create(
                 author=author, body=body, public=public,
             )
+            live.announced(made)
+            return made
 
     def places_taken(self):
         """Return how many members hold a place now."""
@@ -972,7 +983,7 @@ class Event(models.Model):
                 raise refusal(problems)
             try:
                 with transaction.atomic():
-                    return event.registrations.create(
+                    place = event.registrations.create(
                         member=member, registered_at=now,
                         answers=answers or {}, source=source,
                     )
@@ -981,6 +992,12 @@ class Event(models.Model):
                 # repeat; any other failure is re-raised.
                 if event.place_of(member) is None:
                     raise
+            else:
+                # Chapter 54: open pages hear of it after
+                # commit; the member's own pages check again.
+                live.places_changed(event)
+                live.access_changed(member.pk)
+                return place
             raise refusal(['already_registered'])
 
     def waitlist_problems(self, member, now, answers=None):
@@ -1348,6 +1365,7 @@ class OrganizerAssignment(models.Model):
                 self.revoked_at = timezone.now()
                 self.save(update_fields=['revoked_at'])
                 record(by, REMOVED, event, member=self.member_id)
+                live.access_changed(self.member_id)
         if refused:
             record(by, REMOVED, event, REFUSED,
                    member=self.member_id)

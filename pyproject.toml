@@ -3,6 +3,7 @@ name = "otahque"
 version = "0.1.0"
 requires-python = ">=3.14.9"
 dependencies = [
+    "channels==4.3.2",
     "daphne==4.2.3",
     "disposable-email-domains==0.0.295",
     "django==6.1.3",
@@ -35,7 +36,7 @@ dev = [
 [tool.coverage.run]
 # Measure the project's own code, not its tests.
 source = ["accounts", "api", "audit", "config", "events",
-          "integrations", "registrations"]
+          "integrations", "live", "registrations"]
 omit = ["*/migrations/*", "*/tests/*", "config/helpers.py"]
 branch = true
 # test --parallel runs the tests in several processes:

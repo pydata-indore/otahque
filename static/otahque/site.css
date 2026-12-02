@@ -3500,6 +3500,45 @@
   .test-facts dd {
     overflow-wrap: anywhere;
   }
+  .live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+    }
+  }
+  .live-status::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--color-success);
+  }
+  .live-status[data-mode="poll"]::before {
+    background-color: var(--color-warning);
+  }
+  .live-banner {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-base-300);
+    border-left: 6px solid var(--color-warning);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .live-changed {
+      animation: live-changed 1.5s ease-out;
+    }
+  }
+  @keyframes live-changed {
+    from {
+      background-color: color-mix(in oklab, var(--color-warning) 35%, transparent);
+    }
+  }
   .form-actions {
     display: flex;
     flex-wrap: wrap;

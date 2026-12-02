@@ -63,7 +63,8 @@ class PlaceEmailTests(TestCase):
         with self.captureOnCommitCallbacks() as waiting:
             register(self.client, self.event)
         self.assertEqual(mail.outbox, [])
-        self.assertEqual(len(waiting), 1)
+        # The email, then three live updates (Chapter 54).
+        self.assertEqual(len(waiting), 4)
 
     def test_names_are_escaped_in_html(self):
         self.sai.display_name = '<b>Sai</b>'

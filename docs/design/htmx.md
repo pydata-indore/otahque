@@ -21,7 +21,8 @@ swaps parts of a page where it runs.
 - htmx 4 is out (August 2026) but npm's default is still
   2.x, which the htmx project supports. Revisit when npm's
   default or django-htmx's moves to 4, at the latest at
-  the Django 6.2 upgrade or Chapter 54.
+  the Django 6.2 upgrade. Checked in Chapter 54: npm's
+  default was still 2.0.11 (4.0.2 under `next`).
 
 ## Rules for a swapped view
 

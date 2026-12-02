@@ -8,8 +8,10 @@ from django.test import SimpleTestCase
 TRACE = settings.BASE_DIR / 'docs/acceptance/M2.md'
 # Chapter 46: the trace for the third milestone.
 M3 = settings.BASE_DIR / 'docs/acceptance/M3.md'
-APPS = ['accounts', 'audit', 'config', 'events',
-        'registrations']
+# Chapter 54: the fourth, across the API's apps.
+M4 = settings.BASE_DIR / 'docs/acceptance/M4.md'
+APPS = ['accounts', 'api', 'audit', 'config', 'events',
+        'integrations', 'live', 'registrations']
 NAME = re.compile(r'`(\w+Tests)\.(test_\w+)`')
 
 
@@ -42,4 +44,9 @@ class TraceTests(SimpleTestCase):
     def test_every_m3_test_exists(self):
         count, absent = missing(M3)
         self.assertGreater(count, 20)
+        self.assertEqual(absent, [])
+
+    def test_every_m4_test_exists(self):
+        count, absent = missing(M4)
+        self.assertGreater(count, 30)
         self.assertEqual(absent, [])

@@ -12,8 +12,12 @@
     {% if event.status != 'cancelled' %}
       <dt>Places</dt>
       <dd>{% partialdef places-left inline %}
-        {# Chapter 45: replaced out of band after a swap. #}
-        <span id="places-left"
+        {# Chapter 45: replaced out of band after a swap.  #}
+        {# Chapter 54: live.js updates it; if the socket   #}
+        {# fails, htmx asks for it again every 30 seconds. #}
+        <span id="places-left" data-poll
+              hx-get="{{ event.get_absolute_url }}"
+              hx-trigger="every 30s" hx-swap="outerHTML"
               {% if swapped %}hx-swap-oob="true"{% endif %}>
           {% include "events/places.html" %}</span>
         {% endpartialdef %}</dd>
