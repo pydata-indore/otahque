@@ -4,6 +4,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from api import views as api_views
+
 from . import views
 
 admin.site.site_header = 'Otahque administration'
@@ -19,6 +21,9 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('', include('events.urls')),
     path('', include('registrations.urls')),
+    path('api/v1/', include('api.urls')),
+    path('developers/', api_views.developers,
+         name='developers'),
     path('media/<str:folder>/<str:name>', views.media,
          name='media'),
 ]

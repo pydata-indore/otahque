@@ -52,6 +52,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Background tasks, scheduling, and retries | 44 | Written during the hackathon; chapter drafted |
 | HTMX and progressive enhancement | 45 | Written during the hackathon; chapter drafted |
 | Waitlists, check-in, and registration state transitions | 46 | Written during the hackathon; chapter drafted |
+| API design and HTTP contracts | 47 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

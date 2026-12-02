@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}For developers | Otahque{% endblock %}
+
+{% block content %}
+  <h1>For developers</h1>
+  <p>Show Otahque's events on your own
+    site, or in a calendar, from a program. Anyone may read
+    published events; no account is needed.</p>
+
+  <div class="dev-cards">
+    <section class="dev-card" aria-labelledby="dev-read">
+      <h2 id="dev-read">Read events</h2>
+      <dl class="dev-endpoints">
+        <dt><code>GET /api/v1/events/</code></dt>
+        <dd>Published and cancelled events not yet ended,
+          soonest first.</dd>
+        <dt><code>GET /api/v1/events/{id}/</code></dt>
+        <dd>One event. A draft, or an id that does not
+          exist, is 404.</dd>
+      </dl>
+      <pre class="dev-example"><code>{{ example }}</code></pre>
+    </section>
+
+    <section class="dev-card" aria-labelledby="dev-rules">
+      <h2 id="dev-rules">The rules we keep</h2>
+      <ul>
+        <li>Times are in UTC, ending in <code>Z</code>,
+          with the event's time zone by name.</li>
+        <li>Errors come as problem details,
+          <code>application/problem+json</code>.</li>
+        <li>Send <code>If-None-Match</code> with the
+          <code>ETag</code> you were given: an unchanged
+          event costs a 304 and no body.</li>
+        <li>Within <code>/api/v1/</code>, fields are only
+          ever added; a change that would break a program
+          gets <code>/api/v2/</code>.</li>
+      </ul>
+    </section>
+
+    <section class="dev-card" aria-labelledby="dev-contract">
+      <h2 id="dev-contract">The contract</h2>
+      <p>Every field, error, and header is described in
+        OpenAPI 3.1, which tools and AI agents can read.</p>
+      <p><a class="btn btn-primary btn-sm"
+            href="{% url 'api:openapi' %}">Download
+          openapi.yaml</a></p>
+    </section>
+  </div>
+{% endblock %}
