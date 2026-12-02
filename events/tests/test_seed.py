@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import transaction
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from accounts.models import User
 from events.models import Event
@@ -82,6 +83,15 @@ class DemoStatesTests(TestCase):
         statuses = set(Registration.objects.values_list(
             'status', flat=True))
         self.assertEqual(statuses, {'active', 'cancelled'})
+
+    def test_no_place_is_cancelled_in_the_future(self):
+        now = timezone.now()
+        for place in Registration.objects.filter(
+                status='cancelled'):
+            with self.subTest(place.pk):
+                self.assertLessEqual(place.cancelled_at, now)
+                self.assertGreaterEqual(place.cancelled_at,
+                                        place.registered_at)
 
     def test_no_event_holds_more_than_it_has(self):
         for event in Event.objects.all():

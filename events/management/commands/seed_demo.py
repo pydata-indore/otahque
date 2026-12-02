@@ -141,8 +141,8 @@ class Command(BaseCommand):
 def more_states(chance, today, organizer, count):
     """Add a draft, a cancelled event, and cancelled places.
 
-    Return how many events it made. Two places of the first
-    event to come are given back, so lists show both kinds.
+    Return how many events it made. Up to two places are
+    given back, so lists show both kinds.
     """
     for status, days in ((Event.Status.DRAFT, 14),
                          (Event.Status.CANCELLED, 21)):
@@ -158,17 +158,25 @@ def more_states(chance, today, organizer, count):
             cancellation_deadline=starts,
         )
         event.add_organizer(organizer)
-    upcoming = Event.objects.filter(
-        status=Event.Status.PUBLISHED, starts_at__gt=today,
-    ).order_by('starts_at').first()
-    if upcoming is not None:
-        places = list(upcoming.registrations.order_by('pk'))
-        for place in chance.sample(places,
-                                   k=min(2, len(places))):
-            # Never before it was registered: some sample
-            # places are dated after today.
-            cancelled = max(today, place.registered_at)
-            Registration.objects.filter(pk=place.pk).update(
-                status=Registration.Status.CANCELLED,
-                cancelled_at=cancelled + timedelta(hours=1))
+    # Places given back, on the latest event that has places
+    # registered by now (by start, then id, so a tie cannot
+    # change the choice). Each is cancelled between its
+    # registration and the earlier of now and the start: a
+    # sample place may be dated after today.
+    now = timezone.now()
+    for event in Event.objects.filter(
+            status=Event.Status.PUBLISHED,
+    ).order_by('-starts_at', 'pk'):
+        places = list(event.registrations.filter(
+            registered_at__lt=now).order_by('pk'))
+        if places:
+            break
+    else:
+        places = []
+    for place in chance.sample(places, k=min(2, len(places))):
+        end = min(now, place.event.starts_at)
+        Registration.objects.filter(pk=place.pk).update(
+            status=Registration.Status.CANCELLED,
+            cancelled_at=place.registered_at
+            + (end - place.registered_at) / 2)
     return 2
