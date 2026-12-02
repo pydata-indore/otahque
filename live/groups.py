@@ -1,13 +1,11 @@
-"""Who hears what, and sending it after commit (Chapter 54).
-
-Each open event page joins groups in the channel layer:
-everyone joins the event's public group; members holding
-a place, its holders group; its organizers, its organizers
-group; and every signed-in member, a group of their own.
-A change sends a message to a group once its transaction
-commits, so a rolled-back change tells nobody. Messages
-carry counts and announcements, never a member's name.
-"""
+"""Who hears what, and sending it after commit (Chapter 54)."""
+# Each open event page joins groups in the channel layer:
+# everyone joins the event's public group; members holding
+# a place, its holders group; its organizers, its organizers
+# group; and every signed-in member, a group of their own.
+# A change sends a message to a group once its transaction
+# commits, so a rolled-back change tells nobody. Messages
+# carry counts and announcements, never a member's name.
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction

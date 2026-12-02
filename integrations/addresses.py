@@ -1,13 +1,11 @@
-"""Which addresses Otahque may send webhooks to (Chapter 52).
-
-A webhook makes Otahque's server call an address someone
-typed in. Unchecked, that someone could point it at the
-server's own network: a database, a cloud's metadata
-service, an admin page on localhost. This is server-side
-request forgery (SSRF). Every address is checked when it
-is saved and again before each send, after the name is
-resolved, and the send connects to the address checked.
-"""
+"""Which addresses Otahque may send webhooks to (Chapter 52)."""
+# A webhook makes Otahque's server call an address someone
+# typed in. Unchecked, that someone could point it at the
+# server's own network: a database, a cloud's metadata
+# service, an admin page on localhost. This is server-side
+# request forgery (SSRF). Every address is checked when it
+# is saved and again before each send, after the name is
+# resolved, and the send connects to the address checked.
 import ipaddress
 import socket
 from dataclasses import dataclass
