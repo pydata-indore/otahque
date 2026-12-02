@@ -16,6 +16,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 
 from . import tasks
+from .models import start_stamp
 
 log = logging.getLogger('otahque.email')
 
@@ -140,14 +141,16 @@ LEFT = {168: 'in a week', 24: 'tomorrow', 2: 'in two hours'}
 def reminder(event, member, hours):
     """Queue a reminder; return (delivery, whether new).
 
-    Its key has no time in it, so moving the event does not
-    send a reminder twice.
+    Its key holds the start it was written for: if the event
+    moves, it is skipped, and a reminder with the new time
+    is queued when that one is due.
     """
     return tasks.queue(
-        member, event, 'reminder', f'{event.pk}h{hours}',
+        member, event, 'reminder',
+        f'{event.pk}h{hours}@{start_stamp(event)}',
         f'Reminder: {event} is {LEFT[hours]}', [
             f'{event} starts {when(event)}, at '
             f'{event.location}.',
             'If you cannot come, cancel your place, so '
             'someone else can have it.',
-        ], needs='place')
+        ], needs='reminder')

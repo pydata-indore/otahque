@@ -5,8 +5,10 @@ Chapter 42. Files go to a temporary folder (TemporaryMedia).
 from datetime import timedelta
 
 from django.core.files.storage import default_storage
-from django.db import transaction
-from django.test import TestCase
+from django.core.exceptions import ValidationError
+from django.db import connection, transaction
+from django.test import TestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -215,6 +217,42 @@ class DeleteTests(TemporaryMedia, TestCase):
             draft.delete_draft()
         for name in names:
             self.assertFalse(default_storage.exists(name))
+
+
+    def test_a_draft_published_meanwhile_is_kept(self):
+        draft = save_event(status=Event.Status.DRAFT)
+        # Another request publishes it after this one read it.
+        Event.objects.filter(pk=draft.pk).update(
+            status=Event.Status.PUBLISHED)
+        with self.assertRaises(ValidationError):
+            draft.delete_draft()
+        self.assertTrue(Event.objects.filter(
+            pk=draft.pk).exists())
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_deleting_locks_the_event_first(self):
+        # add_photo() locks it, so a photo added meanwhile
+        # is listed and its file deleted too.
+        draft = save_event(status=Event.Status.DRAFT)
+        with CaptureQueriesContext(connection) as queries:
+            draft.delete_draft()
+        first = next(q['sql'] for q in queries
+                     if 'events_event' in q['sql'])
+        self.assertIn('FOR UPDATE', first)
+
+    def test_two_replacements_leave_no_stray_file(self):
+        event = save_event()
+        replace(event, 'cover', cleaned_image(picture()))
+        first = Event.objects.get(pk=event.pk)
+        second = Event.objects.get(pk=event.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            replace(first, 'cover', cleaned_image(picture()))
+        kept = first.cover.name
+        with self.captureOnCommitCallbacks(execute=True):
+            replace(second, 'cover', cleaned_image(picture()))
+        self.assertFalse(default_storage.exists(kept))
+        self.assertTrue(default_storage.exists(
+            second.cover.name))
 
 
 class AdminTests(TestCase):

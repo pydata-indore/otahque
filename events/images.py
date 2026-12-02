@@ -15,11 +15,14 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_BYTES = 5 * 1024 * 1024
 LONGEST_SIDE = 1600
+# Decoded, 25 megapixels take about 100 MB; Pillow's own
+# warning comes only at about 89 megapixels.
+MAX_PIXELS = 25_000_000
 FORMATS = {'JPEG', 'PNG', 'WEBP'}
 NOT_A_PICTURE = 'Choose a JPEG, PNG, or WebP picture.'
 TOO_LARGE = 'Choose a picture of 5 MB or less.'
 TOO_MANY_PIXELS = ('This picture has too many pixels. Choose '
-                   'one of at most 89 megapixels.')
+                   'one of at most 25 megapixels.')
 
 
 def opened(upload):
@@ -34,12 +37,16 @@ def opened(upload):
             'error', Image.DecompressionBombWarning
         )
         try:
-            return Image.open(upload)
+            image = Image.open(upload)
         except (Image.DecompressionBombWarning,
                 Image.DecompressionBombError):
             raise ValidationError(TOO_MANY_PIXELS) from None
         except (UnidentifiedImageError, OSError):
             raise ValidationError(NOT_A_PICTURE) from None
+    # The size comes from the header: nothing is decoded yet.
+    if image.width * image.height > MAX_PIXELS:
+        raise ValidationError(TOO_MANY_PIXELS)
+    return image
 
 
 def cleaned_image(upload):
@@ -121,10 +128,13 @@ def delete_later(field_file):
 def replace(instance, field, content):
     """Store content in field, or clear it if content is None.
 
-    The old file is deleted after the save commits.
+    The old file is deleted after the save commits. Its
+    name is read again under the row's lock: another
+    request may have replaced it meanwhile.
     """
     with transaction.atomic():
-        old = getattr(instance, field)
-        delete_later(old)
+        saved = type(instance).objects.select_for_update(
+        ).get(pk=instance.pk)
+        delete_later(getattr(saved, field))
         setattr(instance, field, content or '')
         instance.save(update_fields=[field])

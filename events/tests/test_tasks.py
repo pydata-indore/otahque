@@ -4,7 +4,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core import mail
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -85,6 +85,28 @@ class SendTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.delivery.refresh_from_db()
         self.assertEqual(self.delivery.status, 'sent')
+
+    def test_a_held_row_is_left_to_its_worker(self):
+        cause = Exception('lock timeout')
+        cause.sqlstate = '55P03'  # As psycopg's error has.
+        timeout = OperationalError('lock timeout')
+        timeout.__cause__ = cause
+        with mock.patch('events.tasks.locked_delivery',
+                        side_effect=timeout):
+            status = send_delivery.call(self.delivery.pk)
+        self.assertEqual(status, 'queued')
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_long_or_broken_title_makes_a_subject(self):
+        for title in ('T' * 200, 'Two\nlines'):
+            with self.subTest(title=title[:10]):
+                event = soon(title=title)
+                place_confirmed(
+                    event.register(self.sai, timezone.now()))
+                subject = Delivery.objects.filter(
+                    event=event).get().subject
+                self.assertLessEqual(len(subject), 200)
+                self.assertNotIn('\n', subject)
 
     def test_a_cancelled_place_is_not_reminded(self):
         self.place.cancel(timezone.now())
