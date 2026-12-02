@@ -4220,6 +4220,9 @@
   .event-detail-hero .live-status {
     color: #dbe5ef;
   }
+  .site-nav .nav-cta[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px #ffffff;
+  }
   .event-description .event-detail-kicker {
     color: #176b6b;
   }
