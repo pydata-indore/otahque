@@ -262,7 +262,7 @@ class AnswersView(LoginRequiredMixin, FormView):
         """
         try:
             with transaction.atomic():
-                place = locked_place(self.place.pk)
+                place = locked_place(self.place)
                 now = timezone.now()
                 refusal = closed(place, now)
                 if refusal:
@@ -295,19 +295,27 @@ def closed(place, now):
     return None
 
 
-def locked_place(pk):
-    """Return the place, its row locked until commit.
+def locked_place(place):
+    """Return the place and its event, both rows locked.
 
-    Read again under the lock: another tab may have saved,
-    or the start may have moved, meanwhile. The wait is
-    limited as for the event's row (Chapter 33).
+    Read again under the locks: another tab may have saved,
+    or an edit may have moved the start, meanwhile. The
+    event's row is locked first, as registering and the
+    edit page lock it, and each wait is limited as for the
+    event's row (Chapter 33).
     """
     if connection.vendor == 'postgresql':
         with connection.cursor() as cursor:
             cursor.execute('SET LOCAL lock_timeout = %s',
                            [LOCK_TIMEOUT])
-    return (Registration.objects.select_for_update(of=('self',))
-            .select_related('event').get(pk=pk))
+    event = Event.objects.select_for_update().get(
+        pk=place.event_id
+    )
+    locked = Registration.objects.select_for_update().get(
+        pk=place.pk
+    )
+    locked.event = event
+    return locked
 
 
 def shown(value):
