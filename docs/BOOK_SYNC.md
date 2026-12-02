@@ -28,6 +28,14 @@ hackathon), the reviewed code is the endpoint the chapter is written
 towards. Drafting the chapter may still find something to change; that
 goes back through a pull request here first.
 
+## Proposed revisions waiting for the author
+
+- #141, an `smtp` choice for `DJANGO_MAILER`: `config/mailers.py`, the
+  `MAILERS` lines of `config/settings.py`, and the `DJANGO_EMAIL_` names in
+  `.env.example`. These are against Chapter 43, where `MAILERS` is set, and
+  Chapter 63, which teaches the provider. They were added for the Zerops
+  preview before Chapter 63.
+
 ## Status words
 
 Merged code is reviewed and tested, not approved book content. Chapter

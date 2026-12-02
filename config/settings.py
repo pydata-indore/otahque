@@ -16,6 +16,8 @@ from pathlib import Path
 from decouple import Csv, UndefinedValueError, config
 from django.core.exceptions import ImproperlyConfigured
 
+from config.mailers import mailers
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -309,27 +311,13 @@ STORAGES = {
 
 # Chapter 43: on a laptop, Mailpit catches every message:
 # start it, and set DJANGO_MAILER=mailpit in .env. Without
-# it, the console prints each message instead. A real
-# provider replaces both at deployment (Chapter 63).
-if config('DJANGO_MAILER', default='console') == 'mailpit':
-    MAILERS = {
-        'default': {
-            'BACKEND': (
-                'django.core.mail.backends.smtp.EmailBackend'
-            ),
-            'OPTIONS': {'host': '127.0.0.1', 'port': 1025,
-                        'timeout': 5},
-        },
-    }
-else:
-    MAILERS = {
-        'default': {
-            'BACKEND': (
-                'django.core.mail.backends.console.'
-                'EmailBackend'
-            ),
-        },
-    }
+# it, the console prints each message instead. smtp sends
+# through a real provider, every detail from the
+# environment (#141; config/mailers.py). Chapter 63 sets
+# the provider up.
+MAILERS = mailers(
+    lambda name, default: config(name, default=default)
+)
 
 # The address Otahque's emails come from. Empty or unset
 # means Django's default, webmaster@localhost, which makes
