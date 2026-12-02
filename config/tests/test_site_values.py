@@ -20,3 +20,12 @@ class SiteValuesTests(TestCase):
         page = self.client.get(reverse('events:list'))
         self.assertContains(page, 'Need help?')
         self.assertContains(page, page['X-Request-ID'])
+
+    def test_skip_link_moves_keyboard_focus_to_main(self):
+        page = self.client.get(reverse('events:home'))
+        self.assertContains(page, 'href="#main"')
+        self.assertContains(page, 'class="skip-link"')
+        self.assertContains(
+            page, '<main id="main" tabindex="-1"',
+        )
+        self.assertContains(page, 'aria-label="Site"')
