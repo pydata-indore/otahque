@@ -706,6 +706,15 @@ class EventAdminTests(TestCase):
         self.assertRedirects(response, self.url)
         self.assertContains(response, REASONS['busy'])
 
+    def test_a_busy_save_keeps_filters_and_popup(self):
+        url = (self.url + '?_changelist_filters=status'
+               '%3Dpublished&_popup=1')
+        busy = mock.Mock(side_effect=refusal(['busy']))
+        with mock.patch.object(Event, 'locked', busy):
+            response = self.client.post(url, {})
+        self.assertRedirects(response, url,
+                             fetch_redirect_response=False)
+
     def test_events_are_deleted_on_the_site_only(self):
         draft = Event.objects.get(title='Spring planning')
         for event in (self.workshop, draft):

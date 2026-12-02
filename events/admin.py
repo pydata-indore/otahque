@@ -140,7 +140,10 @@ class EventAdmin(admin.ModelAdmin):
             if error.messages != [REASONS['busy']]:
                 raise
             messages.error(request, REASONS['busy'])
-            return HttpResponseRedirect(request.path)
+            # Keep the list's filters and popup mode.
+            return HttpResponseRedirect(
+                request.get_full_path()
+            )
 
     def save_model(self, request, obj, form, change):
         """Count this save as a new version of the event."""
