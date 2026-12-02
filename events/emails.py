@@ -157,7 +157,7 @@ def waitlist_skipped(entry):
             'asks something you have not answered, so it went '
             'to the next person waiting.',
             'Answer on the event page to keep your turn.',
-        ])
+        ], needs='waiting')
 
 
 def waitlist_closed(entry):

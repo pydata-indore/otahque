@@ -5,6 +5,7 @@ Event.save_draft() and Event.edit(), checked by the
 model's full_clean(), with the version as the ETag.
 """
 from datetime import timedelta
+from unittest import mock
 
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -12,7 +13,7 @@ from rest_framework.test import APIClient
 
 from audit.models import AuditEvent
 from config.helpers import in_group, save_event
-from events.models import Delivery, Event
+from events.models import Delivery, Event, refusal
 from events.tests.test_tasks import QUEUE_ONLY
 from registrations.tests.test_registrations import verified
 from registrations.tests.test_waitlist import full
@@ -81,6 +82,7 @@ class CreateTests(Organizer):
         page = self.draft(f'{MINE}?dry_run=true')
         self.assertEqual(page.status_code, 200)
         self.assertEqual(page.json()['event']['id'], None)
+        self.assertEqual(page.json()['event']['url'], None)
         self.assertFalse(Event.objects.exists())
         self.assertFalse(AuditEvent.objects.exists())
 
@@ -120,6 +122,23 @@ class PatchTests(Organizer):
         self.assertEqual(self.event.location, 'Room 2')
         record = AuditEvent.objects.get(action='edit_event')
         self.assertEqual(record.detail['fields'], ['location'])
+
+    def test_a_list_with_the_current_tag_matches(self):
+        page = self.patch({'location': 'Room 2'},
+                          tag='"v9", "v1"')
+        self.assertEqual(page.status_code, 200)
+
+    def test_a_busy_event_is_503_to_retry(self):
+        with mock.patch.object(Event, 'locked',
+                               side_effect=refusal(['busy'])):
+            page = self.patch({'location': 'Room 2'})
+        self.assertEqual(page.status_code, 503)
+        self.assertEqual(page['Retry-After'], '3')
+        self.assertEqual(page.json()['status'], 503)
+
+    def test_a_field_name_is_escaped_in_its_pointer(self):
+        page = self.patch({'x/y~z': 1})
+        self.assertIn('#/x~1y~0z', self.errors(page))
 
     def test_unknown_and_read_only_fields_are_named(self):
         page = self.patch({'status': 'published', 'room': 'B2'})

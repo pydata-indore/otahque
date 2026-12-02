@@ -469,12 +469,40 @@ class WaitlistEntry(models.Model):
             emails.waitlist_skipped(self)
 
     def leave(self, now):
-        """Leave the waitlist; return True if this did it."""
-        changed = WaitlistEntry.objects.filter(
-            pk=self.pk, status=self.Status.WAITING,
-        ).update(status=self.Status.LEFT, ended_at=now)
+        """Leave the waitlist; return True if this did it.
+
+        Under the event's lock, as promotion takes it, so a
+        member who leaves is never given a place meanwhile
+        (AGENTS.md rule 8).
+        """
+        with transaction.atomic():
+            self.event.locked()
+            changed = WaitlistEntry.objects.filter(
+                pk=self.pk, status=self.Status.WAITING,
+            ).update(status=self.Status.LEFT, ended_at=now)
         self.refresh_from_db(fields=['status', 'ended_at'])
         return changed == 1
+
+    def save_answers(self, answers, now):
+        """Keep new answers; return the entry, or None.
+
+        Under the event's lock, read again: None if it no
+        longer waits. Answers to questions not on the form
+        stay. The member keeps their turn, and a place left
+        free when they were skipped goes to them now.
+        """
+        with transaction.atomic():
+            event = self.event.locked()
+            entry = WaitlistEntry.objects.select_for_update(
+            ).get(pk=self.pk)
+            if entry.status != self.Status.WAITING:
+                return None
+            entry.answers = entry.answers | answers
+            entry.skipped_at = None
+            entry.save(update_fields=['answers', 'skipped_at'])
+            event.fill_from_waitlist(now)
+        entry.refresh_from_db()
+        return entry
 
     def close(self, now):
         """End the entry: no place came up. Email the member."""
@@ -522,12 +550,17 @@ class CheckIn(models.Model):
         return self.undone_at is None
 
     def undo(self, by, now):
-        """Undo a mistaken check-in; the row stays, recorded."""
+        """Undo a mistaken check-in; the row stays, recorded.
+
+        The event's row is locked first, as check_in() does,
+        and the place read again under it (AGENTS.md rule 8).
+        """
         with transaction.atomic():
+            event = self.registration.event.locked()
             checkin = CheckIn.objects.select_for_update(
                 of=('self',),
-            ).select_related('registration__event').get(
-                pk=self.pk)
+            ).select_related('registration').get(pk=self.pk)
+            checkin.registration.event = event
             checkin.registration.can_check_in(now)
             if not checkin.is_current():
                 raise ValidationError(
