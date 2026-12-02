@@ -99,8 +99,10 @@ INSTALLED_APPS = [
     # public reads from other sites.
     'api.apps.ApiConfig',
     'corsheaders',
-    # Chapter 48: Django REST framework.
+    # Chapter 48: Django REST framework; Chapter 49: the
+    # OpenAPI file, made from the code.
     'rest_framework',
+    'drf_spectacular',
 ]
 
 # Background work (Chapter 44): Django's task interface, with
@@ -477,4 +479,32 @@ REST_FRAMEWORK = {
         'rest_framework.parsers.JSONParser',
     ],
     'EXCEPTION_HANDLER': 'api.problems.exception_handler',
+    # Chapter 49: how each view describes itself.
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+# Chapter 49: DRF's browsable pages, an HTML form for each
+# address, while developing only. otahque.W005 warns if they
+# are on where DEBUG is off.
+if DEBUG:
+    REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES'].append(
+        'rest_framework.renderers.BrowsableAPIRenderer')
+
+# The OpenAPI file (Chapter 49): docs/api/openapi.yaml is
+# made from the views and serializers by
+#   uv run python manage.py spectacular --file ...
+# and a test fails if the file and the code disagree.
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Otahque API',
+    'VERSION': '1.0.0',
+    'OAS_VERSION': '3.1.0',
+    'DESCRIPTION': (
+        "Read Otahque's published and cancelled events; "
+        'manage your own events if you organize them. Times '
+        "are UTC; show them in each event's timezone. The "
+        'rules are in docs/api/contract.md.'),
+    'SERVERS': [{'url': '/api/v1'}],
+    'SCHEMA_PATH_PREFIX': '/api/v1',
+    'SCHEMA_PATH_PREFIX_TRIM': True,
+    'SERVE_INCLUDE_SCHEMA': False,
 }

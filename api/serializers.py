@@ -100,21 +100,24 @@ class EventSerializer(serializers.ModelSerializer):
             'cancellation_deadline', 'organizers', 'cover',
             'url',
         ]
+        # Only ever sent, so every field is always there
+        # (Chapter 49: the OpenAPI file lists them required).
+        read_only_fields = fields
 
-    def get_places_left(self, event):
+    def get_places_left(self, event) -> int:
         """Return the places left, never below 0."""
         return max(event.places_left, 0)
 
-    def get_organizers(self, event):
+    def get_organizers(self, event) -> list[str]:
         """Return the current organizers' display names."""
         return [assignment.member.display_name
                 for assignment in event.current_organizers]
 
-    def get_cover(self, event):
+    def get_cover(self, event) -> str | None:
         """Return the cover's full address, or None."""
         return absolute(event.cover.url) if event.cover else None
 
-    def get_url(self, event):
+    def get_url(self, event) -> str:
         """Return the full address of the event's page."""
         return absolute(event.get_absolute_url())
 
@@ -133,8 +136,9 @@ class MyEventSerializer(serializers.ModelSerializer):
     class Meta:
         model = Event
         fields = ['id', 'status', *WRITABLE, 'url']
+        read_only_fields = fields
 
-    def get_url(self, event):
+    def get_url(self, event) -> str:
         """Return the full address of the event's page."""
         return absolute(event.get_absolute_url())
 
@@ -151,6 +155,11 @@ class EventWriteSerializer(serializers.ModelSerializer):
         **UTC_MAPPING,
         models.DateTimeField: OffsetDateTimeField,
     }
+    # Declared, not built from the model: a model's integer
+    # gets its database's own limit, which differs between
+    # SQLite and PostgreSQL, and so would the OpenAPI file
+    # (Chapter 49). The model's rule still checks it.
+    capacity = serializers.IntegerField()
 
     class Meta:
         model = Event
@@ -202,3 +211,26 @@ def model_checked(event):
                                         NON_FIELD_ERRORS)
             errors.setdefault(name, []).append(message)
         raise serializers.ValidationError(errors)
+
+
+class ProblemSerializer(serializers.Serializer):
+    """A problem-details body, for the OpenAPI file only."""
+
+    type = serializers.CharField()
+    title = serializers.CharField()
+    status = serializers.IntegerField()
+    detail = serializers.CharField()
+
+
+class FieldErrorSerializer(serializers.Serializer):
+    """One item of a 422 problem's errors list."""
+
+    pointer = serializers.CharField(
+        help_text='A JSON Pointer, such as #/capacity.')
+    detail = serializers.CharField()
+
+
+class InvalidSerializer(ProblemSerializer):
+    """A 422 problem: invalid fields, each one pointed at."""
+
+    errors = FieldErrorSerializer(many=True)

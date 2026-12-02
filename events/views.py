@@ -484,10 +484,7 @@ def event_publish(request, event_id):
     event = event_to_manage(request, event_id,
                             Action.PUBLISH_EVENT)
     try:
-        with transaction.atomic():
-            event.publish()
-            record(request.user, Action.PUBLISH_EVENT,
-                   event)
+        event.publish_by(request.user)
     except ValidationError as error:
         refuse(request, error)
     else:
@@ -501,11 +498,7 @@ def event_cancel(request, event_id):
     event = event_to_manage(request, event_id,
                             Action.CANCEL_EVENT)
     try:
-        with transaction.atomic():
-            event.cancel()
-            record(request.user, Action.CANCEL_EVENT,
-                   event)
-            emails.event_cancelled(event)
+        event.cancel_by(request.user)
     except ValidationError as error:
         refuse(request, error)
     else:
@@ -541,12 +534,7 @@ class EventDeleteView(ManageEventMixin, DeleteView):
         """Record, then delete the draft; or say why not."""
         event = self.object
         try:
-            with transaction.atomic():
-                # Recorded first: deleting clears event.pk.
-                record(self.request.user,
-                       Action.DELETE_EVENT, event,
-                       title=event.title)
-                event.delete_draft()
+            event.delete_by(self.request.user)
         except ValidationError as error:
             refuse(self.request, error)
             return redirect(event)

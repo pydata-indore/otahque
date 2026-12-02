@@ -26,6 +26,14 @@
         </p>
         <p class="text-sm">
           {% include "events/when.html" %}</p>
+        {# Chapter 49: where a program finds this event. #}
+        {% url 'api:my_event-detail' event.pk as api %}
+        <p class="api-address">
+          <code id="api-{{ event.pk }}">{{ api }}</code>
+          <button type="button" class="btn btn-ghost btn-xs
+                  needs-js" data-copy="api-{{ event.pk }}">
+            Copy API address</button>
+        </p>
         <p class="flex flex-wrap items-center gap-4 text-sm">
           <a href="{% url 'events:edit' event.pk %}">Edit</a>
           <a href="{% url 'events:copy' event.pk %}">Copy</a>

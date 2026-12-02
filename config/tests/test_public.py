@@ -67,9 +67,12 @@ class LoginByDefaultTests(TestCase):
             if name in PUBLIC:
                 continue
             # A number for each <int:>, a word for <str:>
-            # (Chapter 46's check-in codes).
-            args = [1 if kind == 'int' else 'x' for kind
-                    in re.findall(r'<(\w+):', route)]
+            # (Chapter 46's check-in codes); a router's
+            # (?P<pk>...) is an event's number (Chapter 49).
+            kinds = re.findall(r'<(\w+):', route)
+            kinds += ['int'] * route.count('(?P<')
+            args = [1 if kind == 'int' else 'x'
+                    for kind in kinds]
             with self.subTest(name):
                 address = reverse(name, args=args)
                 page = self.client.get(address)

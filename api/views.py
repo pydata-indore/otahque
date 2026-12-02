@@ -1,9 +1,12 @@
-"""The API's views (Chapters 47 and 48)."""
-# The public reads, written by hand in Chapter 47, are DRF
-# generic views since Chapter 48, with the same answers.
-# The organizer's own events, at /api/v1/my/events/, are
-# new: create a draft, read it, and change it. Every write
-# goes through the model's methods, as the site's pages do.
+"""The API's views (Chapters 47 to 49).
+
+The public reads, written by hand in Chapter 47, are DRF
+generic views since Chapter 48, with the same answers.
+The organizer's own events, at /api/v1/my/events/, are
+one viewset since Chapter 49: list, create, read, change,
+publish, cancel, and delete a draft. Every write goes
+through the model's methods, as the site's pages do.
+"""
 import re
 
 from django.conf import settings
@@ -15,7 +18,14 @@ from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.utils.decorators import decorator_from_middleware
 from django.views.decorators.http import require_safe
-from rest_framework import exceptions, generics, status
+from drf_spectacular.utils import (
+    OpenApiParameter, OpenApiResponse, extend_schema,
+    extend_schema_view, inline_serializer,
+)
+from rest_framework import (
+    exceptions, generics, status, viewsets,
+)
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -28,8 +38,8 @@ from .problems import (
 )
 from .representation import absolute, listed, upcoming
 from .serializers import (
-    EventSerializer, EventWriteSerializer, MyEventSerializer,
-    model_checked,
+    EventSerializer, EventWriteSerializer, InvalidSerializer,
+    MyEventSerializer, ProblemSerializer, model_checked,
 )
 
 # Adds an ETag made from the body, and answers a matching
@@ -37,6 +47,20 @@ from .serializers import (
 conditional = decorator_from_middleware(
     ConditionalGetMiddleware)
 Action = AuditEvent.Action
+
+# Chapter 49: words for the OpenAPI file, which tools and AI
+# agents read as the list of what they can do.
+PROBLEM = OpenApiResponse(ProblemSerializer,
+                          'What went wrong (RFC 9457).')
+INVALID = OpenApiResponse(InvalidSerializer,
+                          'Invalid fields, each pointed at.')
+DRY_RUN = OpenApiParameter(
+    'dry_run', bool,
+    description='true: check it, report what it would do, '
+                'and save nothing.')
+IF_MATCH = OpenApiParameter(
+    'If-Match', str, OpenApiParameter.HEADER, required=True,
+    description='The ETag you read, such as "v3".')
 
 
 class PublicRead(generics.GenericAPIView):
@@ -61,6 +85,12 @@ class PublicRead(generics.GenericAPIView):
 class EventList(PublicRead):
     """Published and cancelled events not yet ended."""
 
+    @extend_schema(
+        operation_id='listEvents',
+        summary='List events that have not ended yet.',
+        responses={200: inline_serializer('EventList', {
+            'results': EventSerializer(many=True)}),
+            405: PROBLEM, 406: PROBLEM})
     def get(self, request):
         """Send the list, as {"results": [...]}."""
         events = self.get_serializer(upcoming(), many=True)
@@ -70,6 +100,11 @@ class EventList(PublicRead):
 class EventDetail(PublicRead):
     """One published or cancelled event, or 404."""
 
+    @extend_schema(
+        operation_id='getEvent',
+        summary='Read one published or cancelled event.',
+        responses={200: EventSerializer, 404: PROBLEM,
+                   405: PROBLEM, 406: PROBLEM})
     def get(self, request, event_id):
         """Send the event, or a problem 404."""
         event = listed().filter(pk=event_id).first()
@@ -124,13 +159,105 @@ def with_tag(response, event):
     return response
 
 
-class MyEventCreate(generics.GenericAPIView):
-    """POST /api/v1/my/events/: create a draft."""
+@extend_schema_view(
+    list=extend_schema(
+        operation_id='listMyEvents',
+        summary='List the events you organize, drafts too.',
+        responses={200: inline_serializer('MyEventList', {
+            'results': MyEventSerializer(many=True)}),
+            403: PROBLEM}),
+    create=extend_schema(
+        operation_id='createDraft',
+        summary='Create a draft event that you organize.',
+        request=EventWriteSerializer, parameters=[DRY_RUN],
+        responses={201: MyEventSerializer, 403: PROBLEM,
+                   422: INVALID}),
+    retrieve=extend_schema(
+        operation_id='getMyEvent',
+        summary='Read one of your events; its ETag is its '
+                'version.',
+        responses={200: MyEventSerializer, 403: PROBLEM,
+                   404: PROBLEM}),
+    partial_update=extend_schema(
+        operation_id='changeMyEvent',
+        summary='Change some fields of one of your events.',
+        description='Send the ETag you read in If-Match. A '
+                    'new timezone needs starts_at and ends_at '
+                    'too. A higher capacity gives places to '
+                    'waiting members; a new time or place '
+                    'emails members holding places.',
+        request=EventWriteSerializer,
+        parameters=[DRY_RUN, IF_MATCH],
+        responses={200: MyEventSerializer, 403: PROBLEM,
+                   404: PROBLEM, 412: PROBLEM, 422: INVALID,
+                   428: PROBLEM}),
+    destroy=extend_schema(
+        operation_id='deleteDraft',
+        summary='Delete one of your drafts.',
+        parameters=[DRY_RUN],
+        responses={204: None, 403: PROBLEM, 404: PROBLEM,
+                   422: INVALID}),
+    publish=extend_schema(
+        operation_id='publishMyEvent',
+        summary='Publish one of your drafts, if it is ready.',
+        request=None, parameters=[DRY_RUN],
+        responses={200: MyEventSerializer, 403: PROBLEM,
+                   404: PROBLEM, 422: INVALID}),
+    cancel=extend_schema(
+        operation_id='cancelMyEvent',
+        summary='Cancel one of your published events.',
+        description='Every member holding a place is '
+                    'emailed. Try it with dry_run first.',
+        request=None, parameters=[DRY_RUN],
+        responses={200: MyEventSerializer, 403: PROBLEM,
+                   404: PROBLEM, 422: INVALID}),
+)
+class MyEventViewSet(viewsets.GenericViewSet):
+    """The organizer's own events, at /api/v1/my/events/.
 
-    http_method_names = ['post']
+    A viewset holds every action on one resource; the
+    router (api/urls.py) gives each its address and method.
+    It has only the actions the contract lists: no PUT, and
+    no deleting a published event, which a ModelViewSet
+    would add (Chapter 49).
+    """
 
-    def post(self, request):
-        """Save a draft by the requester, or say why not."""
+    serializer_class = MyEventSerializer
+    http_method_names = ['get', 'head', 'post', 'patch',
+                         'delete']
+    lookup_value_regex = r'\d+'
+
+    def get_queryset(self):
+        """Return the events the requester organizes now.
+
+        While the OpenAPI file is made there is no member,
+        so drf-spectacular gets an empty queryset.
+        """
+        if getattr(self, 'swagger_fake_view', False):
+            return Event.objects.none()
+        return Event.objects.organized_by(self.request.user)
+
+    def get_object(self, action=Action.EDIT_EVENT):
+        """Return the event if the requester may change it.
+
+        As on the edit page: 404 for a draft they may not
+        see, 403 for an event they do not organize, both
+        recorded as an attempt at action (Chapter 30).
+        """
+        return event_to_manage(self.request,
+                               self.kwargs['pk'], action)
+
+    def list(self, request):
+        """GET: my events, drafts first; 403 for members."""
+        if not request.user.has_perm('events.change_event'):
+            raise exceptions.PermissionDenied(
+                'Only organizers have events here.')
+        events = self.get_serializer(self.get_queryset(),
+                                     many=True)
+        return Response({'results': events.data})
+
+    def create(self, request):
+        """POST: save a draft by the requester."""
         if not request.user.has_perm('events.add_event'):
             deny(request, Action.CREATE_EVENT)
         data = EventWriteSerializer(data=request.data)
@@ -146,34 +273,17 @@ class MyEventCreate(generics.GenericAPIView):
             return Response({'dry_run': True, 'event': body})
         response = Response(body, status.HTTP_201_CREATED)
         response['Location'] = reverse(
-            'api:my_event', args=[event.pk])
+            'api:my_event-detail', args=[event.pk])
         return with_tag(response, event)
 
-
-class MyEventDetail(generics.GenericAPIView):
-    """GET and PATCH /api/v1/my/events/{id}/."""
-
-    http_method_names = ['get', 'head', 'patch']
-
-    def get_object(self):
-        """Return the event if the requester may change it.
-
-        As on the edit page: 404 for a draft they may not
-        see, 403 for an event they do not organize, both
-        recorded (Chapter 30).
-        """
-        return event_to_manage(self.request,
-                               self.kwargs['event_id'],
-                               Action.EDIT_EVENT)
-
-    def get(self, request, event_id):
-        """Send the event, with its version as the ETag."""
+    def retrieve(self, request, pk):
+        """GET one: the event, with its version as ETag."""
         event = self.get_object()
         response = Response(MyEventSerializer(event).data)
         return with_tag(response, event)
 
-    def patch(self, request, event_id):
-        """Change the fields sent, if the ETag still holds."""
+    def partial_update(self, request, pk):
+        """PATCH: change fields, if the ETag still holds."""
         event = self.get_object()
         version = version_in(request, event)
 
@@ -201,6 +311,41 @@ class MyEventDetail(generics.GenericAPIView):
                                  'promoted': len(edit.promoted),
                                  'emails': edit.emails}})
         return with_tag(Response(body), edit.event)
+
+    def destroy(self, request, pk):
+        """DELETE: remove a draft; anything else refused."""
+        event = self.get_object(Action.DELETE_EVENT)
+        dry_run = is_dry_run(request)
+        event.delete_by(request.user, dry_run=dry_run)
+        if dry_run:
+            return Response({'dry_run': True,
+                             'effects': {'deleted': int(pk)}})
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['post'])
+    def publish(self, request, pk):
+        """POST .../publish/: publish a draft that is ready."""
+        event = self.get_object(Action.PUBLISH_EVENT)
+        dry_run = is_dry_run(request)
+        event.publish_by(request.user, dry_run=dry_run)
+        return self.answer(event, dry_run, emails=0)
+
+    @action(detail=True, methods=['post'])
+    def cancel(self, request, pk):
+        """POST .../cancel/: cancel; members are emailed."""
+        event = self.get_object(Action.CANCEL_EVENT)
+        dry_run = is_dry_run(request)
+        queued = event.cancel_by(request.user,
+                                 dry_run=dry_run)
+        return self.answer(event, dry_run, emails=queued)
+
+    def answer(self, event, dry_run, emails):
+        """Answer a publish or a cancel, or its dry run."""
+        body = MyEventSerializer(event).data
+        if dry_run:
+            return Response({'dry_run': True, 'event': body,
+                             'effects': {'emails': emails}})
+        return with_tag(Response(body), event)
 
 
 @login_not_required

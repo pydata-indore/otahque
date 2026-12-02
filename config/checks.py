@@ -12,6 +12,8 @@ from django.core.checks import Error, Warning, register
 DJANGO_FROM_EMAIL = 'webmaster@localhost'
 # Otahque's own default for SITE_URL (Chapter 43).
 LOCAL_SITE_URL = 'http://127.0.0.1:8000'
+# DRF's HTML pages for each API address (Chapter 49).
+BROWSABLE = 'rest_framework.renderers.BrowsableAPIRenderer'
 
 
 @register('otahque')
@@ -65,4 +67,19 @@ def check_site_url(app_configs, **kwargs):
         hint='Set DJANGO_SITE_URL to the address members '
              'use, such as https://otahque.tech.',
         id='otahque.W004',
+    )]
+
+
+@register('otahque', deploy=True)
+def check_browsable_api(app_configs, **kwargs):
+    """Warn when DRF's browsable pages are on in production."""
+    renderers = settings.REST_FRAMEWORK.get(
+        'DEFAULT_RENDERER_CLASSES', [])
+    if settings.DEBUG or BROWSABLE not in renderers:
+        return []
+    return [Warning(
+        "DRF's browsable API is on.",
+        hint='It shows a form for every address; keep it for '
+             'development (config/settings.py, Chapter 49).',
+        id='otahque.W005',
     )]

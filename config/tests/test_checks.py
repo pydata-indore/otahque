@@ -73,3 +73,20 @@ class DeployCheckTests(SimpleTestCase):
         self.assertIn('otahque.W002', loud.getvalue())
         self.assertIn('otahque.W003', loud.getvalue())
         self.assertIn('otahque.W004', loud.getvalue())
+
+
+class BrowsableCheckTests(SimpleTestCase):
+    """otahque.W005: DRF's HTML pages stay in development."""
+
+    JSON = 'rest_framework.renderers.JSONRenderer'
+
+    @override_settings(DEBUG=False, REST_FRAMEWORK={
+        'DEFAULT_RENDERER_CLASSES': [JSON, checks.BROWSABLE]})
+    def test_browsable_pages_in_production(self):
+        self.assertEqual(ids(checks.check_browsable_api(None)),
+                         ['otahque.W005'])
+
+    @override_settings(DEBUG=False, REST_FRAMEWORK={
+        'DEFAULT_RENDERER_CLASSES': [JSON]})
+    def test_json_only_in_production(self):
+        self.assertEqual(checks.check_browsable_api(None), [])

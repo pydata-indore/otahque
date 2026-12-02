@@ -58,3 +58,20 @@ enhance(document);
 document.addEventListener('htmx:load', (event) => {
   enhance(event.detail.elt);
 });
+
+// Chapter 49: copy an address, and say so in the live
+// region, which screen readers announce. One listener on
+// the page also serves buttons htmx swaps in later.
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-copy]');
+  if (!button) {
+    return;
+  }
+  const source = document.getElementById(
+    button.dataset.copy);
+  await navigator.clipboard.writeText(
+    source.textContent.trim());
+  button.textContent = 'Copied';
+  document.getElementById('live').textContent =
+    'API address copied.';
+});

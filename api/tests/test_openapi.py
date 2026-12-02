@@ -1,14 +1,22 @@
 """The contract file, and the page that points to it.
 
-docs/api/openapi.yaml is written by hand in Chapter 47, so
-these tests keep it honest: it must be valid OpenAPI 3.1,
-and its Event must have exactly the fields the API sends.
+docs/api/openapi.yaml was written by hand in Chapters 47
+and 48. Since Chapter 49, drf-spectacular makes it from the
+views and serializers, and these tests keep it honest: it
+must be valid OpenAPI 3.1, the same as the code would make
+now, describe every address of the API, and give an Event
+exactly the fields the API sends.
 """
+import re
+
 from django.conf import settings
 from django.test import TestCase
+from drf_spectacular.generators import SchemaGenerator
+from drf_spectacular.renderers import OpenApiYamlRenderer
 from openapi_spec_validator import validate
 from openapi_spec_validator.readers import read_from_filename
 
+from api import urls
 from api.serializers import WRITABLE, MyEventSerializer
 from api.tests.test_contract import FIELDS
 
@@ -36,9 +44,31 @@ class OpenAPITests(TestCase):
         schemas = self.spec['components']['schemas']
         writable = set(schemas['EventWrite']['properties'])
         self.assertEqual(writable, set(WRITABLE))
-        mine = schemas['MyEvent']['allOf'][1]['properties']
-        self.assertEqual(writable | set(mine),
+        mine = schemas['MyEvent']['properties']
+        self.assertEqual(set(mine),
                          set(MyEventSerializer.Meta.fields))
+
+    def test_the_file_is_what_the_code_makes(self):
+        schema = SchemaGenerator().get_schema(public=True)
+        made = OpenApiYamlRenderer().render(schema)
+        self.assertEqual(SPEC.read_bytes(), made,
+                         'Run: uv run python manage.py '
+                         'spectacular --file '
+                         'docs/api/openapi.yaml')
+
+    def test_every_address_is_described(self):
+        def same(path):
+            return re.sub(r'\{\w+\}', '{}', path)
+
+        routes = set()
+        for pattern in urls.urlpatterns:
+            if getattr(pattern.callback, 'cls', None):
+                route = str(pattern.pattern).strip('^$')
+                route = re.sub(r'<[^>]+>|\(\?P<\w+>[^)]+\)',
+                               '{}', route)
+                routes.add('/' + route)
+        self.assertEqual({same(p) for p in self.spec['paths']},
+                         routes)
 
     def test_it_is_served_to_programs(self):
         page = self.client.get('/api/v1/openapi.yaml')
