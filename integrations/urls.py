@@ -13,4 +13,6 @@ urlpatterns = [
          name='rotate'),
     path('webhooks/<int:endpoint_id>/switch/', views.switch,
          name='switch'),
+    path('webhooks/<int:endpoint_id>/test/', views.send_test,
+         name='test'),
 ]

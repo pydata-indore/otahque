@@ -37,6 +37,13 @@ class Kind(models.TextChoices):
     PUBLISHED = 'event.published', 'Published'
     CHANGED = 'event.changed', 'Changed'
     CANCELLED = 'event.cancelled', 'Cancelled'
+    # Chapter 53: the Send test button's message. It is
+    # about no event, and no endpoint asks for it.
+    TEST = 'webhook.test', 'Test'
+
+
+# What an endpoint may choose to hear about.
+EVENT_KINDS = [Kind.PUBLISHED, Kind.CHANGED, Kind.CANCELLED]
 
 
 class WebhookEndpoint(models.Model):

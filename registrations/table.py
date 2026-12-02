@@ -4,6 +4,7 @@
 import csv
 from zoneinfo import ZoneInfo
 
+from asgiref.sync import sync_to_async
 from django.utils import timezone
 
 from events.models import fact_of
@@ -73,27 +74,35 @@ class Echo:
         return value
 
 
-def csv_lines(event, places):
+async def csv_lines(event, places):
     """Yield the download, line by line, starting with a BOM.
 
     The byte order mark tells Excel the file is UTF-8, so
-    names such as Søren arrive intact.
+    names such as Søren arrive intact. Chapter 53: an async
+    generator, so an ASGI server streams it as it is made.
+    The columns are read first, in a thread; async for then
+    reads the places, each with its member and profile
+    (with_people()), so a row needs no further query.
     """
-    facts, questions = columns(event)
+    facts, questions = await sync_to_async(columns)(event)
     zone = ZoneInfo(event.timezone)
     writer = csv.writer(Echo())
-    yield '\ufeff'
+    yield '﻿'
     yield writer.writerow(
         [guarded(cell)
          for cell in headings(event, facts, questions)])
-    for place in places:
-        member = place.member
-        registered = timezone.localtime(place.registered_at,
-                                        zone)
-        fact_values, answers = extra_cells(place, facts,
-                                           questions)
-        yield writer.writerow(
-            [guarded(member.display_name),
+    async for place in places:
+        yield writer.writerow(row(place, zone, facts,
+                                  questions))
+
+
+def row(place, zone, facts, questions):
+    """Return one place's cells, guarded where typed."""
+    member = place.member
+    registered = timezone.localtime(place.registered_at, zone)
+    fact_values, answers = extra_cells(place, facts,
+                                       questions)
+    return ([guarded(member.display_name),
              guarded(member.email),
              phone_cell(member),
              f'{registered:%Y-%m-%d %H:%M}']

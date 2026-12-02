@@ -30,6 +30,51 @@
     </section>
   {% endif %}
 
+  {# Chapter 53: one signed message, sent now. With htmx #}
+  {# the card below is replaced; without, the page is.   #}
+  {% url 'integrations:test' endpoint.pk as test_url %}
+  <form method="post" action="{{ test_url }}"
+        class="test-form" hx-post="{{ test_url }}"
+        hx-target="#test-result" hx-swap="outerHTML"
+        hx-disabled-elt="find button">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">
+      {% include "includes/spinner.html" %}
+      Send test</button>
+    <span class="text-sm">A signed webhook.test message,
+      sent once; partners can ignore it.</span>
+  </form>
+  {% partialdef test-result inline %}
+  <div id="test-result" aria-live="polite">
+    {% if tested %}
+      <section class="token-card test-card
+                      test-{{ tested.status }}"
+               aria-labelledby="test-heading">
+        <h2 id="test-heading">Test message
+          {% with status=tested.status %}
+            {% include "includes/status_badge.html" %}
+          {% endwith %}</h2>
+        <dl class="test-facts">
+          <dt>Answer</dt>
+          <dd>{{ tested.last_code|default:"none" }}</dd>
+          <dt>Time</dt>
+          <dd>{{ tested.seconds|floatformat:2 }} s</dd>
+          {% if tested.last_error %}
+            <dt>Problem</dt>
+            <dd>{{ tested.last_error }}</dd>
+          {% endif %}
+          {% if tested.reply %}
+            <dt>Reply</dt>
+            <dd><code>{{ tested.reply|truncatechars:80 }}</code>
+            </dd>
+          {% endif %}
+        </dl>
+      </section>
+    {% endif %}
+  </div>
+  {% if swapped %}{% partial delivery-log %}{% endif %}
+  {% endpartialdef %}
+
   <div class="action-bar flex flex-wrap gap-3">
     <form method="post"
           action="{% url 'integrations:rotate' endpoint.pk %}">
@@ -47,7 +92,11 @@
   </div>
 
   <h2 class="list-heading mt-6">Recent messages</h2>
-  <table class="stack-table">
+  {# Chapter 53: after Send test, htmx also replaces the #}
+  {# log, out of band, so the new message shows at once. #}
+  {% partialdef delivery-log inline %}
+  <table id="delivery-log" class="stack-table"
+         {% if swapped %}hx-swap-oob="true"{% endif %}>
     <thead>
       <tr><th>Message</th><th>Status</th><th>Tries</th>
         <th>Last answer</th><th>Created</th></tr>
@@ -56,6 +105,9 @@
       {% for delivery in deliveries %}
         <tr>
           <td data-label="Message">{{ delivery.kind }}
+            {% if delivery.kind == "webhook.test" %}
+              <span class="badge badge-info badge-sm">Test</span>
+            {% endif %}
             <code class="block text-xs">
               {{ delivery.message_id }}</code></td>
           <td data-label="Status">
@@ -74,4 +126,5 @@
       {% endfor %}
     </tbody>
   </table>
+  {% endpartialdef %}
 {% endblock %}

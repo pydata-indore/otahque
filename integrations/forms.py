@@ -2,16 +2,18 @@
 from django import forms
 
 from . import addresses
-from .models import Kind, WebhookEndpoint
+from .models import EVENT_KINDS, WebhookEndpoint
 
 
 class EndpointForm(forms.ModelForm):
     """An address, what it is for, and what it hears about."""
 
     kinds = forms.MultipleChoiceField(
-        label='Send', choices=Kind.choices,
+        label='Send',
+        choices=[(kind.value, kind.label)
+                 for kind in EVENT_KINDS],
         widget=forms.CheckboxSelectMultiple,
-        initial=Kind.values)
+        initial=EVENT_KINDS)
 
     class Meta:
         model = WebhookEndpoint

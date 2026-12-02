@@ -6,7 +6,7 @@ import ipaddress
 from unittest import mock
 
 from config.helpers import in_group
-from integrations.models import Kind, WebhookEndpoint
+from integrations.models import EVENT_KINDS, WebhookEndpoint
 
 # A public address, as a partner's name might resolve to.
 PUBLIC = ipaddress.ip_address('93.184.215.14')
@@ -24,6 +24,6 @@ def endpoint(**changes):
     admin = in_group(f'admin{WebhookEndpoint.objects.count()}'
                      '@example.org', 'Administrators')
     fields = {'url': 'https://library.example/hooks/',
-              'description': 'Library', 'kinds': Kind.values,
+              'description': 'Library', 'kinds': EVENT_KINDS,
               'created_by': admin}
     return WebhookEndpoint.objects.create(**(fields | changes))

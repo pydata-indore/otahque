@@ -59,6 +59,19 @@ class ReceiverTests(TestCase):
         self.assertEqual((status, said),
                          (200, 'seen before; ignored'))
 
+    def test_a_test_message_is_received(self):
+        body = json.dumps({'type': 'webhook.test',
+                           'timestamp': '2027-01-01T09:00:00Z',
+                           'data': {'message': 'A test.'}})
+        delivery = WebhookDelivery.objects.create(
+            endpoint=self.hook, kind='webhook.test', body=body)
+        headers = signing.headers(self.hook, delivery,
+                                  int(time.time()))
+        status, said = self.receiver.handle(headers,
+                                            body.encode())
+        self.assertEqual((status, said),
+                         (200, 'webhook.test: received'))
+
     def test_an_older_version_is_ignored(self):
         self.receiver.handle(*self.message(4))
         status, said = self.receiver.handle(*self.message(3))
