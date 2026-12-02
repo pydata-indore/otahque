@@ -4,15 +4,21 @@ import hmac
 import re
 import secrets
 import string
+from contextlib import contextmanager
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import (
+    OperationalError, connection, models, transaction,
+)
 from django.utils import timezone
 
 from audit.models import AuditEvent, record
+from events.models import (
+    LOCK_NOT_AVAILABLE, LOCK_TIMEOUT, REASONS,
+)
 
 # otq_, an id of 8, then a secret of 32: about 190 random
 # bits. The prefix lets secret scanners spot a leaked one.
@@ -38,6 +44,25 @@ def digest(secret):
     """
     return hashlib.sha256(secret.encode()).hexdigest()
 
+
+@contextmanager
+def waits_limited():
+    """Wait for a row lock at most LOCK_TIMEOUT, then say busy.
+
+    As Event.locked() does (Chapter 33, AGENTS.md rule 8);
+    use it inside the transaction that takes the lock.
+    """
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            cursor.execute('SET LOCAL lock_timeout = %s',
+                           [LOCK_TIMEOUT])
+    try:
+        yield
+    except OperationalError as error:
+        code = getattr(error.__cause__, 'sqlstate', None)
+        if code != LOCK_NOT_AVAILABLE:
+            raise
+        raise ValidationError(REASONS['busy']) from None
 
 class TokenQuerySet(models.QuerySet):
     """Ways to narrow a set of tokens."""
@@ -111,7 +136,7 @@ class PersonalAccessToken(models.Model):
         if not owner.has_perms(ORGANIZER):
             raise ValidationError(
                 'Only organizers may create tokens.')
-        with transaction.atomic():
+        with transaction.atomic(), waits_limited():
             get_user_model().objects.select_for_update().get(
                 pk=owner.pk)
             if cls.objects.filter(
@@ -174,7 +199,7 @@ class PersonalAccessToken(models.Model):
         of two revokes at once, one changes it and is
         recorded (AGENTS.md rule 8).
         """
-        with transaction.atomic():
+        with transaction.atomic(), waits_limited():
             changed = type(self).objects.filter(
                 pk=self.pk, revoked_at__isnull=True,
             ).update(revoked_at=timezone.now())

@@ -544,4 +544,9 @@ SPECTACULAR_SETTINGS = {
     # from a public CDN.
     'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
+    # Errors as problem details, 429, 304, dry runs, ETags.
+    'POSTPROCESSING_HOOKS': [
+        'drf_spectacular.hooks.postprocess_schema_enums',
+        'api.schema.describe_answers',
+    ],
 }

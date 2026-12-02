@@ -14,9 +14,11 @@ import urllib.request
 
 
 def get(path):
-    """Return the JSON at path, sent with the token."""
+    """Return the JSON at a path or address, with the token."""
+    if path.startswith('/'):
+        path = os.environ['OTAHQUE_URL'] + path
     request = urllib.request.Request(
-        os.environ['OTAHQUE_URL'] + path,
+        path,
         headers={
             'Authorization':
                 'Bearer ' + os.environ['OTAHQUE_TOKEN'],
@@ -27,16 +29,24 @@ def get(path):
 
 
 def main():
-    """Print each of my events: id, status, and title."""
-    try:
-        events = get('/api/v1/my/events/')['results']
-    except urllib.error.HTTPError as error:
-        problem = json.load(error)
-        print(error.code, problem['detail'], file=sys.stderr)
-        return 1
-    for event in events:
-        print(f"{event['id']:>4}  {event['status']:<10}"
-              f"{event['title']}")
+    """Print each of my events: id, status, and title.
+
+    The list comes twenty at a time (Chapter 51): follow
+    next until there is none.
+    """
+    address = '/api/v1/my/events/'
+    while address:
+        try:
+            page = get(address)
+        except urllib.error.HTTPError as error:
+            problem = json.load(error)
+            print(error.code, problem['detail'],
+                  file=sys.stderr)
+            return 1
+        for event in page['results']:
+            print(f"{event['id']:>4}  {event['status']:<10}"
+                  f"{event['title']}")
+        address = page['next']
     return 0
 
 

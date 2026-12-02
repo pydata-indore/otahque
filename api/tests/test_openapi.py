@@ -48,6 +48,26 @@ class OpenAPITests(TestCase):
         self.assertEqual(set(mine),
                          set(MyEventSerializer.Meta.fields))
 
+    def test_errors_are_problem_details(self):
+        for path, item in self.spec['paths'].items():
+            for method, operation in item.items():
+                answers = operation['responses']
+                for code, answer in answers.items():
+                    if int(code) < 400:
+                        continue
+                    with self.subTest(f'{method} {path} {code}'):
+                        self.assertEqual(
+                            list(answer['content']),
+                            ['application/problem+json'])
+
+    def test_throttling_and_revalidation_are_described(self):
+        operations = [op for item in self.spec['paths'].values()
+                      for op in item.values()]
+        for operation in operations:
+            self.assertIn('429', operation['responses'])
+        events = self.spec['paths']['/events/']['get']
+        self.assertIn('304', events['responses'])
+
     def test_the_file_is_what_the_code_makes(self):
         schema = SchemaGenerator().get_schema(public=True)
         made = OpenApiYamlRenderer().render(schema)

@@ -13,8 +13,10 @@ from django.utils.dateparse import parse_datetime
 from events.models import Event
 
 # A + in an address means a space (HTML forms' rule), so an
-# unencoded +05:30 arrives as " 05:30".
-SPACE_FOR_PLUS = re.compile(r'\d \d{2}:\d{2}$')
+# unencoded +05:30 arrives as " 05:30", after the time: a
+# space between the date and the time is something else.
+SPACE_FOR_PLUS = re.compile(
+    r'\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)? \d{2}:\d{2}$')
 
 
 class OffsetDateTimeField(forms.DateTimeField):

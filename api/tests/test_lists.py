@@ -81,6 +81,10 @@ class FilterTests(TestCase):
         errors = self.problem(starts_after='2027-01-01T09:00')
         self.assertIn('Add an offset', errors['#/starts_after'])
 
+    def test_a_time_with_a_space_needs_an_offset(self):
+        errors = self.problem(starts_after='2027-01-01 09:00')
+        self.assertIn('Add an offset', errors['#/starts_after'])
+
     def test_an_unencoded_plus_is_explained(self):
         page = APIClient().get(
             f'{EVENTS}?starts_after=2027-01-01T09:00+05:30')
@@ -119,6 +123,17 @@ class PageTests(TestCase):
         seen = titles(page) + titles(rest)
         self.assertEqual(len(seen), len(set(seen)))
         self.assertEqual(seen[-1], 'Event 025')
+
+    def test_events_at_the_same_time_are_none_skipped(self):
+        Event.objects.all().delete()
+        tied = save_events(25, self.first, gap=timedelta(0))
+        api = APIClient()
+        page = api.get(EVENTS)
+        # One on the first page goes before the next request.
+        tied[0].delete()
+        rest = api.get(page.json()['next'])
+        self.assertEqual(titles(rest), [
+            f'Event {n:03}' for n in range(21, 26)])
 
     def test_my_events_are_paged_too(self):
         sam = in_group('sam@example.org', 'Organizers')
