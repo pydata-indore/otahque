@@ -255,14 +255,14 @@ class AccessTests(TestCase):
         cls.event.add_organizer(cls.sam)
         cls.address = f'{MINE}{cls.event.pk}/'
 
-    def test_a_visitor_gets_403(self):
+    def test_a_visitor_gets_401(self):
         self.assertEqual(APIClient().get(self.address)
-                         .status_code, 403)
+                         .status_code, 401)
 
     def test_basic_authentication_is_off(self):
         page = APIClient().get(self.address, headers={
             'Authorization': 'Basic c2FtQGV4YW1wbGUub3JnOng='})
-        self.assertEqual(page.status_code, 403)
+        self.assertEqual(page.status_code, 401)
 
     def test_another_organizers_draft_is_404(self):
         api = APIClient()

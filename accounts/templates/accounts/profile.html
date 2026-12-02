@@ -73,5 +73,9 @@
       Email addresses</a></li>
     <li><a href="{% url 'socialaccount_connections' %}">
       Connected accounts</a></li>
+    {# Chapter 50: tokens for programs, for organizers. #}
+    {% if perms.events.add_event %}
+      <li><a href="{% url 'tokens' %}">API tokens</a></li>
+    {% endif %}
   </ul>
 {% endblock %}

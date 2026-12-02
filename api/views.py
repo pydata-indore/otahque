@@ -26,13 +26,16 @@ from rest_framework import (
     exceptions, generics, status, viewsets,
 )
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import (
+    AllowAny, IsAuthenticated,
+)
 from rest_framework.response import Response
 
 from audit.models import AuditEvent
 from events.models import Event, StaleEdit
 from events.views import deny, event_to_manage
 
+from .permissions import TokenScope
 from .problems import (
     PreconditionFailed, PreconditionRequired, problem,
 )
@@ -58,6 +61,10 @@ DRY_RUN = OpenApiParameter(
     'dry_run', bool,
     description='true: check it, report what it would do, '
                 'and save nothing.')
+# Chapter 50: missing or bad credentials.
+NO_TOKEN = OpenApiResponse(
+    ProblemSerializer,
+    'Not signed in: send Authorization: Bearer otq_...')
 IF_MATCH = OpenApiParameter(
     'If-Match', str, OpenApiParameter.HEADER, required=True,
     description='The ETag you read, such as "v3".')
@@ -165,19 +172,19 @@ def with_tag(response, event):
         summary='List the events you organize, drafts too.',
         responses={200: inline_serializer('MyEventList', {
             'results': MyEventSerializer(many=True)}),
-            403: PROBLEM}),
+            401: NO_TOKEN, 403: PROBLEM}),
     create=extend_schema(
         operation_id='createDraft',
         summary='Create a draft event that you organize.',
         request=EventWriteSerializer, parameters=[DRY_RUN],
-        responses={201: MyEventSerializer, 403: PROBLEM,
-                   422: INVALID}),
+        responses={201: MyEventSerializer, 401: NO_TOKEN,
+                   403: PROBLEM, 422: INVALID}),
     retrieve=extend_schema(
         operation_id='getMyEvent',
         summary='Read one of your events; its ETag is its '
                 'version.',
-        responses={200: MyEventSerializer, 403: PROBLEM,
-                   404: PROBLEM}),
+        responses={200: MyEventSerializer, 401: NO_TOKEN,
+                   403: PROBLEM, 404: PROBLEM}),
     partial_update=extend_schema(
         operation_id='changeMyEvent',
         summary='Change some fields of one of your events.',
@@ -188,29 +195,30 @@ def with_tag(response, event):
                     'emails members holding places.',
         request=EventWriteSerializer,
         parameters=[DRY_RUN, IF_MATCH],
-        responses={200: MyEventSerializer, 403: PROBLEM,
-                   404: PROBLEM, 412: PROBLEM, 422: INVALID,
-                   428: PROBLEM}),
+        responses={200: MyEventSerializer, 401: NO_TOKEN,
+                   403: PROBLEM, 404: PROBLEM, 412: PROBLEM,
+                   422: INVALID, 428: PROBLEM}),
     destroy=extend_schema(
         operation_id='deleteDraft',
         summary='Delete one of your drafts.',
         parameters=[DRY_RUN],
-        responses={204: None, 403: PROBLEM, 404: PROBLEM,
+        responses={204: None, 401: NO_TOKEN,
+                   403: PROBLEM, 404: PROBLEM,
                    422: INVALID}),
     publish=extend_schema(
         operation_id='publishMyEvent',
         summary='Publish one of your drafts, if it is ready.',
         request=None, parameters=[DRY_RUN],
-        responses={200: MyEventSerializer, 403: PROBLEM,
-                   404: PROBLEM, 422: INVALID}),
+        responses={200: MyEventSerializer, 401: NO_TOKEN,
+                   403: PROBLEM, 404: PROBLEM, 422: INVALID}),
     cancel=extend_schema(
         operation_id='cancelMyEvent',
         summary='Cancel one of your published events.',
         description='Every member holding a place is '
                     'emailed. Try it with dry_run first.',
         request=None, parameters=[DRY_RUN],
-        responses={200: MyEventSerializer, 403: PROBLEM,
-                   404: PROBLEM, 422: INVALID}),
+        responses={200: MyEventSerializer, 401: NO_TOKEN,
+                   403: PROBLEM, 404: PROBLEM, 422: INVALID}),
 )
 class MyEventViewSet(viewsets.GenericViewSet):
     """The organizer's own events, at /api/v1/my/events/.
@@ -223,6 +231,9 @@ class MyEventViewSet(viewsets.GenericViewSet):
     """
 
     serializer_class = MyEventSerializer
+    # Chapter 50: signed in, by session or token, and a
+    # token must carry the scope of the action it is used for.
+    permission_classes = [IsAuthenticated, TokenScope]
     http_method_names = ['get', 'head', 'post', 'patch',
                          'delete']
     lookup_value_regex = r'\d+'

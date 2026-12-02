@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from api import pages as api_pages
 from api import views as api_views
 
 from . import views
@@ -24,6 +25,10 @@ urlpatterns = [
     path('api/v1/', include('api.urls')),
     path('developers/', api_views.developers,
          name='developers'),
+    # Chapter 50: tokens that let programs act for you.
+    path('accounts/tokens/', api_pages.tokens, name='tokens'),
+    path('accounts/tokens/<int:token_id>/revoke/',
+         api_pages.revoke_token, name='revoke_token'),
     path('media/<str:folder>/<str:name>', views.media,
          name='media'),
 ]

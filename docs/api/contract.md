@@ -69,7 +69,9 @@ type `application/problem+json`:
 
 | Status | When |
 |---|---|
-| 403 | Not signed in, or not allowed |
+| 400 | A token in the address; revoke it |
+| 401 | No credentials, or a bad token |
+| 403 | Signed in but not allowed, or a missing scope |
 | 404 | No such event or address |
 | 405 | A method the address does not answer; see `Allow` |
 | 406 | `Accept` rules out `application/json` |
@@ -123,6 +125,20 @@ The organizer's own events live at `/api/v1/my/events/`,
 for members signed in who organize them: with the site's
 session since Chapter 48, with a token from Chapter 50.
 Members who organize nothing get 403 from the list.
+
+A program sends a personal access token, made on the API
+tokens page, in a header (Chapter 50):
+
+    Authorization: Bearer otq_...
+
+Never in the address: `?token=` and `?access_token=` are
+refused with 400. Missing or bad credentials get 401 with
+`WWW-Authenticate: Bearer`. A token carries scopes, and
+each action needs one: `read` to list and read, `write`
+to create and change, `publish` to publish and cancel,
+`delete` to delete a draft; without it, 403. A token
+never does more than its owner may do now, and every
+change it makes is recorded with its name.
 
 | Method | Address | Does |
 |---|---|---|
