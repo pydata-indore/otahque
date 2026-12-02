@@ -648,6 +648,9 @@ class DoorView(ListView):
         if (htmx and htmx.target == 'door-list'
                 and not htmx.history_restore_request):
             return [f'{self.template_name}#door-list']
+        # Chapter 54: the count alone, when polled.
+        if htmx and htmx.target == 'door-count':
+            return [f'{self.template_name}#door-count']
         return super().get_template_names()
 
     def get_queryset(self):

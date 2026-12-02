@@ -40,9 +40,9 @@ class PanelSwapTests(TestCase):
 
     def test_the_count_is_swapped_out_of_band(self):
         response = self.register(**HTMX)
-        self.assertContains(
-            response, 'id="places-left"\n              '
-                      'hx-swap-oob="true"')
+        self.assertContains(response,
+                            'id="places-left" data-poll')
+        self.assertContains(response, 'hx-swap-oob="true"')
         self.assertContains(response, '1 of 2 places left')
 
     def test_the_message_is_not_left_for_the_next_page(self):

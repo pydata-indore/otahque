@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from audit.models import AuditEvent, record
 from events import emails
+from live import groups as live
 
 Action = AuditEvent.Action
 
@@ -238,6 +239,10 @@ class Registration(models.Model):
                                          'cancelled_at'])
             if changed:
                 event.fill_from_waitlist(now)
+                # Chapter 54: after commit, the count on open
+                # pages, and this member's access.
+                live.places_changed(event)
+                live.access_changed(self.member_id)
         return changed == 1
 
     def is_late(self):
@@ -307,6 +312,7 @@ class Registration(models.Model):
             checkin.undone_at = checkin.undone_by = None
             checkin.save()
             record(by, Action.CHECK_IN, place, method=method)
+            live.door_changed(place.event)
         return checkin
 
 
@@ -572,4 +578,5 @@ class CheckIn(models.Model):
                                         'undone_by'])
             record(by, Action.UNDO_CHECK_IN,
                    checkin.registration)
+            live.door_changed(checkin.registration.event)
         return checkin

@@ -1,6 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ event.title }} | Otahque{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'live/live.js' %}" defer></script>
+{% endblock %}
 
 {% block content %}
   <article class="card space-y-4 border border-base-300
@@ -21,6 +26,11 @@
     {% endif %}
     <header class="space-y-1">
       <h1>{{ event.title }}</h1>
+      {# Chapter 54: live.js connects here, and says how #}
+      {# the page is kept up to date.                     #}
+      <p class="live-status" data-live-status hidden
+         data-live="/ws/events/{{ event.pk }}/"
+         aria-live="polite"></p>
       {% with people=event.organizer_people %}
         {% if people %}
           <div class="organized-by">
@@ -42,6 +52,12 @@
           <p>{{ event.description|linebreaksbr }}</p>
         {% endif %}
         {% include "events/facts.html" %}
+        {% if user.is_authenticated %}
+          {# Filled by live.js when the organizers write to #}
+          {# members holding places (Chapter 54).          #}
+          <div id="live-banner" class="live-banner"
+               role="status" aria-live="polite" hidden></div>
+        {% endif %}
         {% include "events/announcement_cards.html" %}
         {% include "events/gallery.html" %}
       </div>

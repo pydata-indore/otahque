@@ -18,6 +18,8 @@
           defer></script>
   <script src="{% static 'otahque/site.js' %}"
           defer></script>
+  {# Chapter 54: a page's own scripts, such as live.js. #}
+  {% block scripts %}{% endblock %}
 </head>
 {# htmx sends the CSRF token with requests that are not #}
 {# forms; a form sends its own field.                   #}

@@ -1,13 +1,26 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Check-in: {{ event.title }} |
   Otahque{% endblock %}
 
+{% block scripts %}
+  <script src="{% static 'live/live.js' %}" defer></script>
+{% endblock %}
+
 {% block content %}
   <div class="door">
     <h1>Check-in: {{ event.title }}</h1>
+    <p class="live-status" data-live-status hidden
+       data-live="/ws/events/{{ event.pk }}/"
+       aria-live="polite"></p>
+    {# Chapter 54: the count follows other organizers' #}
+    {# check-ins live, or every 30 seconds.             #}
+    {% url 'registrations:door' event.pk as door %}
     {% partialdef door-count inline %}
     <p id="door-count" class="door-count" role="status"
+       data-poll hx-get="{{ door }}" hx-trigger="every 30s"
+       hx-swap="outerHTML"
        {% if swapped %}hx-swap-oob="true"{% endif %}>
       <strong>{{ counts.came }} of {{ counts.held }}</strong>
       checked in</p>
@@ -20,7 +33,6 @@
     {% endif %}
     {# Chapter 46: the list follows the search as you #}
     {# type; without JavaScript, press Search.         #}
-    {% url 'registrations:door' event.pk as door %}
     <form method="get" class="door-search" role="search"
           hx-get="{{ door }}" hx-target="#door-list"
           hx-swap="outerHTML" hx-push-url="true"
