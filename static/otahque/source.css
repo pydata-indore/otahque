@@ -5,6 +5,7 @@
 @source "../../registrations/templates";
 @source "../../accounts/templates";
 @source "../../api/templates";
+@source "../../integrations/templates";
 
 @plugin "daisyui" {
   themes: false;
@@ -744,6 +745,47 @@
     border-radius: var(--radius-field);
     background-color: var(--color-base-200);
     overflow-wrap: anywhere;
+  }
+
+  /* Chapter 52: a table that becomes a card per row on a
+     phone, each cell led by its column's name (data-label);
+     for any page with a log or list in a table. */
+  .stack-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .stack-table th,
+  .stack-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-base-300);
+    text-align: left;
+    vertical-align: top;
+  }
+  @media (width < 40rem) {
+    .stack-table thead {
+      display: none;
+    }
+    .stack-table tr {
+      display: grid;
+      gap: 0.25rem;
+      margin-bottom: 0.75rem;
+      padding: 0.75rem;
+      border: 1px solid var(--color-base-300);
+      border-radius: var(--radius-box);
+      background-color: var(--color-base-100);
+    }
+    .stack-table td {
+      padding: 0;
+      border: 0;
+    }
+    .stack-table td[data-label]::before {
+      content: attr(data-label) ": ";
+      font-weight: 600;
+    }
+  }
+  .badge-status {
+    font-weight: 600;
   }
 
   .form-actions {

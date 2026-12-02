@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ endpoint }}: webhooks | Otahque{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'integrations:endpoints' %}">
+    All webhooks</a></p>
+  <h1 class="token-head">{{ endpoint }}
+    {% with status=endpoint.active|yesno:"on,off" %}
+      {% include "includes/status_badge.html" %}
+    {% endwith %}</h1>
+  <p class="break-all">{{ endpoint.url }}</p>
+  {% if endpoint.stopped_because %}
+    <p class="notice-card">
+      Off: {{ endpoint.stopped_because }}</p>
+  {% endif %}
+
+  {% if rotated %}
+    <section class="token-card token-new" role="status"
+             aria-labelledby="new-heading">
+      <h2 id="new-heading">The new secret</h2>
+      <p>The old one also signs for 24 hours, so the partner
+        can switch without missing a message.</p>
+      <p class="copy-field">
+        <code id="new-secret">{{ endpoint.secret }}</code>
+        <button type="button" class="btn btn-primary btn-sm
+                needs-js" data-copy="new-secret"
+                data-copied="Secret copied.">Copy secret</button>
+      </p>
+    </section>
+  {% endif %}
+
+  <div class="action-bar flex flex-wrap gap-3">
+    <form method="post"
+          action="{% url 'integrations:rotate' endpoint.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm">
+        Rotate secret</button>
+    </form>
+    <form method="post"
+          action="{% url 'integrations:switch' endpoint.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm">
+        {% if endpoint.active %}Turn off{% else %}Turn on
+        {% endif %}</button>
+    </form>
+  </div>
+
+  <h2 class="list-heading mt-6">Recent messages</h2>
+  <table class="stack-table">
+    <thead>
+      <tr><th>Message</th><th>Status</th><th>Tries</th>
+        <th>Last answer</th><th>Created</th></tr>
+    </thead>
+    <tbody>
+      {% for delivery in deliveries %}
+        <tr>
+          <td data-label="Message">{{ delivery.kind }}
+            <code class="block text-xs">
+              {{ delivery.message_id }}</code></td>
+          <td data-label="Status">
+            {% with status=delivery.status %}
+              {% include "includes/status_badge.html" %}
+            {% endwith %}</td>
+          <td data-label="Tries">{{ delivery.attempts }}</td>
+          <td data-label="Last answer">
+            {{ delivery.last_code|default:"" }}
+            {{ delivery.last_error }}</td>
+          <td data-label="Created">
+            {{ delivery.created_at|date:"j M Y, H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

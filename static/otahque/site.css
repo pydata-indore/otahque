@@ -12,6 +12,8 @@
     --spacing: 0.25rem;
     --container-xl: 36rem;
     --container-6xl: 72rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
     --text-sm: 0.875rem;
     --text-sm--line-height: calc(1.25 / 0.875);
     --text-lg: 1.125rem;
@@ -2339,6 +2341,9 @@
       gap: calc(0.25rem * 2);
     }
   }
+  .mt-6 {
+    margin-top: calc(var(--spacing) * 6);
+  }
   .mt-8 {
     margin-top: calc(var(--spacing) * 8);
   }
@@ -2517,6 +2522,9 @@
   .gap-2 {
     gap: calc(var(--spacing) * 2);
   }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
   .gap-4 {
     gap: calc(var(--spacing) * 4);
   }
@@ -2660,9 +2668,16 @@
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
   }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
   .font-semibold {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
+  }
+  .break-all {
+    word-break: break-all;
   }
   .whitespace-normal {
     white-space: normal;
@@ -3408,6 +3423,42 @@
     border-radius: var(--radius-field);
     background-color: var(--color-base-200);
     overflow-wrap: anywhere;
+  }
+  .stack-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .stack-table th, .stack-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-base-300);
+    text-align: left;
+    vertical-align: top;
+  }
+  @media (width < 40rem) {
+    .stack-table thead {
+      display: none;
+    }
+    .stack-table tr {
+      display: grid;
+      gap: 0.25rem;
+      margin-bottom: 0.75rem;
+      padding: 0.75rem;
+      border: 1px solid var(--color-base-300);
+      border-radius: var(--radius-box);
+      background-color: var(--color-base-100);
+    }
+    .stack-table td {
+      padding: 0;
+      border: 0;
+    }
+    .stack-table td[data-label]::before {
+      content: attr(data-label) ": ";
+      font-weight: 600;
+    }
+  }
+  .badge-status {
+    font-weight: 600;
   }
   .form-actions {
     display: flex;

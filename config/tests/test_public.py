@@ -29,7 +29,8 @@ PUBLIC = {'events:home', 'events:list', 'events:detail',
 
 def own_pages():
     """Yield each page of Otahque's apps: name, route, view."""
-    for app in ('accounts', 'events', 'registrations', 'api'):
+    for app in ('accounts', 'events', 'registrations', 'api',
+                'integrations'):
         urls = import_module(f'{app}.urls')
         for pattern in urls.urlpatterns:
             yield (f'{app}:{pattern.name}', str(pattern.pattern),

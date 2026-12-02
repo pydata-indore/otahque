@@ -59,6 +59,15 @@ there is 403, not 404. Proved by PermissionMatrixTests.
   GET and HEAD with 405 before it loads the event, so a
   POST to a hidden draft is not recorded (ADR-006).
 
+## Webhooks (Chapter 52)
+
+Only holders of integrations.manage_webhooks, the
+Administrators group, open the Webhooks page; anyone else
+gets 403, recorded as manage_webhooks refused. Adding an
+endpoint, rotating its secret, and turning it off or on
+ask for the password again, and each is recorded.
+Organizers do not manage endpoints (D52.2).
+
 ## Organizer access
 
 - Added only for active members of Organizers.
