@@ -18,6 +18,7 @@ from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
+from django.template.defaultfilters import pluralize
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.decorators import method_decorator
@@ -199,20 +200,32 @@ class EventDetailView(DetailView):
 
 
 def registration_panel(event, user, now):
-    """Return what the event page says about registering."""
+    """Return what the event page says about registering.
+
+    Since Chapter 46: a member already waiting sees their
+    turn; a full event that is still open offers its
+    waitlist instead of saying only "full".
+    """
     if not user.is_authenticated:
         codes = event.open_problems(now)
         return {'reasons': [REASONS[c] for c in codes]}
     place = event.place_of(user)
-    codes = [] if place else event.registration_problems(
-        user, now
-    )
+    entry = None if place else event.waitlist.waiting(
+    ).filter(member=user).first()
+    codes = [] if place or entry else (
+        event.registration_problems(user, now))
+    can_wait = 'full' in codes and not {
+        'not_published', 'not_open', 'closed'} & set(codes)
     asks = {'phone_missing', 'answers_needed'}
+    # A full event that offers its waitlist says so itself.
+    shown = [c for c in codes if c not in asks
+             and not (can_wait and c == 'full')]
     deadline = event.cancellation_deadline
     return {
         'place': place,
-        'reasons': [REASONS[c] for c in codes
-                    if c not in asks],
+        'entry': entry,
+        'can_wait': can_wait,
+        'reasons': [REASONS[c] for c in shown],
         'needs_details': bool(asks & set(codes)),
         'unverified': 'unverified' in codes,
         'can_see_attendees': event.can_see_attendees(user),
@@ -325,6 +338,13 @@ def save_edit(request, event):
             changed.append('questions')
         record(request.user, Action.EDIT_EVENT, event,
                fields=changed)
+        # Chapter 46: places added by a higher capacity go to
+        # waiting members, under this same lock (N46.10).
+        moved = event.fill_from_waitlist(timezone.now())
+        if moved:
+            messages.info(request, f'{len(moved)} waiting '
+                          f'member{pluralize(len(moved))} '
+                          'given places.')
         # Chapter 43: tell members holding places if the time
         # or the place changed; since Chapter 44, queued in
         # this transaction and sent by a task after commit.

@@ -88,16 +88,17 @@ one UPDATE: a repeat changes nothing.
   error (55P03) means busy; no automatic retry.
 - The same member twice: the one-active-place rule and
   the inner atomic() (Chapter 31) give one place.
-- Cancelling a place does not lock the event: a count
-  made while a place is being given back may still see
-  it. That can only refuse a place, never oversell.
+- Since Chapter 46, cancelling a place locks the event
+  too, because it may give the place to the first member
+  waiting in the same transaction; so a cancel can be
+  told "busy". A count made just before a cancel still
+  sees the place: that can only refuse, never oversell.
 - Proved by RaceTests (TransactionTestCase, threads,
   PostgreSQL only; skipped on SQLite).
 
 ## Not here
 
 - Emails to members: Chapters 43-44.
-- Waitlist and check-in: Chapter 46.
 - A web upload of a spreadsheet: after Chapter 44.
 
 ## Registration questions (Chapter 38)
@@ -127,3 +128,43 @@ one UPDATE: a repeat changes nothing.
   import_registrations command (docs/runbooks/import.md)
   calls Event.register(..., source='import'), which
   ignores only not_open and closed.
+
+## Three facts: a place, a turn, attendance (Chapter 46)
+
+| Fact       | Model          | States                   |
+|------------|----------------|--------------------------|
+| A place    | Registration   | active, cancelled        |
+| A turn     | WaitlistEntry  | waiting, promoted, left, |
+|            |                | closed                   |
+| Attendance | CheckIn        | current, undone          |
+
+| From    | Event                     | To        | Who       |
+|---------|---------------------------|-----------|-----------|
+| none    | join (full, open)         | waiting   | member    |
+| waiting | a place frees, while open | promoted  | Otahque   |
+| waiting | leave                     | left      | member    |
+| waiting | registration ends         | closed    | scheduler |
+| active  | cancel                    | cancelled | member    |
+| active  | check in, in the window   | current   | organizer |
+| current | undo, in the window       | undone    | organizer |
+| undone  | check in again            | current   | organizer |
+
+- Joining needs what a place needs: a verified email,
+  and the phone, facts, and answers the event asks. The
+  answers wait on the entry; the profile keeps the rest.
+- Promotion is register(..., source='waitlist') on the
+  locked event, from cancel() and from a capacity rise.
+  A member who now owes an answer is skipped, keeps the
+  turn, and is emailed once.
+- One waiting entry per member and event (the
+  waitlist_one_waiting rule); entries are never deleted.
+- A check-in reference (checkin_ref, 22 random
+  characters) per place, stored as it is: a key to find
+  the place, not a password. Only the event's current
+  organizers, signed in, can use it, by POST. A new code
+  stops the old one; a cancelled place's code is refused.
+- One CheckIn per place; an undo is recorded on it, and
+  every check-in, undo, and refusal is an AuditEvent.
+- The window: from 30 minutes to a day before the start
+  (default 2 hours) until the end or an hour after
+  (default the end), chosen per event.

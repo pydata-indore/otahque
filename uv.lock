@@ -471,6 +471,7 @@ dependencies = [
     { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
     { name = "python-decouple" },
+    { name = "qrcode" },
 ]
 
 [package.dev-dependencies]
@@ -491,6 +492,7 @@ requires-dist = [
     { name = "pillow", specifier = "==13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.9" },
     { name = "python-decouple", specifier = "==3.8" },
+    { name = "qrcode", specifier = "==8.2" },
 ]
 
 [package.metadata.requires-dev]

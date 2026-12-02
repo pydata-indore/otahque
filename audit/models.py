@@ -46,6 +46,11 @@ class AuditEvent(models.Model):
             'download_attendees', 'Download an attendee list'
         )
         ANNOUNCE = 'announce', 'Send an announcement'
+        # Chapter 46: the waitlist and check-in.
+        LEAVE_WAITLIST = 'leave_waitlist', 'Leave a waitlist'
+        VIEW_CODE = 'view_code', 'Open a check-in code'
+        CHECK_IN = 'check_in', 'Check a member in'
+        UNDO_CHECK_IN = 'undo_check_in', 'Undo a check-in'
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""

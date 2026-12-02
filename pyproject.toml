@@ -13,6 +13,7 @@ dependencies = [
     "pillow==13.0.0",
     "psycopg[binary]==3.3.9",
     "python-decouple==3.8",
+    "qrcode==8.2",
 ]
 
 [dependency-groups]

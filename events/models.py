@@ -47,6 +47,16 @@ def default_reminders():
     return [24]
 
 
+# When check-in opens before the start, and closes after
+# the end (Chapter 46); the organizer picks one of each.
+CHECKIN_OPENS = [(timedelta(minutes=30), '30 minutes before'),
+                 (timedelta(hours=1), '1 hour before'),
+                 (timedelta(hours=2), '2 hours before'),
+                 (timedelta(hours=4), '4 hours before'),
+                 (timedelta(days=1), '1 day before')]
+CHECKIN_CLOSES = [(timedelta(0), 'At the end'),
+                  (timedelta(hours=1), '1 hour after the end')]
+
 # Announcements per event in any 24 hours (Chapter 43).
 ANNOUNCE_LIMIT = 3
 ANNOUNCE_FULL = ('This event has sent 3 announcements in the '
@@ -72,6 +82,9 @@ REASONS = {
     'answers_needed': 'This event asks a few questions '
                       'first.',
     'started': 'This event has started.',
+    # The waitlist (Chapter 46).
+    'already_waiting': 'You are already on the waitlist.',
+    'not_full': 'Places are left: register instead.',
 }
 
 # Profile facts an event may ask for (Chapter 38).
@@ -288,6 +301,15 @@ class Event(models.Model):
     # Chapter 42: the picture at the top of the event page,
     # always a copy Otahque made (events/images.py).
     cover = models.ImageField(upload_to=cover_name, blank=True)
+    # Chapter 46: when organizers may check members in.
+    checkin_opens = models.DurationField(
+        'check-in opens', choices=CHECKIN_OPENS,
+        default=timedelta(hours=2),
+    )
+    checkin_closes = models.DurationField(
+        'check-in closes', choices=CHECKIN_CLOSES,
+        default=timedelta(0),
+    )
 
     objects = EventQuerySet.as_manager()
 
@@ -478,6 +500,24 @@ class Event(models.Model):
         """Return whether user organizes it with change_event."""
         return (user.has_perm('events.change_event')
                 and self.has_organizer(user))
+
+    def can_check_in(self, user):
+        """Return whether user may check members in (46).
+
+        The event's current organizers, as for its other
+        pages; volunteers come in Chapter 70 (D46.4).
+        """
+        return self.has_organizer(user)
+
+    def checkin_window(self):
+        """Return when check-in opens, and when it closes."""
+        return (self.starts_at - self.checkin_opens,
+                self.ends_at + self.checkin_closes)
+
+    def is_checkin_open(self, now):
+        """Return whether members may be checked in now."""
+        opens, closes = self.checkin_window()
+        return opens <= now < closes
 
     def can_see_attendees(self, user):
         """Return whether user may open the attendee list.
@@ -807,6 +847,85 @@ class Event(models.Model):
                 if event.place_of(member) is None:
                     raise
             raise refusal(['already_registered'])
+
+    def waitlist_problems(self, member, now, answers=None):
+        """List, by code, why member cannot join the waitlist.
+
+        An empty list means they may: the event is full,
+        registration is open, and the member could take a
+        place if one were free (Chapter 46, D46.2).
+        """
+        if self.place_of(member):
+            return ['already_registered']
+        waiting = self.waitlist.waiting()
+        if waiting.filter(member=member).exists():
+            return ['already_waiting']
+        problems = self.open_problems(now)
+        if 'full' in problems:
+            problems.remove('full')
+        elif not problems:
+            problems.append('not_full')
+        if not has_verified_email(member, member.email):
+            problems.append('unverified')
+        if self.phone_required and not phone_of(member):
+            problems.append('phone_missing')
+        if self.needs_answers(member, answers):
+            problems.append('answers_needed')
+        return problems
+
+    def join_waitlist(self, member, now, answers=None):
+        """Put member on the waitlist, or raise ValidationError.
+
+        Under the event lock, like register(): a place freed
+        a moment ago is offered as a place, not a turn.
+        """
+        with transaction.atomic():
+            event = self.locked()
+            problems = event.waitlist_problems(member, now,
+                                               answers)
+            if problems:
+                raise refusal(problems)
+            try:
+                with transaction.atomic():
+                    return event.waitlist.create(
+                        member=member, joined_at=now,
+                        answers=answers or {},
+                    )
+            except IntegrityError:
+                raise refusal(['already_waiting']) from None
+
+    def fill_from_waitlist(self, now):
+        """Give free places to waiting members; return them.
+
+        Call it on the locked row, inside its transaction:
+        cancel() and save_edit() do. First come, first
+        served, each through register(), so every rule
+        holds. A member who now owes the event an answer is
+        skipped and keeps their turn (N46.9); once
+        registration has closed, nobody is promoted.
+        """
+        made = []
+        for entry in self.waitlist.waiting().select_related(
+                'member'):
+            if self.places_taken() >= self.capacity:
+                break
+            try:
+                place = self.register(entry.member, now,
+                                      entry.answers,
+                                      source='waitlist')
+            except ValidationError as error:
+                codes = {e.code for e in error.error_list}
+                if codes & {'not_published', *WINDOW}:
+                    break
+                if codes == {'already_registered'}:
+                    entry.promote(self.place_of(entry.member),
+                                  now)
+                else:
+                    entry.skip(now)
+                continue
+            entry.promote(place, now)
+            made.append(place)
+        return made
 
     def clean(self):
         """Check a saved event keeps its deadlines and places.

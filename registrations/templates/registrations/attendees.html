@@ -8,6 +8,17 @@
   <p>{{ places|length }} of {{ event.capacity }} places
      taken. Cancellations: {{ counts.cancelled }}, of
      which late: {{ counts.late }}.</p>
+  {# Chapter 46: who came. #}
+  <p class="attendance-counts">
+    <span class="badge badge-success">{{ attendance.came }}
+      checked in</span>
+    <span class="badge">{{ attendance.not_yet }} not
+      yet</span>
+    {% if can_check_in %}
+      <a href="{% url 'registrations:door' event.pk %}">
+        Open check-in</a>
+    {% endif %}
+  </p>
   {% if places %}
     {# Chapter 41: the download, and what it holds. #}
     <div class="table-actions">
@@ -30,6 +41,7 @@
         <thead>
           <tr>
             <th scope="col">Name</th>
+            <th scope="col">Came</th>
             <th scope="col">Email</th>
             <th scope="col">Phone</th>
             <th scope="col">Registered</th>
@@ -48,6 +60,14 @@
             {% with person=place.member %}
             <tr>
               <td>{{ person.display_name }}</td>
+              <td>
+                {% if place.checkin.is_current %}
+                  <span class="badge badge-success">Checked
+                    in</span>
+                {% else %}
+                  <span class="badge">Not yet</span>
+                {% endif %}
+              </td>
               <td>{{ person.email }}</td>
               {% with phone=person.profile.phone %}
               <td>

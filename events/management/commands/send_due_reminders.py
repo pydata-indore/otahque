@@ -1,16 +1,20 @@
 """Queue the reminders that are due, and stale deliveries."""
 # Run every ten minutes by the operating system's scheduler
 # (Chapter 44): Task Scheduler on Windows, cron or a systemd
-# timer elsewhere. It only queues; db_worker sends.
+# timer elsewhere. It only queues; db_worker sends. Since
+# Chapter 46 it also closes waitlists whose registration
+# has ended.
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from events import emails
 from events.models import Event, reminder_fits
 from events.tasks import requeue_stale
+from registrations.models import WaitlistEntry
 
 # The earliest reminder: 7 days before the start.
 FURTHEST = timedelta(hours=168)
@@ -48,16 +52,40 @@ def due_reminders(now):
     return count
 
 
+def close_waitlists(now):
+    """Close entries whose registration has ended; count them.
+
+    Registration ends at its closing time, or at the start
+    if none was set; a cancelled event ends it at once.
+    Each member is told no place came up (D46.2).
+    """
+    ended = (
+        Q(event__status=Event.Status.CANCELLED)
+        | Q(event__registration_closes_at__lte=now)
+        | Q(event__registration_closes_at=None,
+            event__starts_at__lte=now)
+    )
+    count = 0
+    for entry in WaitlistEntry.objects.waiting().filter(
+            ended).select_related('event', 'member'):
+        with transaction.atomic():
+            entry.close(now)
+        count += 1
+    return count
+
+
 class Command(BaseCommand):
     """Queue due reminders; enqueue stale deliveries again."""
 
     help = 'Queue the reminders that are due.'
 
     def handle(self, *args, **options):
-        """Queue, then report both counts."""
+        """Queue, close, then report the counts."""
         now = timezone.now()
         queued = due_reminders(now)
         again = requeue_stale(now)
+        closed = close_waitlists(now)
         self.stdout.write(f'Queued {queued} reminders; '
                           f'enqueued {again} stale deliveries '
-                          'again.')
+                          f'again; closed {closed} waitlist '
+                          'entries.')

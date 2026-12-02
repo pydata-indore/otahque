@@ -1,5 +1,6 @@
 """Tests for the registrations app."""
 import threading
+import time
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from unittest import mock
@@ -9,6 +10,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
+from django.apps import apps
+from django.contrib.auth.management import create_permissions
 from django.contrib.auth.models import Permission
 from django.test import (
     TestCase, TransactionTestCase, skipUnlessDBFeature,
@@ -893,8 +896,13 @@ def organizer(event):
 
     TransactionTestCase empties every table after a test,
     including the groups Chapter 30's migration made, so
-    the permission is given to Sam directly.
+    the permission is given to Sam directly. It is made
+    first if missing: a test that restores its own data
+    (Chapter 41) can leave the permission table empty for
+    the test after it.
     """
+    create_permissions(apps.get_app_config('events'),
+                       verbosity=0)
     sam = User.objects.create_user('sam@example.org',
                                    display_name='Sam')
     sam.user_permissions.add(
@@ -1012,28 +1020,30 @@ class RaceTests(TransactionTestCase):
         raj = verified('raj@example.org')
         rajs = self.event.register(raj, self.now)
         sai = verified('sai@example.org')
-        meet = threading.Barrier(2, timeout=5)
+        counted_once = threading.Event()
         count = Event.places_taken
 
         def counted(event):
             taken = count(event)
-            meet.wait()  # Sai's request has counted...
-            meet.wait()  # ...and Raj's cancel is saved.
+            counted_once.set()
+            # Give Raj's cancel time to reach the lock and
+            # wait for it.
+            time.sleep(0.5)
             return taken
 
         def cancel():
-            meet.wait()
+            counted_once.wait(5)
             place = Registration.objects.get(pk=rajs.pk)
-            done = place.cancel(self.now)
-            meet.wait()
-            return done
+            return place.cancel(self.now)
 
         with mock.patch.object(Event, 'places_taken',
                                counted):
-            outcomes = at_once(cancel, self.register(sai))
-        # Sai counted Raj's place, so she is told "full",
-        # although it is free a moment later. A refusal,
-        # never a place too many (PR-3).
+            with mock.patch('events.models.LOCK_TIMEOUT', '30s'):
+                outcomes = at_once(cancel, self.register(sai))
+        # Sai counted Raj's place, so she is told "full".
+        # Since Chapter 46 the cancel takes the event lock, so
+        # it waits for her request to finish, then frees the
+        # place. A refusal, never a place too many (PR-3).
         self.assertEqual(outcomes, [True, ['full']])
         self.assertEqual(self.event.places_taken(), 0)
 

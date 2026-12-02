@@ -2089,6 +2089,50 @@
       cursor: not-allowed;
     }
   }
+  .join {
+    display: inline-flex;
+    align-items: stretch;
+    --join-ss: 0;
+    --join-se: 0;
+    --join-es: 0;
+    --join-ee: 0;
+    --join-ml: 0;
+    --join-mt: 0;
+    --join-v: 0;
+    --join-h: 1;
+  }
+  @scope (:is(.join)) {
+     > :where(:focus, :has(:focus)) {
+      z-index: 2;
+    }
+    @media (hover: hover) {
+       > :where(.btn:hover, :has(.btn:hover)) {
+        z-index: 1;
+      }
+    }
+    :where(:scope > :first-child) {
+      --join-ss: var(--radius-field);
+      --join-se: calc(var(--radius-field) * var(--join-v));
+      --join-es: calc(var(--radius-field) * var(--join-h));
+      --join-ee: 0;
+    }
+    :where(:scope > :last-child) {
+      --join-ss: 0;
+      --join-se: calc(var(--radius-field) * var(--join-h));
+      --join-es: calc(var(--radius-field) * var(--join-v));
+      --join-ee: var(--radius-field);
+    }
+    :where(:scope > :only-child) {
+      --join-ss: var(--radius-field);
+      --join-se: var(--radius-field);
+      --join-es: var(--radius-field);
+      --join-ee: var(--radius-field);
+    }
+    :where(:scope > :not(:first-child)) {
+      --join-ml: calc(var(--border, 1px) * -1 * var(--join-h));
+      --join-mt: calc(var(--border, 1px) * -1 * var(--join-v));
+    }
+  }
   @layer daisyui.l1.l2.l3 {
     .modal-box {
       grid-column-start: 1;
@@ -2659,10 +2703,24 @@
     outline-width: 1px;
   }
   @layer daisyui.l1.l2 {
+    .input-lg {
+      --in-size-mul: 12;
+      --font-size-min: 1.125rem;
+      --spin-my: -3;
+    }
+    .floating-label:has(.input-lg) {
+      --top-mul: 6;
+      --font-size: 1.125rem;
+    }
     .btn-error {
       --btn-color: var(--color-error);
       --btn-fg: var(--color-error-content);
       --btn-soft-bg: initial;
+    }
+    .btn-lg {
+      --fontsize: 1.125rem;
+      --btn-p: 1.25rem;
+      --size: calc(var(--size-field, 0.25rem) * 12);
     }
     .btn-primary {
       --btn-color: var(--color-primary);
@@ -2677,6 +2735,10 @@
     .badge-error {
       --badge-color: var(--color-error);
       --badge-fg: var(--color-error-content);
+    }
+    .badge-info {
+      --badge-color: var(--color-info);
+      --badge-fg: var(--color-info-content);
     }
     .badge-primary {
       --badge-color: var(--color-primary);
@@ -3127,6 +3189,74 @@
   .modal-box {
     border: 1px solid var(--color-base-300);
     border-top: 6px solid var(--color-error);
+  }
+  .turn-badge {
+    font-weight: 600;
+  }
+  .qr-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    max-width: 24rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-base-300);
+    border-top: 6px solid var(--color-primary);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    text-align: center;
+  }
+  .qr-code svg {
+    width: min(18rem, 70vw);
+    height: auto;
+  }
+  .door {
+    display: grid;
+    gap: 1rem;
+    max-width: 40rem;
+  }
+  .door-count {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-neutral);
+    color: var(--color-neutral-content);
+    font-size: 1.25rem;
+  }
+  .door-search {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .door-list {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .door-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .door-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .door-row form {
+    grid-column: 1 / -1;
+  }
+  .door-row .btn-lg {
+    width: 100%;
+  }
+  .attendance-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
   }
   .form-actions {
     display: flex;

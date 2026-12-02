@@ -14,7 +14,8 @@
     {% csrf_token %}
     {{ form }}
     <button type="submit" class="btn btn-primary">
-      Save and register</button>
+      {% if joining %}Save and join the waitlist{% else %}
+      Save and register{% endif %}</button>
   </form>
   <p>
     <a href="{{ event.get_absolute_url }}">Back to the

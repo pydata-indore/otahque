@@ -58,6 +58,10 @@
             Cover and photos</a>
           <a href="{% url 'events:announcements' event.pk %}">
             Announcements</a>
+          {% if event.status == 'published' %}
+            <a href="{% url 'registrations:door' event.pk %}">
+              Check-in</a>
+          {% endif %}
           {% if event.status == 'draft' %}
             <a href="{% url 'events:delete' event.pk %}">
               Delete draft</a>

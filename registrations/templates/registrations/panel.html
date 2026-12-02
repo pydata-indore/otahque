@@ -1,5 +1,6 @@
 {# Chapter 45: htmx swaps this whole section after #}
 {# Register or Cancel; swapped is true only then.  #}
+{% load humanize %}
 <section id="registration-panel" class="registration-panel
                 space-y-3 rounded-box border border-base-300
                 bg-base-200 p-4" aria-labelledby="register">
@@ -14,7 +15,53 @@
     <p><span class="badge badge-success">You have a
       place</span> Registered
       {{ place.registered_at|date:"j M Y, H:i" }}.</p>
+    <p><a href="{% url 'registrations:code' place.pk %}">
+      Show my check-in code</a></p>
     {% include "registrations/cancel_dialog.html" %}
+  {% elif entry %}
+    {# Chapter 46: waiting for a place. #}
+    <p><span class="badge badge-info turn-badge">
+      {{ entry.position|ordinal }} in line</span>
+      You are on the waitlist. If a place comes up, it is
+      yours, and we email you.</p>
+    {% if entry.skipped_at %}
+      {% url 'registrations:waitlist_details' event.pk as more %}
+      <p class="notice-card">This event now asks something
+        you have not answered, so a place went to the next
+        person. <a href="{{ more }}">Answer it</a> to keep
+        your turn.</p>
+    {% endif %}
+    {% url 'registrations:leave_waitlist' entry.pk as leave %}
+    <form method="post" action="{{ leave }}"
+          hx-post="{{ leave }}"
+          hx-target="#registration-panel" hx-swap="outerHTML"
+          hx-disabled-elt="find button">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline btn-sm">
+        {% include "includes/spinner.html" %}
+        Leave the waitlist</button>
+    </form>
+  {% elif can_wait %}
+    <p><span class="badge badge-warning">Full</span>
+      This event is full. Join the waitlist: if someone
+      cancels, the first person waiting gets the place.</p>
+    {% if needs_details %}
+      {% url 'registrations:waitlist_details' event.pk as more %}
+      <a class="btn btn-primary" href="{{ more }}">
+        Join the waitlist</a>
+    {% else %}
+      {% url 'registrations:join_waitlist' event.pk as wait %}
+      <form method="post" action="{{ wait }}"
+            hx-post="{{ wait }}"
+            hx-target="#registration-panel"
+            hx-swap="outerHTML"
+            hx-disabled-elt="find button">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">
+          {% include "includes/spinner.html" %}
+          Join the waitlist</button>
+      </form>
+    {% endif %}
   {% elif reasons %}
     <div class="alert alert-warning items-start"
          role="status">

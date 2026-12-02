@@ -4,6 +4,7 @@ Chapter 39: LoginRequiredMiddleware sends a visitor to
 sign in unless the view is marked login_not_required.
 Chapter 42 adds the media view, which decides per file.
 """
+import re
 from importlib import import_module
 
 from django.test import TestCase
@@ -43,7 +44,10 @@ class LoginByDefaultTests(TestCase):
         for name, route, _ in own_pages():
             if name in PUBLIC:
                 continue
-            args = [1] * route.count('<int:')
+            # A number for each <int:>, a word for <str:>
+            # (Chapter 46's check-in codes).
+            args = [1 if kind == 'int' else 'x' for kind
+                    in re.findall(r'<(\w+):', route)]
             with self.subTest(name):
                 address = reverse(name, args=args)
                 page = self.client.get(address)

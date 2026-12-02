@@ -1038,11 +1038,12 @@ class FormMarkupTests(TestCase):
 
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
-        # Chapter 44: the reminders field makes 15.
-        for text, count in (('class="fieldset"', 15),
+        # Chapter 44: the reminders field makes 15; Chapter
+        # 46's check-in window makes 17, with two selects.
+        for text, count in (('class="fieldset"', 17),
                             ('class="input w-full"', 8),
                             ('class="textarea w-full"', 1),
-                            ('class="select w-full"', 1)):
+                            ('class="select w-full"', 3)):
             self.assertContains(response, text, count=count)
         script = 'otahque/event-zone.js'
         self.assertContains(response, script)

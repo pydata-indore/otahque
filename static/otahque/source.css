@@ -502,6 +502,84 @@
     border-top: 6px solid var(--color-error);
   }
 
+  /* Chapter 46: a turn on the waitlist. */
+  .turn-badge {
+    font-weight: 600;
+  }
+
+  /* Chapter 46: the member's code, a card to show at the
+     door. */
+  .qr-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    max-width: 24rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-base-300);
+    border-top: 6px solid var(--color-primary);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    text-align: center;
+  }
+  .qr-code svg {
+    width: min(18rem, 70vw);
+    height: auto;
+  }
+
+  /* Chapter 46: the door page, sized for a phone held in
+     one hand; the count stays on top. */
+  .door {
+    display: grid;
+    gap: 1rem;
+    max-width: 40rem;
+  }
+  .door-count {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-neutral);
+    color: var(--color-neutral-content);
+    font-size: 1.25rem;
+  }
+  .door-search {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .door-list {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .door-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .door-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .door-row form {
+    grid-column: 1 / -1;
+  }
+  .door-row .btn-lg {
+    width: 100%;
+  }
+
+  /* Chapter 46: who came, on the attendee list. */
+  .attendance-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
   .form-actions {
     display: flex;
     flex-wrap: wrap;
