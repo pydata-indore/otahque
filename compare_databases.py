@@ -1,9 +1,7 @@
-"""Compare Otahque's database with a copy, table by table.
-
-Run: uv run python compare_databases.py OTHER
-OTHER is a SQLite file, such as db-before-32.sqlite3, or the
-name of another PostgreSQL database on the same server.
-"""
+"""Compare Otahque's database with a copy, table by table."""
+# Run: uv run python compare_databases.py OTHER
+# OTHER is a SQLite file, such as db-before-32.sqlite3, or the
+# name of another PostgreSQL database on the same server.
 import os
 import sys
 
