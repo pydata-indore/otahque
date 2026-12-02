@@ -1,0 +1,41 @@
+"""Settings for the Zerops demo, behind its proxy."""
+# Not book code. Chapters 62 and 63 teach deployment; until
+# then this module adds only what a nonproduction demo on
+# Zerops needs, and changes nothing in config/settings.py.
+from urllib.parse import urlsplit
+
+from decouple import config
+
+from config.settings import *  # noqa: F401,F403
+from config.settings import BASE_DIR, MIDDLEWARE
+
+# The demo's public address, such as
+# https://app-1234-8000.prg1.zerops.app (Zerops sets it).
+_url = config('DEMO_URL')
+if '://' not in _url:
+    _url = f'https://{_url}'
+_host = urlsplit(_url).hostname
+
+ALLOWED_HOSTS = [_host]
+SITE_URL = f'https://{_host}'
+CSRF_TRUSTED_ORIGINS = [SITE_URL]
+
+# Zerops ends HTTPS at its balancer, which sends the
+# protocol the visitor used in X-Forwarded-Proto and
+# overwrites any value the visitor sent.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
+# With DEBUG off Django serves no static files: collectstatic
+# copies them here, and WhiteNoise serves them.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+_after = MIDDLEWARE.index(
+    'django.middleware.security.SecurityMiddleware'
+) + 1
+MIDDLEWARE = [
+    *MIDDLEWARE[:_after],
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    *MIDDLEWARE[_after:],
+]

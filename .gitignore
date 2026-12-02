@@ -253,3 +253,6 @@ htmlcov/
 # Uploaded pictures (Chapter 42): members' files, never
 # committed
 media/
+
+# collectstatic output (the Zerops demo).
+staticfiles/
