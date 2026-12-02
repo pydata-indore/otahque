@@ -952,7 +952,8 @@ def doc_text(paths):
 
 def step_files(issue):
     """Return the files the agent sees while it writes code."""
-    code = file_text(code_files() + [SETTINGS, 'README.md'])
+    paths = code_files() + [SETTINGS, 'README.md']
+    code = file_text(list(dict.fromkeys(paths)))
     docs = doc_text(ticket_docs(issue))
     return code + ('\n\n' + docs if docs else '')
 
@@ -982,7 +983,11 @@ def code_files():
     """Return the code the agent sees: apps, templates, URLs.
 
     From the project package only the URL module and its tests
-    are shown; settings are added where they may change.
+    are shown; settings are added where they may change. A
+    ticket with a files: line shows only its own files that
+    exist, the URL module, and the settings: by Chapter 54 the
+    whole code is about 900 KB, far more than the model can
+    read, and it made up files it could not see (#155).
     """
     places = APPS + TEMPLATE_DIRS + ([PROJECT] if PROJECT
                                      else [])
@@ -990,13 +995,19 @@ def code_files():
         return []
     code, out = run(['git', 'ls-files', '--cached', '--others',
                      '--exclude-standard', *places])
-    return [
+    found = [
         p for p in out.split()
         if p.endswith(('.py', '.html'))
         and '/migrations/' not in p
         and (not PROJECT or not p.startswith(PROJECT + '/')
              or p == URLS or TESTS.fullmatch(p))
     ]
+    files = STEPS.get('files') or []
+    if not files:
+        return found
+    shown = [p for p in found if p in files] + [URLS, SETTINGS]
+    return [p for p in dict.fromkeys(shown)
+            if p and (ROOT / p).is_file()]
 
 
 # ---------- checks run by this script, not the model ----------

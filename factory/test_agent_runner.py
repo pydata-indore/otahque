@@ -770,6 +770,56 @@ class TestFilesTests(unittest.TestCase):
                                  'config/tests.py'])
 
 
+class CodeFilesTests(unittest.TestCase):
+    """The brief shows the code the ticket is about (#155)."""
+
+    TRACKED = ['events/models.py', 'events/views.py',
+               'events/templates/events/list.html',
+               'templates/base.html', 'config/urls.py',
+               'config/settings.py', 'config/wsgi.py',
+               'config/tests/test_public.py',
+               'events/migrations/0001_initial.py']
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(setattr, agent_runner, 'ROOT',
+                        agent_runner.ROOT)
+        self.addCleanup(setattr, agent_runner, 'run',
+                        agent_runner.run)
+        agent_runner.ROOT = Path(self.tmp.name)
+        for path in self.TRACKED:
+            target = agent_runner.ROOT / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('')
+        agent_runner.run = (
+            lambda args: (0, '\n'.join(self.TRACKED)))
+
+    def test_without_files_all_the_code_is_shown(self):
+        use_layout(self)
+        self.assertEqual(agent_runner.code_files(), [
+            'events/models.py', 'events/views.py',
+            'events/templates/events/list.html',
+            'templates/base.html', 'config/urls.py',
+            'config/tests/test_public.py'])
+
+    def test_files_limit_the_code_to_the_ticket(self):
+        use_layout(self, files=[
+            'config/urls.py', 'templates/robots.txt',
+            'config/tests/test_robots.py', 'events/views.py'])
+        self.assertEqual(agent_runner.code_files(), [
+            'events/views.py', 'config/urls.py',
+            'config/settings.py'])
+
+    def test_settings_are_shown_once_in_the_code_step(self):
+        use_layout(self, files=['events/views.py'])
+        (agent_runner.ROOT / 'README.md').write_text('')
+        text = agent_runner.step_files({'body': ''})
+        self.assertEqual(
+            text.count('--- config/settings.py ---'), 1)
+        self.assertNotIn('events/models.py', text)
+
+
 class LayoutTests(unittest.TestCase):
     """The agent's paths come from the settings' layout."""
 

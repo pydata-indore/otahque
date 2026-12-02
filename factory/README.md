@@ -145,7 +145,12 @@ ticket, in a `## Runner` section with one item a line:
   included, on top of the usual limits; the book reference then
   shows only their listings. It keeps one part of a split
   chapter out of the next part's files (#68). New package files
-  that `startapp` makes stay open. Without it, no such limit.
+  that `startapp` makes stay open. The model's brief then shows
+  only those files that exist, the URL module, and the
+  settings, not the whole code: by Chapter 54 that was about
+  900 KB, and the model made up the files it couldn't read
+  (#155). Without it, no such limit, and the brief shows all
+  the code.
 
 A ticket without the section gets none of these. Any other line
 stops the run before the first model call, with the line and
