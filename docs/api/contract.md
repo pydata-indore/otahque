@@ -212,3 +212,39 @@ change it makes is recorded with its name.
   `organizers`) are refused by name, not ignored.
 - Every write goes through the same rules and records as
   the site's pages.
+
+## Webhooks (Chapter 52)
+
+A partner can be told when an event changes, instead of
+asking every few minutes. An Otahque administrator adds
+the partner's https:// address on the Webhooks page and
+gives them its secret. Otahque then sends a POST for each
+of these, after the change is saved:
+
+| type | When |
+|---|---|
+| `event.published` | A draft is published |
+| `event.changed` | A published or cancelled event is edited |
+| `event.cancelled` | A published event is cancelled |
+
+The body follows Standard Webhooks: `{"type": ...,
+"timestamp": ..., "data": {...}}`. `data` is the event as
+`GET /api/v1/events/{id}/` shows it, plus `version`.
+Messages may arrive late, out of order, or more than
+once: keep the highest `version` seen for each event, and
+ignore the rest. Drafts and members are never sent.
+
+Each message has three headers: `webhook-id` (the same on
+every retry), `webhook-timestamp` (seconds since 1970),
+and `webhook-signature`: `v1,` and the base64
+HMAC-SHA256 of `id.timestamp.body` with the secret.
+Verify it on the body exactly as received, and refuse a
+timestamp more than five minutes away. While a secret is
+being replaced, two signatures come, separated by a
+space; either may match.
+
+Answer 2xx quickly. Anything else, a redirect included,
+or no answer within 15 seconds, is retried after 5
+seconds, 5 and 30 minutes, then 2, 5, and 10 hours: seven
+tries in all. 410 Gone turns the address off; so do 20
+messages in a row that fail every try.

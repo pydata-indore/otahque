@@ -25,6 +25,12 @@ never use the admin site.
   create_user until Chapter 27), no delete (deactivate
   instead), and the password is never shown or set here.
 - Log entries: view only. The audit log of admin saves.
+- Chapter 52: a change to an event saved here goes
+  through Event.edit(), as the site's pages and the API
+  do: a new version, an AuditEvent, places for waiting
+  members, emails to holders of a new time or place, and
+  webhooks. Until then an admin save only counted a new
+  version.
 
 ## What the admin does not protect
 

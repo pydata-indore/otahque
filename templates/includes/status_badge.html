@@ -1,0 +1,8 @@
+{# Chapter 52: a status as a badge that says it in words, #}
+{# so colour is never the only signal (WCAG 1.4.1). Give #}
+{# it status: sent, failed, queued, skipped, on, or off. #}
+<span class="badge badge-status
+  {% if status == 'sent' or status == 'on' %}badge-success
+  {% elif status == 'failed' or status == 'off' %}badge-error
+  {% else %}badge-outline{% endif %}">
+  {{ status|capfirst }}</span>

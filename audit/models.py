@@ -57,6 +57,8 @@ class AuditEvent(models.Model):
         MANAGE_TOKENS = 'manage_tokens', 'Open API tokens'
         CREATE_TOKEN = 'create_token', 'Create an API token'
         REVOKE_TOKEN = 'revoke_token', 'Revoke an API token'
+        # Chapter 52: partners' webhook endpoints.
+        MANAGE_WEBHOOKS = 'manage_webhooks', 'Manage webhooks'
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""

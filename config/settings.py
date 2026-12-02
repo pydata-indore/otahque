@@ -107,6 +107,8 @@ INSTALLED_APPS = [
     # documentation page, served locally while developing.
     'django_filters',
     'drf_spectacular_sidecar',
+    # Chapter 52: webhooks to partners' servers.
+    'integrations.apps.IntegrationsConfig',
 ]
 
 # Background work (Chapter 44): Django's task interface, with

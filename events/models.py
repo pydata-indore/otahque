@@ -637,10 +637,14 @@ class Event(models.Model):
         saved, the edit recorded (30), waiting members given
         new places (46), and holders told of a new time or
         place (43). The edit page and the API both call it
-        (Chapter 48). A dry run does it all, then undoes it.
+        (Chapter 48); since Chapter 52, the admin too, and
+        partners' webhooks hear of the change. A dry run does
+        it all, then undoes it.
         """
         # Imported here: emails imports tasks, which imports
-        # this module.
+        # this module; so does integrations.tasks.
+        from integrations.tasks import announce
+
         from . import emails
         with transaction.atomic():
             event = self.locked()
@@ -663,6 +667,7 @@ class Event(models.Model):
             if told and event.status == self.Status.PUBLISHED:
                 emails.event_changed(event, told)
             queued = event.deliveries.count() - queued
+            announce(event, 'event.changed')
             if dry_run:
                 transaction.set_rollback(True)
         return Edit(event, changed, promoted, queued)
@@ -672,10 +677,14 @@ class Event(models.Model):
 
         The page and the API both publish here (Chapter 49);
         publish() raises ValidationError if it is not ready.
+        Webhooks are queued with it (Chapter 52).
         """
+        from integrations.tasks import announce
+
         with transaction.atomic():
             self.publish()
             record(by, AuditEvent.Action.PUBLISH_EVENT, self)
+            announce(self, 'event.published')
             if dry_run:
                 transaction.set_rollback(True)
 
@@ -683,8 +692,11 @@ class Event(models.Model):
         """Cancel at by's request; return the emails queued.
 
         Recorded, and every member holding a place is told,
-        in one transaction (Chapters 43 and 49).
+        in one transaction (Chapters 43 and 49); webhooks too
+        (Chapter 52).
         """
+        from integrations.tasks import announce
+
         from . import emails
         with transaction.atomic():
             self.cancel()
@@ -692,6 +704,7 @@ class Event(models.Model):
             queued = self.deliveries.count()
             emails.event_cancelled(self)
             queued = self.deliveries.count() - queued
+            announce(self, 'event.cancelled')
             if dry_run:
                 transaction.set_rollback(True)
         return queued

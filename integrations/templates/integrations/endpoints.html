@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Webhooks | Otahque{% endblock %}
+
+{% block content %}
+  <h1>Webhooks</h1>
+  <p>Partners' servers that Otahque tells when an event is
+    published, changed, or cancelled. Each message is
+    signed with the endpoint's secret.</p>
+
+  {% if new %}
+    <section class="token-card token-new" role="status"
+             aria-labelledby="new-heading">
+      <h2 id="new-heading">Give {{ new }} this secret</h2>
+      <p>It is shown only now. Send it to the partner by a
+        safe route; they verify every message with it.</p>
+      <p class="copy-field">
+        <code id="new-secret">{{ new.secret }}</code>
+        <button type="button" class="btn btn-primary btn-sm
+                needs-js" data-copy="new-secret"
+                data-copied="Secret copied.">Copy secret</button>
+      </p>
+    </section>
+  {% endif %}
+
+  <div class="token-layout">
+    <section class="token-card" aria-labelledby="add">
+      <h2 id="add">Add an endpoint</h2>
+      <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {% include "includes/error_summary.html" %}
+        <div class="form-grid">{{ form }}</div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            Add endpoint</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="list">
+      <h2 id="list" class="list-heading">Endpoints</h2>
+      <ul class="token-list">
+        {% for endpoint in endpoints %}
+          <li class="token-card">
+            {% url 'integrations:endpoint' endpoint.pk as page %}
+            <p class="token-head">
+              <a class="font-semibold" href="{{ page }}">
+                {{ endpoint }}</a>
+              {% with status=endpoint.active|yesno:"on,off" %}
+                {% include "includes/status_badge.html" %}
+              {% endwith %}
+            </p>
+            <p class="text-sm break-all">{{ endpoint.url }}</p>
+            <p class="scope-badges">
+              {% for kind in endpoint.kinds %}
+                <span class="badge badge-ghost">
+                  {{ kind }}</span>
+              {% endfor %}
+            </p>
+          </li>
+        {% empty %}
+          <li class="token-card">No endpoints yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

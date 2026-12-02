@@ -57,6 +57,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | API views, generic views, viewsets, and routers | 49 | Written during the hackathon; chapter drafted |
 | API authentication and permissions | 50 | Written during the hackathon; chapter drafted |
 | Filtering, pagination, throttling, and API documentation | 51 | Written during the hackathon; chapter drafted |
+| Webhooks and reliable external integrations | 52 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

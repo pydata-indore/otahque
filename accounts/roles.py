@@ -19,5 +19,7 @@ GROUPS = {
         'events.view_event',
         'registrations.view_registration',
         'registrations.view_registrationquestion',
+        # Chapter 52: partners' webhook endpoints.
+        'integrations.manage_webhooks',
     ],
 }

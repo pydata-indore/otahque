@@ -95,6 +95,14 @@ def event_form(event, **changes):
         'registrations-INITIAL_FORMS': 0,
         'seen_version': event.version,
     }
+    # The deadlines it has: a published event may not lose
+    # them through a form (Chapter 31's rule, #125).
+    for name in ('registration_closes_at',
+                 'cancellation_deadline'):
+        moment = getattr(event, name)
+        if moment is not None:
+            data[f'{name}_0'] = f'{moment:%Y-%m-%d}'
+            data[f'{name}_1'] = f'{moment:%H:%M}'
     data.update(changes)
     return data
 

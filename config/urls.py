@@ -22,6 +22,7 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('', include('events.urls')),
     path('', include('registrations.urls')),
+    path('', include('integrations.urls')),
     path('api/v1/', include('api.urls')),
     path('developers/', api_views.developers,
          name='developers'),

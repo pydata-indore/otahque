@@ -192,10 +192,26 @@ class EventAdmin(admin.ModelAdmin):
             )
 
     def save_model(self, request, obj, form, change):
-        """Count this save as a new version of the event."""
-        if change:
-            obj.version += 1
-        super().save_model(request, obj, form, change)
+        """Save a change through Event.edit(), as the site does.
+
+        Chapter 52: until now an admin edit only counted a new
+        version. Through edit() it is also recorded, gives
+        waiting members new places, tells holders of a new
+        time or place, and sends webhooks. A new event is
+        saved as before.
+        """
+        if not change:
+            super().save_model(request, obj, form, change)
+            return
+
+        def copy(locked):
+            """Copy the form's changes onto the locked event."""
+            for name in form.changed_data:
+                setattr(locked, name, getattr(obj, name))
+            return []
+
+        obj.version = obj.edit(request.user, obj.version,
+                               copy).event.version
 
     @admin.display(description='Start (UTC)',
                    ordering='starts_at')
