@@ -36,9 +36,10 @@ zerops:
         # The zerops.app address. For a domain of your own,
         # set DEMO_URL in the GUI (deploy/zerops/README.md).
         PREVIEW_SUBDOMAIN: ${zeropsSubdomain}
-        DJANGO_MAILER: console
-        DJANGO_SUPPORT_EMAIL: support@otahque.example
-        DJANGO_FROM_EMAIL: noreply@otahque.example
+        # DJANGO_MAILER and the DJANGO_EMAIL_ names, and the
+        # support and from addresses, are set in the GUI, so
+        # they can change without a commit: a name set here
+        # cannot be set there. Unset, email goes to the log.
         DB_ENGINE: django.db.backends.postgresql
         DB_NAME: ${db_dbName}
         DB_USER: ${db_user}
