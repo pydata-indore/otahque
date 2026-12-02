@@ -13,7 +13,6 @@ from django.core.exceptions import (
     PermissionDenied, ValidationError,
 )
 from django.db import models, transaction
-from django.forms.models import model_to_dict
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import (
     get_object_or_404, redirect, render,
@@ -42,7 +41,7 @@ from .forms import (
 from .images import replace
 from .models import (
     GALLERY_FULL, GALLERY_LIMIT, REASONS, Event,
-    OrganizerAssignment,
+    OrganizerAssignment, StaleEdit,
 )
 
 Action = AuditEvent.Action
@@ -254,11 +253,8 @@ class EventCreateView(CreateView):
 
     def form_valid(self, form):
         """Save the draft; its author becomes an organizer."""
-        with transaction.atomic():
-            event = form.save()
-            event.add_organizer(self.request.user)
-            record(self.request.user, Action.CREATE_EVENT,
-                   event)
+        event = form.save(commit=False)
+        event.save_draft(self.request.user)
         messages.success(self.request, 'Draft saved.')
         return redirect(event)
 
@@ -300,57 +296,47 @@ STALE = ('This event was changed after you opened this '
 
 
 def save_edit(request, event):
-    """Save the edit form and the questions under the lock.
+    """Save the edit form and the questions, through edit().
 
     Return None once saved, or the form and the question
-    formset to show again. The lock makes the capacity
-    floor count the places taken now; the version shows
-    whether anyone saved the event after this page was
-    opened. Event and questions are saved together, or
-    neither is (Chapter 38).
+    formset to show again. Event.edit() holds the lock and
+    the version check, records the edit, promotes waiting
+    members, and queues the emails (Chapter 48); this page
+    only reads the form. Event and questions are saved
+    together, or neither is (Chapter 38).
     """
-    with transaction.atomic():
-        event = event.locked()
-        seen = VersionForm(request.POST)
-        if (not seen.is_valid()
-                or seen.cleaned_data['version']
-                != event.version):
-            messages.error(request, STALE)
-            return (EventForm(instance=event),
-                    QuestionFormSet(instance=event))
-        before = model_to_dict(event)
-        form = EventForm(request.POST, instance=event)
+    shown = {}
+
+    def change(locked):
+        """Read the form onto the locked event, or refuse."""
+        form = EventForm(request.POST, instance=locked)
         questions = QuestionFormSet(request.POST,
-                                    instance=event)
+                                    instance=locked)
+        shown.update(form=form, questions=questions)
         valid = form.is_valid()
         if not (questions.is_valid() and valid):
-            return form, questions
-        event.version += 1
-        form.save()
+            raise ValidationError('Correct the form.')
         questions.save()
-        after = model_to_dict(event)
-        # confirm_zone is a form field only, not one of
-        # the event's.
-        changed = [name for name in form.fields
-                   if name in before
-                   and before[name] != after[name]]
-        if questions.has_changed():
-            changed.append('questions')
-        record(request.user, Action.EDIT_EVENT, event,
-               fields=changed)
-        # Chapter 46: places added by a higher capacity go to
-        # waiting members, under this same lock (N46.10).
-        moved = event.fill_from_waitlist(timezone.now())
-        if moved:
-            messages.info(request, f'{len(moved)} waiting '
-                          f'member{pluralize(len(moved))} '
-                          'given places.')
-        # Chapter 43: tell members holding places if the time
-        # or the place changed; since Chapter 44, queued in
-        # this transaction and sent by a task after commit.
-        told = [name for name in changed if name in emails.TOLD]
-        if told and event.status == Event.Status.PUBLISHED:
-            emails.event_changed(event, told)
+        return ['questions'] if questions.has_changed() else []
+
+    seen = VersionForm(request.POST)
+    version = (seen.cleaned_data['version']
+               if seen.is_valid() else None)
+    try:
+        edit = event.edit(request.user, version, change)
+    except StaleEdit:
+        messages.error(request, STALE)
+        event = Event.objects.get(pk=event.pk)
+        return (EventForm(instance=event),
+                QuestionFormSet(instance=event))
+    except ValidationError:
+        if not shown:
+            raise  # Busy: the lock was not taken (Chapter 33).
+        return shown['form'], shown['questions']
+    if edit.promoted:
+        count = len(edit.promoted)
+        messages.info(request, f'{count} waiting '
+                      f'member{pluralize(count)} given places.')
     return None
 
 

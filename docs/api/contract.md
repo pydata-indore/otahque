@@ -66,12 +66,26 @@ type `application/problem+json`:
 
 | Status | When |
 |---|---|
+| 403 | Not signed in, or not allowed |
 | 404 | No such event or address |
 | 405 | A method the address does not answer; see `Allow` |
 | 406 | `Accept` rules out `application/json` |
+| 412 | `If-Match` names an old version |
+| 422 | Invalid fields; see `errors` |
+| 428 | A write without `If-Match` |
 
 Read `status` and `type`; `detail` is for people and may
-change.
+change. A 422 has the type `/developers/#invalid` and an
+`errors` list, one item per problem, each with a JSON
+Pointer to the field it is about:
+
+```json
+{"type": "https://otahque.tech/developers/#invalid",
+ "title": "Invalid fields", "status": 422,
+ "detail": "Some fields are invalid; see errors.",
+ "errors": [{"pointer": "#/capacity",
+             "detail": "Capacity must be more than 0."}]}
+```
 
 ## Caching
 
@@ -100,28 +114,42 @@ program goes into `/api/v2/`, and `/api/v1/` keeps working
 for at least six months after it, with the date announced
 on the developers page.
 
-## Writes (planned, Chapters 48 and 49)
+## The organizer's own events
 
-The organizer's own events live at `/api/v1/my/events/`.
+The organizer's own events live at `/api/v1/my/events/`,
+for members signed in who organize them: with the site's
+session since Chapter 48, with a token from Chapter 50.
+The list, publish, cancel, and DELETE arrive in Chapter 49.
 
 | Method | Address | Does |
 |---|---|---|
 | GET | `my/events/` | My events, drafts included |
-| POST | `my/events/` | Create a draft |
+| POST | `my/events/` | Create a draft; 201 |
 | GET | `my/events/{id}/` | One of my events |
 | PATCH | `my/events/{id}/` | Change its details |
 | POST | `my/events/{id}/publish/` | Publish a draft |
 | POST | `my/events/{id}/cancel/` | Cancel a published event |
 | DELETE | `my/events/{id}/` | Delete a draft |
 
-- An organizer's event carries `ETag: "v{version}"`. A
-  PATCH must send it back as `If-Match`: without it, 428
-  Precondition Required; with an old one, 412 Precondition
-  Failed, and nothing is saved.
+- An organizer's event shows `id`, `status`, `url`, and
+  the fields it may change: `title`, `description`,
+  `starts_at`, `ends_at`, `timezone`, `location`,
+  `capacity`, `registration_opens_at`,
+  `registration_closes_at`, `cancellation_deadline`.
+- It carries `ETag: "v{version}"`: every edit, publish,
+  and cancel is a new version. A PATCH must send it back
+  as `If-Match`: without it, 428 Precondition Required;
+  with an old one, 412 Precondition Failed, and nothing
+  is saved.
+- A new `timezone` must come with `starts_at` and
+  `ends_at` in the same PATCH.
 - Times must carry an offset (`Z` or `+05:30`); a time
   without one is refused, never guessed.
 - `?dry_run=true` on any write checks it and says what it
-  would do, and saves nothing.
+  would do, and saves nothing: `{"dry_run": true,
+  "event": {...}, "effects": {"changed": [...],
+  "promoted": 1, "emails": 3}}` (a new draft has no
+  effects, and its `id` is null).
 - Fields that may not be set (`status`, `version`,
   `organizers`) are refused by name, not ignored.
 - Every write goes through the same rules and records as

@@ -5,12 +5,18 @@ sign in unless the view is marked login_not_required.
 Chapter 42 adds the media view, which decides per file.
 Chapter 47 adds the API's public reads and the page for
 developers.
+
+Chapter 48: DRF's views opt out of the middleware and
+follow DRF's own default instead, IsAuthenticated, so a
+DRF view is public only if it says AllowAny, and refuses
+a visitor with a 403 problem instead of a redirect.
 """
 import re
 from importlib import import_module
 
 from django.test import TestCase
 from django.urls import URLPattern, reverse
+from rest_framework.permissions import AllowAny
 
 from config.helpers import save_event
 
@@ -34,17 +40,30 @@ def own_pages():
                    pattern.callback)
 
 
+def drf_view(view):
+    """Return the DRF view class behind view, or None."""
+    return getattr(view, 'cls', None)
+
+
+def is_public(view):
+    """Return whether a visitor may open view (DRF or 39)."""
+    api_view = drf_view(view)
+    if api_view is not None:
+        return AllowAny in api_view.permission_classes
+    return not getattr(view, 'login_required', True)
+
+
 class LoginByDefaultTests(TestCase):
     """Every page needs sign-in unless it is listed public."""
 
     def test_exactly_these_pages_are_public(self):
         public = {name for name, _, view in own_pages()
-                  if not getattr(view, 'login_required', True)}
+                  if is_public(view)}
         self.assertEqual(public, PUBLIC)
 
     def test_a_visitor_is_sent_to_sign_in_elsewhere(self):
         sign_in = reverse('account_login')
-        for name, route, _ in own_pages():
+        for name, route, view in own_pages():
             if name in PUBLIC:
                 continue
             # A number for each <int:>, a word for <str:>
@@ -54,6 +73,11 @@ class LoginByDefaultTests(TestCase):
             with self.subTest(name):
                 address = reverse(name, args=args)
                 page = self.client.get(address)
+                if drf_view(view) is not None:
+                    self.assertEqual(page.status_code, 403)
+                    self.assertEqual(page['Content-Type'],
+                                     'application/problem+json')
+                    continue
                 self.assertRedirects(
                     page, f'{sign_in}?next={address}',
                     fetch_redirect_response=False,

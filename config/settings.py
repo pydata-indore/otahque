@@ -99,6 +99,8 @@ INSTALLED_APPS = [
     # public reads from other sites.
     'api.apps.ApiConfig',
     'corsheaders',
+    # Chapter 48: Django REST framework.
+    'rest_framework',
 ]
 
 # Background work (Chapter 44): Django's task interface, with
@@ -452,3 +454,27 @@ CORS_ALLOW_CREDENTIALS = False
 # must allow it.
 CORS_EXPOSE_HEADERS = ['ETag']
 CORS_ALLOW_HEADERS = ['accept', 'if-none-match']
+
+
+# Django REST framework (Chapter 48, N48.7). DRF's views
+# opt out of LoginRequiredMiddleware (Chapter 39) and use
+# these defaults instead, so they must be as strict: only
+# the session (Basic, DRF's other default, would take a
+# password with no two-factor step), signed in unless a
+# view says AllowAny, JSON in and out, errors as problem
+# details. Chapter 50 adds tokens for programs.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+    ],
+    'DEFAULT_PARSER_CLASSES': [
+        'rest_framework.parsers.JSONParser',
+    ],
+    'EXCEPTION_HANDLER': 'api.problems.exception_handler',
+}

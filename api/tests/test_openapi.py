@@ -9,6 +9,7 @@ from django.test import TestCase
 from openapi_spec_validator import validate
 from openapi_spec_validator.readers import read_from_filename
 
+from api.serializers import WRITABLE, MyEventSerializer
 from api.tests.test_contract import FIELDS
 
 SPEC = settings.BASE_DIR / 'docs/api/openapi.yaml'
@@ -31,6 +32,14 @@ class OpenAPITests(TestCase):
         self.assertEqual(set(event['properties']), FIELDS)
         self.assertEqual(set(event['required']), FIELDS)
 
+    def test_write_fields_match_the_api(self):
+        schemas = self.spec['components']['schemas']
+        writable = set(schemas['EventWrite']['properties'])
+        self.assertEqual(writable, set(WRITABLE))
+        mine = schemas['MyEvent']['allOf'][1]['properties']
+        self.assertEqual(writable | set(mine),
+                         set(MyEventSerializer.Meta.fields))
+
     def test_it_is_served_to_programs(self):
         page = self.client.get('/api/v1/openapi.yaml')
         self.assertEqual(page.status_code, 200)
@@ -47,5 +56,7 @@ class DevelopersPageTests(TestCase):
         page = self.client.get('/developers/')
         self.assertContains(page, '<h1>For developers</h1>')
         self.assertContains(page, '/api/v1/openapi.yaml')
+        # The type of an invalid-fields problem points here.
+        self.assertContains(page, 'id="invalid"')
         home = self.client.get('/')
         self.assertContains(home, 'href="/developers/"')

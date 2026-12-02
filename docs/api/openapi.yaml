@@ -2,11 +2,12 @@ openapi: 3.1.0
 info:
   title: Otahque API
   version: 1.0.0
-  summary: Published community events, for other programs.
+  summary: Community events, for other programs.
   description: >-
-    Read Otahque's published and cancelled events. Times
-    are UTC; show them in each event's timezone. The rules
-    are in docs/api/contract.md.
+    Read Otahque's published and cancelled events; manage
+    your own events if you organize them. Times are UTC;
+    show them in each event's timezone. The rules are in
+    docs/api/contract.md.
 servers:
   - url: /api/v1
 paths:
@@ -67,8 +68,135 @@ paths:
           $ref: '#/components/responses/Problem'
         '406':
           $ref: '#/components/responses/Problem'
+  /my/events/:
+    post:
+      operationId: createDraft
+      summary: Create a draft event that you organize.
+      description: >-
+        Checked by the same rules as the site's form. Times
+        must carry an offset. Add ?dry_run=true to check it
+        without saving.
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/DryRun'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWrite'
+      responses:
+        '201':
+          description: The draft, with its ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/Version'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEvent'
+        '200':
+          description: A dry run; nothing was saved.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /my/events/{id}/:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: getMyEvent
+      summary: Read one of your events, drafts included.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The event; its ETag is its version.
+          headers:
+            ETag:
+              $ref: '#/components/headers/Version'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEvent'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: changeMyEvent
+      summary: Change some fields of one of your events.
+      description: >-
+        Send the ETag you read in If-Match. A new timezone
+        needs starts_at and ends_at too. Members holding
+        places are emailed about a new time or place, and a
+        higher capacity gives places to waiting members.
+        Add ?dry_run=true to see those effects first.
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/DryRun'
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+          example: '"v3"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWrite'
+      responses:
+        '200':
+          description: The changed event, or a dry run.
+          headers:
+            ETag:
+              $ref: '#/components/headers/Version'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEvent'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '428':
+          $ref: '#/components/responses/Problem'
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: >-
+        The site's session, with its CSRF token on writes.
+        Tokens for programs arrive in Chapter 50.
+  parameters:
+    DryRun:
+      name: dry_run
+      in: query
+      required: false
+      description: true to check the write and save nothing.
+      schema:
+        type: boolean
   headers:
+    Version:
+      description: >-
+        The event's version, such as "v3". Send it back in
+        If-Match to change the event.
+      schema:
+        type: string
     ETag:
       description: >-
         A hash of the body. Send it as If-None-Match to get
@@ -84,6 +212,27 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    Invalid:
+      description: Invalid fields, each with a JSON Pointer.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [errors]
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [pointer, detail]
+                      properties:
+                        pointer:
+                          type: string
+                          example: '#/capacity'
+                        detail:
+                          type: string
   schemas:
     Event:
       type: object
@@ -154,3 +303,50 @@ components:
           type: integer
         detail:
           type: string
+    EventWrite:
+      type: object
+      description: >-
+        The fields a client may send. Any other field is
+        refused by name.
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+          description: With an offset, such as Z or +05:30.
+        ends_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          minimum: 1
+        registration_opens_at:
+          type: [string, 'null']
+          format: date-time
+        registration_closes_at:
+          type: [string, 'null']
+          format: date-time
+        cancellation_deadline:
+          type: [string, 'null']
+          format: date-time
+    MyEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventWrite'
+        - type: object
+          required: [id, status, url]
+          properties:
+            id:
+              type: [integer, 'null']
+            status:
+              type: string
+              enum: [draft, published, cancelled]
+            url:
+              type: string
+              format: uri

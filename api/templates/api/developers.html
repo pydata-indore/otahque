@@ -38,6 +38,34 @@
       </ul>
     </section>
 
+    <section class="dev-card" aria-labelledby="dev-mine">
+      <h2 id="dev-mine">Your own events</h2>
+      <p>If you organize events, a program can create drafts
+        and change your events at
+        <code>/api/v1/my/events/</code>, under the same rules
+        as the site.</p>
+      <ul>
+        <li>Send the <code>ETag</code> you read back in
+          <code>If-Match</code>: a change someone made since
+          is never overwritten.</li>
+        <li>Add <code>?dry_run=true</code> to see what a
+          change would do, saving nothing.</li>
+      </ul>
+    </section>
+
+    <section class="dev-card" aria-labelledby="dev-problems">
+      <h2 id="dev-problems">Problems</h2>
+      <dl class="dev-endpoints">
+        <dt id="invalid">Invalid fields (422)</dt>
+        <dd>Each item in <code>errors</code> names a field
+          with a JSON Pointer, such as
+          <code>#/capacity</code>, and says what to fix.</dd>
+        <dt>Precondition (412, 428)</dt>
+        <dd>Read the event again, and send its new
+          <code>ETag</code> in <code>If-Match</code>.</dd>
+      </dl>
+    </section>
+
     <section class="dev-card" aria-labelledby="dev-contract">
       <h2 id="dev-contract">The contract</h2>
       <p>Every field, error, and header is described in

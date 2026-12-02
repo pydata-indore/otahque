@@ -13,6 +13,7 @@ from django.db import (
     IntegrityError, OperationalError, connection, models,
     transaction,
 )
+from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
 
@@ -140,6 +141,21 @@ def organizer_problem(member):
         return ('Only members of the Organizers group can '
                 'organize events.')
     return None
+
+
+class StaleEdit(Exception):
+    """The event changed after the editor read it (33, 48)."""
+
+
+class Edit:
+    """What Event.edit() did, or, in a dry run, would do."""
+
+    def __init__(self, event, changed, promoted, emails):
+        """Keep the event and the edit's effects."""
+        self.event = event
+        self.changed = changed
+        self.promoted = promoted
+        self.emails = emails
 
 
 class EventQuerySet(models.QuerySet):
@@ -567,8 +583,11 @@ class Event(models.Model):
             if problems:
                 raise ValidationError(problems)
             event.status = self.Status.PUBLISHED
-            event.save(update_fields=['status'])
-        self.status = event.status
+            # Chapter 48: a new version, as an edit is, so an
+            # organizer's If-Match from before is refused.
+            event.version += 1
+            event.save(update_fields=['status', 'version'])
+        self.status, self.version = event.status, event.version
 
     def cancel(self):
         """Cancel if published, or raise ValidationError.
@@ -583,8 +602,70 @@ class Event(models.Model):
                     'cancelled.'
                 )
             event.status = self.Status.CANCELLED
-            event.save(update_fields=['status'])
-        self.status = event.status
+            event.version += 1
+            event.save(update_fields=['status', 'version'])
+        self.status, self.version = event.status, event.version
+
+    def save_draft(self, by, dry_run=False):
+        """Save this new event as a draft; by organizes it.
+
+        The edit page and the API both create events here
+        (Chapter 48): checked as the model's rules say,
+        saved, its author made its first organizer, and the
+        creation recorded, together. A dry run checks and
+        saves, then undoes it all.
+        """
+        self.status = self.Status.DRAFT
+        self.full_clean()
+        with transaction.atomic():
+            self.save()
+            self.add_organizer(by)
+            record(by, AuditEvent.Action.CREATE_EVENT, self)
+            if dry_run:
+                transaction.set_rollback(True)
+        return self
+
+    def edit(self, by, version, change, dry_run=False):
+        """Change this event under its lock; return an Edit.
+
+        version is the one the editor read: any other raises
+        StaleEdit, and nothing changes. change(event) gets
+        the locked copy, sets its new values, may save rows
+        that belong to it, and returns the names of anything
+        else it changed; it raises ValidationError to change
+        nothing. Then, as one transaction: a new version is
+        saved, the edit recorded (30), waiting members given
+        new places (46), and holders told of a new time or
+        place (43). The edit page and the API both call it
+        (Chapter 48). A dry run does it all, then undoes it.
+        """
+        # Imported here: emails imports tasks, which imports
+        # this module.
+        from . import emails
+        with transaction.atomic():
+            event = self.locked()
+            if version != event.version:
+                raise StaleEdit
+            before = model_to_dict(event)
+            extra = change(event)
+            event.version += 1
+            event.save()
+            after = model_to_dict(event)
+            changed = [name for name in after
+                       if before[name] != after[name]]
+            changed += extra
+            record(by, AuditEvent.Action.EDIT_EVENT, event,
+                   fields=changed)
+            queued = event.deliveries.count()
+            promoted = event.fill_from_waitlist(timezone.now())
+            told = [name for name in changed
+                    if name in emails.TOLD]
+            if told and event.status == self.Status.PUBLISHED:
+                emails.event_changed(event, told)
+            queued = event.deliveries.count() - queued
+            if dry_run:
+                transaction.set_rollback(True)
+        return Edit(event, changed, promoted, queued)
 
     def delete_draft(self):
         """Delete a draft nobody registered for.

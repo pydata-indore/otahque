@@ -1,8 +1,9 @@
 """ETags that change whenever the answer does (Chapter 47).
 
-The event's version counts edits only: publishing,
-cancelling, and every place taken leave it alone. So the
-tag is a hash of the body, which changes with all of them.
+The event's version counts edits, and since Chapter 48
+publishing and cancelling; every place taken, and every
+organizer added, leave it alone. So the tag is a hash of
+the body, which changes with all of them.
 """
 from datetime import timedelta
 
@@ -38,15 +39,13 @@ class ETagTests(TestCase):
         self.assertEqual(page.status_code, 304)
         self.assertEqual(page.content, b'')
 
-    def test_cancelling_changes_the_tag_not_the_version(self):
-        before, version = self.tag(), self.event.version
+    def test_cancelling_changes_the_tag(self):
+        before = self.tag()
         self.event.cancel()
-        self.event.refresh_from_db()
-        self.assertEqual(self.event.version, version)
         self.assertNotEqual(self.tag(), before)
 
-    def test_a_place_taken_changes_the_tag(self):
-        before = self.tag()
+    def test_a_place_taken_changes_the_tag_not_the_version(self):
+        before, version = self.tag(), self.event.version
         sai = User.objects.create_user('sai@example.org',
                                        display_name='Sai')
         Registration.objects.create(event=self.event,
@@ -55,3 +54,5 @@ class ETagTests(TestCase):
             self.address, headers={'If-None-Match': before})
         self.assertEqual(page.status_code, 200)
         self.assertEqual(page.json()['places_left'], 39)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.version, version)
