@@ -3,7 +3,8 @@
 This deploys Otahque with sample data (`seed_demo`) for the hackathon's
 Day 20 monitoring challenge. It is **not** the book's deployment:
 Chapters 62 to 65 teach that. Nothing here changes `config/settings.py`
-or `uv.lock`; the demo adds its own settings module and two packages.
+or `uv.lock`; the demo adds its own settings module and one package.
+It needs the code from Chapter 54 on: Daphne serves it.
 
 ## What is in it
 
@@ -12,7 +13,7 @@ or `uv.lock`; the demo adds its own settings module and two packages.
 | `zerops.yml` (repository root) | Build and run steps for the `app` service |
 | `zerops-import.yml` (repository root) | Creates the `app` and `db` (PostgreSQL 18) services |
 | `deploy/zerops/settings.py` | Otahque's settings plus the proxy, host, HTTPS and static-file settings a demo needs |
-| `deploy/zerops/requirements.txt` | gunicorn and WhiteNoise, pinned, installed on Zerops only |
+| `deploy/zerops/requirements.txt` | WhiteNoise, pinned, installed on Zerops only |
 
 ## Steps
 
@@ -26,7 +27,7 @@ or `uv.lock`; the demo adds its own settings module and two packages.
 On each new version, `migrate` and `ensure_groups` run once. `seed_demo` runs
 only on the first deployment. `collectstatic` runs in each container. The web
 server and the email worker (`db_worker`) run side by side, and cron runs
-`send_due_reminders` every ten minutes.
+`send_due_reminders` every ten minutes. Daphne serves pages and WebSockets.
 
 ## Limits
 
@@ -36,6 +37,6 @@ server and the email worker (`db_worker`) run side by side, and cron runs
   loses them. Object storage comes in Chapter 63.
 - **Sample dates:** the sample events are dated relative to the first
   deployment, so they move into the past over the following weeks.
-- **ASGI from Chapters 53 and 54:** once Channels is in, gunicorn's WSGI
-  server cannot serve WebSockets. Change the `web` start command to the ASGI
-  server the book locks, and add the channel layer those chapters use.
+- **One container, one process:** Chapter 54's in-memory channel layer
+  reaches only its own process, so live updates need exactly one Daphne
+  process. A shared channel layer would allow more.

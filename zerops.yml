@@ -77,11 +77,13 @@ zerops:
         - port: 8000
           httpSupport: true
       startCommands:
+        # Daphne serves pages and WebSockets (Chapters 53
+        # and 54). One process: Chapter 54's in-memory
+        # channel layer reaches only its own process.
         - name: web
           command: >-
-            /home/zerops/venv/bin/gunicorn config.wsgi
-            --bind 0.0.0.0:8000 --workers 2
-            --forwarded-allow-ips "*"
+            /home/zerops/venv/bin/daphne -b 0.0.0.0 -p 8000
+            --proxy-headers config.asgi:application
         # Sends queued emails (Chapter 44).
         - name: worker
           command: /home/zerops/venv/bin/python manage.py db_worker
