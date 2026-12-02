@@ -962,6 +962,22 @@ def test_dirs():
     return APPS + ([PROJECT] if PROJECT else [])
 
 
+def test_files():
+    """Return where the agent writes the ticket's tests.
+
+    The test files the ticket names; otherwise each app's
+    tests/ package, or its tests.py before Chapter 34 moved
+    the tests into packages. A tests.py beside a tests/
+    package would break the import of both.
+    """
+    named = [f for f in STEPS.get('files') or []
+             if TESTS.fullmatch(f)]
+    if named:
+        return named
+    return [f'{d}/tests/' if os.path.isdir(f'{d}/tests')
+            else f'{d}/tests.py' for d in test_dirs()]
+
+
 def code_files():
     """Return the code the agent sees: apps, templates, URLs.
 
@@ -1414,7 +1430,7 @@ the new lines
 To add lines at the end of a file, such as a new test class,
 use an APPEND block instead; it needs no SEARCH:
 
-FILE: events/tests.py
+FILE: events/tests/test_events.py
 <<<<<<< APPEND
 the new lines
 >>>>>>> APPEND
@@ -1925,9 +1941,11 @@ def main():
         {'role': 'system', 'content': RULES},
         {'role': 'user', 'content': project_brief(issue) + (
             '\n\nStep 1 of 2: write ONLY the new or changed '
-            'tests the ticket asks for, in the tests.py the '
-            'ticket names (' + ', '.join(
-                f'{d}/tests.py' for d in test_dirs()) + '). '
+            'tests the ticket asks for, in the test files the '
+            'ticket names (' + ', '.join(test_files()) + '). '
+            'A folder ending in / is a tests package: add a '
+            'test_<topic>.py module there with a one-line '
+            'docstring, never a tests.py beside it. '
             'A new app the ticket names was already created '
             'with startapp; its files are shown above. Keep '
             'its __init__.py files empty. Do not touch any '
