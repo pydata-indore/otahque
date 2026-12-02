@@ -1,8 +1,6 @@
-"""The attendee table, for the page and the download.
-
-Chapter 41: one place decides the columns, so the list
-Sam reads and the file he downloads never disagree.
-"""
+"""The attendee table, for the page and the download."""
+# Chapter 41: one place decides the columns, so the list
+# Sam reads and the file he downloads never disagree.
 import csv
 from zoneinfo import ZoneInfo
 

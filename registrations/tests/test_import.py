@@ -1,6 +1,7 @@
 """import_registrations: places from a file (Chapter 41)."""
 import io
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.management import call_command
@@ -99,6 +100,25 @@ class ImportTests(TestCase):
         self.assertIn('row 2: sai@example.org: imported', out)
         self.assertIn('row 3: raj@example.org: refused: full',
                       out)
+
+    def test_an_event_that_has_started_is_refused(self):
+        past = timezone.now() - timedelta(days=30)
+        over = soon(starts_at=past,
+                    ends_at=past + timedelta(hours=2),
+                    registration_closes_at=past,
+                    cancellation_deadline=past)
+        out = run(over, ROWS)
+        self.assertIn('row 2: sai@example.org: refused: '
+                      'started', out)
+        self.assertEqual(Registration.objects.count(), 0)
+
+    def test_an_unclosed_quote_is_refused(self):
+        # Without strict parsing the quote swallows Raj's line.
+        out = run(self.event, 'email,note\n'
+                  'sai@example.org,"no end\n'
+                  'raj@example.org,hello\n')
+        self.assertIn('The file is not readable CSV', out)
+        self.assertEqual(Registration.objects.count(), 0)
 
     def test_an_event_that_asks_questions(self):
         Question.objects.create(event=self.event, label='Level',

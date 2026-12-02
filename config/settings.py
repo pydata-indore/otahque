@@ -370,5 +370,12 @@ LOGGING = {
             'level': 'ERROR',
             'propagate': False,
         },
+        # Security warnings, such as a CSRF refusal, carry
+        # the reference too.
+        'django.security': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
     },
 }

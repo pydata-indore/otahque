@@ -67,6 +67,14 @@ class RequestIDTests(TestCase):
         self.assertEqual(response.content.decode(), reference)
         self.assertEqual(logs.records[0].request_id, reference)
 
+    def test_security_warnings_carry_the_id(self):
+        # A CSRF refusal is logged by django.security.
+        handlers = logging.getLogger('django.security').handlers
+        self.assertTrue(any(
+            isinstance(f, RequestIDFilter)
+            for handler in handlers for f in handler.filters
+        ))
+
     def test_no_id_is_left_behind(self):
         with self.assertLogs('otahque.tests'):
             RequestIDMiddleware(seen_by_view)(

@@ -45,6 +45,7 @@ REASONS = {
     'busy': 'Otahque is busy. Please try again.',
     'answers_needed': 'This event asks a few questions '
                       'first.',
+    'started': 'This event has started.',
 }
 
 # Profile facts an event may ask for (Chapter 38).
@@ -653,7 +654,8 @@ class Event(models.Model):
         rule is still the backstop for the same member.
         The answers are saved with the place, or neither is.
         An import (source='import', Chapter 41) ignores the
-        registration window; every other rule holds.
+        registration window, but not the start: a place at
+        an event under way could not be cancelled.
         """
         with transaction.atomic():
             event = self.locked()
@@ -663,6 +665,8 @@ class Event(models.Model):
             if source == 'import':
                 problems = [code for code in problems
                             if code not in WINDOW]
+                if now >= event.starts_at:
+                    problems.append('started')
             if problems:
                 raise refusal(problems)
             try:

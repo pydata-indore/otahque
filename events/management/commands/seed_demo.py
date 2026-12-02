@@ -1,15 +1,13 @@
-"""Make the same sample community on every reader's machine.
-
-Chapter 41. Usage:
-    uv run python manage.py seed_demo
-    uv run python manage.py seed_demo --size large
-
-Every name comes from fixed lists, and every choice from
-random.Random(seed), so two runs with the same seed make
-the same members, events, and places. Demo members have
-addresses at demo.otahque.example and no password: they
-cannot sign in.
-"""
+"""Make the same sample community on every reader's machine."""
+# Chapter 41. Usage:
+#     uv run python manage.py seed_demo
+#     uv run python manage.py seed_demo --size large
+#
+# Every name comes from fixed lists, and every choice from
+# random.Random(seed), so two runs with the same seed make
+# the same members, events, and places. Demo members have
+# addresses at demo.otahque.example and no password: they
+# cannot sign in.
 import random
 from datetime import timedelta
 
