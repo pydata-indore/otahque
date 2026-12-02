@@ -3,6 +3,10 @@ import logging
 import uuid
 from contextvars import ContextVar
 
+from asgiref.sync import (
+    iscoroutinefunction, markcoroutinefunction,
+)
+
 # The id of the request being handled, read by log records.
 current_id = ContextVar('request_id', default='-')
 
@@ -16,14 +20,24 @@ class RequestIDMiddleware:
     sets it (Chapter 63).
     """
 
+    # Chapter 53: one class for both kinds of server. Under
+    # ASGI, Django hands it an async get_response and calls
+    # it without a thread in between.
+    sync_capable = True
+    async_capable = True
+
     def __init__(self, get_response):
-        """Keep the next handler in the chain."""
+        """Keep the next handler; match its kind."""
         self.get_response = get_response
+        self.is_async = iscoroutinefunction(get_response)
+        if self.is_async:
+            markcoroutinefunction(self)
 
     def __call__(self, request):
         """Set the id, call the rest, then add the header."""
-        request.id = uuid.uuid4().hex
-        token = current_id.set(request.id)
+        if self.is_async:
+            return self.__acall__(request)
+        token = current_id.set(new_id(request))
         try:
             response = self.get_response(request)
         finally:
@@ -36,6 +50,22 @@ class RequestIDMiddleware:
                 response.streaming_content, request.id
             )
         return response
+
+    async def __acall__(self, request):
+        """Do the same, awaiting the rest of the chain."""
+        token = current_id.set(new_id(request))
+        try:
+            response = await self.get_response(request)
+        finally:
+            current_id.reset(token)
+        response['X-Request-ID'] = request.id
+        return response
+
+
+def new_id(request):
+    """Give request a new id; return it."""
+    request.id = uuid.uuid4().hex
+    return request.id
 
 
 def with_id(content, request_id):

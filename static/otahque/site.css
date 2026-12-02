@@ -2672,6 +2672,12 @@
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
   }
+  @layer daisyui.l1.l2 {
+    .badge-sm {
+      --size: calc(var(--size-selector, 0.25rem) * 5);
+      font-size: 0.75rem;
+    }
+  }
   .font-semibold {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
@@ -3459,6 +3465,40 @@
   }
   .badge-status {
     font-weight: 600;
+  }
+  .test-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .test-card {
+    margin-bottom: 1.5rem;
+    border-left: 6px solid var(--color-base-300);
+  }
+  .test-card.test-sent {
+    border-left-color: var(--color-success);
+  }
+  .test-card.test-failed {
+    border-left-color: var(--color-error);
+  }
+  .test-card h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .test-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+  }
+  .test-facts dt {
+    font-weight: 600;
+  }
+  .test-facts dd {
+    overflow-wrap: anywhere;
   }
   .form-actions {
     display: flex;

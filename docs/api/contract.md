@@ -226,6 +226,11 @@ of these, after the change is saved:
 | `event.published` | A draft is published |
 | `event.changed` | A published or cancelled event is edited |
 | `event.cancelled` | A published event is cancelled |
+| `webhook.test` | An administrator presses Send test |
+
+A `webhook.test` message (Chapter 53) is sent once, never
+retried, and its `data` holds only `message`; answer it
+2xx and change nothing.
 
 The body follows Standard Webhooks: `{"type": ...,
 "timestamp": ..., "data": {...}}`. `data` is the event as

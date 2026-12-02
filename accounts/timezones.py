@@ -20,11 +20,35 @@ def resolve_timezone(request):
     """
     user = request.user
     if user.is_authenticated:
-        saved = Profile.objects.filter(
-            user=user
-        ).values_list('timezone', flat=True).first()
+        saved = saved_zones(user).first()
         if saved in KNOWN:
             return ZoneInfo(saved)
+    return cookie_zone(request)
+
+
+async def aresolve_timezone(request):
+    """Return the same zone, from async code (Chapter 53).
+
+    auser() and afirst() wait for the database without
+    holding the event loop.
+    """
+    user = await request.auser()
+    if user.is_authenticated:
+        saved = await saved_zones(user).afirst()
+        if saved in KNOWN:
+            return ZoneInfo(saved)
+    return cookie_zone(request)
+
+
+def saved_zones(user):
+    """Return a query for the zone in user's profile."""
+    return Profile.objects.filter(
+        user=user
+    ).values_list('timezone', flat=True)
+
+
+def cookie_zone(request):
+    """Return the browser cookie's zone, or UTC."""
     name = request.COOKIES.get(COOKIE, '')
     if name in KNOWN:
         return ZoneInfo(name)

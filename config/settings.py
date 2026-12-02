@@ -74,6 +74,9 @@ SITE_URL = config('DJANGO_SITE_URL',
 # Application definition
 
 INSTALLED_APPS = [
+    # Chapter 53: first, so its runserver, an ASGI server,
+    # replaces Django's WSGI one.
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -178,6 +181,8 @@ TEMPLATES = [
 FORM_RENDERER = 'config.renderers.OtahqueFormRenderer'
 
 WSGI_APPLICATION = 'config.wsgi.application'
+# Chapter 53: the application Daphne's runserver serves.
+ASGI_APPLICATION = 'config.asgi.application'
 
 
 # Database

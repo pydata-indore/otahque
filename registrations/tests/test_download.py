@@ -1,4 +1,8 @@
 """The attendee download: who, what, and how (Chapter 41)."""
+import warnings
+from unittest import mock
+
+from asgiref.sync import sync_to_async
 from django.test import TestCase
 from django.utils import timezone
 
@@ -7,6 +11,7 @@ from audit.models import AuditEvent
 from config.helpers import answers, in_group
 from events.models import Event
 from events.tests.test_methods import SIGNED_OUT_FIRST
+from registrations import table
 from registrations.models import RegistrationQuestion as Question
 
 from .test_registrations import soon, url, verified
@@ -14,9 +19,26 @@ from .test_registrations import soon, url, verified
 Action = AuditEvent.Action
 
 
-def text_of(response):
-    """Return a streamed download as one string."""
-    return b''.join(response.streaming_content).decode()
+async def text_of(response):
+    """Return a streamed download as one string.
+
+    Chapter 53: read the way an ASGI server reads it, with
+    async for. A warning, such as the one Django gives when
+    it must read a sync iterator whole first, fails the test.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        parts = [part async for part in response]
+    return b''.join(parts).decode()
+
+
+def with_company(email):
+    """Create a member whose profile names a company."""
+    member = verified(email)
+    profile = Profile.of(member)
+    profile.company = 'Library'
+    profile.save()
+    return member
 
 
 class DownloadTests(TestCase):
@@ -27,7 +49,7 @@ class DownloadTests(TestCase):
         cls.event = soon(asks_company=True)
         cls.sam = in_group('sam@example.org', 'Organizers')
         cls.event.add_organizer(cls.sam)
-        level = Question.objects.create(
+        cls.level = level = Question.objects.create(
             event=cls.event, label='Python level',
             kind=Question.Kind.SHORT)
         sai = verified('sai@example.org')
@@ -41,52 +63,77 @@ class DownloadTests(TestCase):
                            answers={level.key: '-1 beginner'})
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        self.async_client.force_login(self.sam)
 
     def download(self):
-        """Download the event's CSV as Sam."""
-        return self.client.get(url('download', self.event.pk))
+        """Download the event's CSV as Sam, as ASGI would."""
+        return self.async_client.get(
+            url('download', self.event.pk))
 
-    def test_a_named_csv_file(self):
-        response = self.download()
+    async def test_a_named_csv_file(self):
+        response = await self.download()
         self.assertEqual(response['Content-Type'],
                          'text/csv; charset=utf-8')
         name = f'attendees-{self.event.pk}.csv'
         self.assertEqual(response['Content-Disposition'],
                          f'attachment; filename="{name}"')
 
-    def test_the_columns_and_the_bom(self):
-        header = text_of(self.download()).splitlines()[0]
+    async def test_the_columns_and_the_bom(self):
+        text = await text_of(await self.download())
+        header = text.splitlines()[0]
         self.assertTrue(header.startswith('\ufeffName,Email,'))
         self.assertTrue(header.endswith(',Company,Python level'))
 
-    def test_typed_text_cannot_run_as_a_formula(self):
-        row = text_of(self.download()).splitlines()[1]
+    async def test_typed_text_cannot_run_as_a_formula(self):
+        text = await text_of(await self.download())
+        row = text.splitlines()[1]
         quoted = '"\'=HYPERLINK(""http://x.example"")"'
         self.assertTrue(row.startswith(quoted))
         self.assertIn(",'-1 beginner", row)
         self.assertIn('Søren & Co', row)
 
-    def test_the_phone_is_spaced_and_not_guarded(self):
-        row = text_of(self.download()).splitlines()[1]
+    async def test_the_phone_is_spaced_and_not_guarded(self):
+        text = await text_of(await self.download())
+        row = text.splitlines()[1]
         self.assertIn(',+44 7700 900123,', row)
 
-    def test_each_download_is_recorded(self):
-        text_of(self.download())
-        record = AuditEvent.objects.get(
-            action=Action.DOWNLOAD_ATTENDEES)
+    async def test_each_download_is_recorded(self):
+        await text_of(await self.download())
+        record = await AuditEvent.objects.select_related(
+            'actor').aget(action=Action.DOWNLOAD_ATTENDEES)
         self.assertEqual(record.actor, self.sam)
         self.assertEqual(record.detail, {'rows': 1})
 
-    def test_head_records_nothing(self):
-        self.client.head(url('download', self.event.pk))
-        self.assertFalse(AuditEvent.objects.filter(
-            action=Action.DOWNLOAD_ATTENDEES).exists())
+    async def test_head_records_nothing(self):
+        await self.async_client.head(
+            url('download', self.event.pk))
+        self.assertFalse(await AuditEvent.objects.filter(
+            action=Action.DOWNLOAD_ATTENDEES).aexists())
 
-    def test_the_administrator_may_download(self):
-        soni = in_group('soni@example.org', 'Administrators')
-        self.client.force_login(soni)
-        self.assertEqual(self.download().status_code, 200)
+    async def test_the_administrator_may_download(self):
+        soni = await sync_to_async(in_group)(
+            'soni@example.org', 'Administrators')
+        await self.async_client.aforce_login(soni)
+        response = await self.download()
+        self.assertEqual(response.status_code, 200)
+
+    async def test_a_client_that_leaves_stops_the_rows(self):
+        await Event.objects.filter(pk=self.event.pk).aupdate(
+            capacity=10)
+        for n in range(4):
+            member = await sync_to_async(with_company)(
+                f'guest{n}@example.org')
+            await sync_to_async(self.event.register)(
+                member, timezone.now(),
+                answers={self.level.key: 'new'})
+        response = await self.download()
+        with mock.patch('registrations.table.row',
+                        wraps=table.row) as made:
+            parts = aiter(response)
+            for _ in range(3):
+                await anext(parts)
+            await parts.aclose()
+        self.assertEqual(made.call_count, 1)
 
 
 # The download answers as the attendee list does: sign-in

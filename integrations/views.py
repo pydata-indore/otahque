@@ -4,8 +4,11 @@ from functools import wraps
 from allauth.account.decorators import (
     reauthentication_required,
 )
+from asgiref.sync import iscoroutinefunction, sync_to_async
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import (
+    aget_object_or_404, get_object_or_404, redirect, render,
+)
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import (
     require_http_methods, require_POST,
@@ -14,6 +17,7 @@ from django.views.decorators.http import (
 from audit.models import AuditEvent, record
 from events.views import deny
 
+from . import trial
 from .forms import EndpointForm
 from .models import WebhookEndpoint
 
@@ -24,7 +28,24 @@ def webhooks_access(view):
     """Allow holders of manage_webhooks; refuse the rest.
 
     A refusal is 403 and recorded, as on Chapter 30's pages.
+    Chapter 53: an async view gets an async check, so it
+    stays async; a sync wrapper would hand Django a
+    coroutine where it expects a response.
     """
+    if iscoroutinefunction(view):
+        @wraps(view)
+        async def async_wrapper(request, *args, **kwargs):
+            # Keep the member auser() read, so sync code that
+            # reads request.user later, such as Django's 403
+            # page, needs no query of its own.
+            request.user = user = await request.auser()
+            if not await user.ahas_perm(
+                    'integrations.manage_webhooks'):
+                await sync_to_async(deny)(
+                    request, Action.MANAGE_WEBHOOKS)
+            return await view(request, *args, **kwargs)
+        return async_wrapper
+
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.has_perm(
@@ -96,3 +117,31 @@ def switch(request, endpoint_id):
     record(request.user, Action.MANAGE_WEBHOOKS, found, did=did)
     messages.success(request, f'{found} {did}.')
     return redirect('integrations:endpoint', found.pk)
+
+
+@require_POST
+@webhooks_access
+async def send_test(request, endpoint_id):
+    """Send the endpoint a test message now; show the answer.
+
+    Async (Chapter 53): the wait for the partner holds no
+    thread. No password is asked again: it changes nothing
+    and shows no secret. htmx gets the result card alone.
+    """
+    found = await aget_object_or_404(WebhookEndpoint,
+                                     pk=endpoint_id)
+    delivery = await trial.send(found)
+    user = await request.auser()
+    await sync_to_async(record)(
+        user, Action.MANAGE_WEBHOOKS, found, did='tested',
+        status=delivery.status)
+    page = 'integrations/endpoint.html'
+    if request.htmx:
+        page += '#test-result'
+    # render() runs in a thread: the page's header reads
+    # request.user, a query async code may not make.
+    return await sync_to_async(render)(request, page, {
+        'endpoint': found, 'tested': delivery,
+        'deliveries': found.deliveries.all()[:50],
+        'swapped': bool(request.htmx),
+    })

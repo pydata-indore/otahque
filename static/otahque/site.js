@@ -77,3 +77,13 @@ document.addEventListener('click', async (event) => {
   document.getElementById('live').textContent =
     button.dataset.copied || 'Copied.';
 });
+
+// Chapter 53: while htmx waits, mark the part it will
+// replace as busy, so screen readers wait for the answer
+// rather than read the old content.
+document.addEventListener('htmx:beforeRequest', (event) => {
+  event.detail.target.setAttribute('aria-busy', 'true');
+});
+document.addEventListener('htmx:afterRequest', (event) => {
+  event.detail.target.removeAttribute('aria-busy');
+});

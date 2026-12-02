@@ -43,6 +43,9 @@ class Receiver:
         if message_id in self.seen:
             return 200, 'seen before; ignored'
         self.seen.add(message_id)
+        # Chapter 53: Send test's message is about no event.
+        if message['type'] == 'webhook.test':
+            return 200, 'webhook.test: received'
         data = message['data']
         newest = self.versions.get(data['id'], 0)
         if data['version'] <= newest:

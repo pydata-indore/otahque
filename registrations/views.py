@@ -1,6 +1,7 @@
 """Pages for members' places and organizers' lists."""
 import logging
 
+from asgiref.sync import sync_to_async
 from django.contrib import messages
 from django.contrib.humanize.templatetags.humanize import ordinal
 from django.core.exceptions import ValidationError
@@ -441,25 +442,38 @@ class AttendeesDownloadView(View):
     download is recorded, with how many rows it held.
     """
 
-    def get(self, request, event_id):
-        """Record the download, then stream the file."""
-        event = attendees_of(request, event_id,
-                             Action.DOWNLOAD_ATTENDEES)
+    async def get(self, request, event_id):
+        """Record the download, then stream the file.
+
+        Chapter 53: async, so that under ASGI the file goes
+        out row by row instead of being built whole first.
+        The checks and the record are sync code, so they run
+        in a thread.
+        """
+        event = await sync_to_async(attendees_of)(
+            request, event_id, Action.DOWNLOAD_ATTENDEES)
         # Read once, so the recorded count is the file's.
-        places = list(
-            event.registrations.active().with_people()
-        )
+        places = [place async for place in
+                  event.registrations.active().with_people()]
         if request.method == 'GET':
-            record(request.user, Action.DOWNLOAD_ATTENDEES,
-                   event, rows=len(places))
+            user = await request.auser()
+            await sync_to_async(record)(
+                user, Action.DOWNLOAD_ATTENDEES, event,
+                rows=len(places))
         response = StreamingHttpResponse(
-            csv_lines(event, places),
+            csv_lines(event, each(places)),
             content_type='text/csv; charset=utf-8',
         )
         response['Content-Disposition'] = (
             f'attachment; filename="attendees-{event.pk}.csv"'
         )
         return response
+
+
+async def each(items):
+    """Yield items one by one, for an async for."""
+    for item in items:
+        yield item
 
 
 # Chapter 46: the waitlist.
