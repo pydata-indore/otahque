@@ -2,8 +2,9 @@
 from datetime import timedelta
 from unittest import mock
 
-from django.db import OperationalError
+from django.db import OperationalError, connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from accounts.models import Profile, User
@@ -427,6 +428,19 @@ class ChangeAnswersTests(TestCase):
         self.place.refresh_from_db()
         self.assertEqual(self.place.answers[self.level.key],
                          'New')
+
+    def test_the_events_row_is_locked_first(self):
+        # An edit that moves the start locks the event's row,
+        # so the save waits for it instead of missing it.
+        with CaptureQueriesContext(connection) as queries:
+            self.client.post(self.page,
+                             {f'q_{self.level.pk}': 'Some'})
+        locks = [q['sql'] for q in queries
+                 if 'FOR UPDATE' in q['sql']]
+        self.assertEqual(len(locks), 2)
+        self.assertIn('FROM "events_event"', locks[0])
+        self.assertIn('FROM "registrations_registration"',
+                      locks[1])
 
     def test_a_held_row_says_busy(self):
         cause = Exception('lock timeout')
