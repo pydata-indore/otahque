@@ -2,14 +2,15 @@
 
 A scheduled [Checkly](https://www.checklyhq.com/) browser check on the
 **nonproduction** Zerops preview. It isn't production monitoring, which
-Chapter 65 teaches. Every hour it opens the event list, opens the
+Chapter 65 teaches. Every 10 minutes it opens the event list, opens the
 seeded event "Django evening 2", and checks its heading, its start date and
 time, and its venue. It's read only: no sign-in, no registration, and nothing
 to clean up. A failure emails `ALERT_EMAIL`.
 
-Hourly, not every 10 to 30 minutes as #133 first asked: Checkly's free Hobby
-plan caps browser checks at 1,000 runs a month, and every 30 minutes would use
-about 1,440.
+Every 10 minutes is about 144 runs a day. Checkly's free Hobby plan caps
+browser checks at 1,000 runs a month, so after about a week the check stops by
+itself, with no charge. Turn it off sooner with `npx checkly destroy`, or lower
+the frequency in `checkly.config.ts`.
 
 ## Settings
 
