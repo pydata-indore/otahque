@@ -232,9 +232,9 @@ class AnswersView(LoginRequiredMixin, FormView):
         self.place = own_place(request,
                                kwargs['registration_id'],
                                Action.CHANGE_ANSWERS)
-        if timezone.now() >= self.place.event.starts_at:
-            messages.error(request, 'The event has started, '
-                           'so answers can no longer change.')
+        refusal = closed(self.place, timezone.now())
+        if refusal:
+            messages.error(request, refusal)
             return redirect('registrations:mine')
         return super().dispatch(request, *args, **kwargs)
 
@@ -253,26 +253,26 @@ class AnswersView(LoginRequiredMixin, FormView):
         }
 
     def form_valid(self, form):
-        """Keep agreements and archived answers; save the rest.
+        """Save only the answers changed on this page.
 
-        An answer to a question no longer asked stays, as the
-        attendee list still shows it.
+        Another tab may have saved meanwhile: an answer this
+        page did not change keeps its saved value. Agreements
+        are not on the page, and an answer to a question no
+        longer asked stays, as the attendee list shows it.
         """
-        asked = {question.key for question in form.questions}
         try:
             with transaction.atomic():
                 place = locked_place(self.place.pk)
                 now = timezone.now()
-                if now >= place.event.starts_at:
-                    messages.error(
-                        self.request, 'The event has started, '
-                        'so answers can no longer change.')
+                refusal = closed(place, now)
+                if refusal:
+                    messages.error(self.request, refusal)
                     return redirect('registrations:mine')
-                kept = {key: value for key, value
-                        in place.answers.items()
-                        if isinstance(value, dict)
-                        or key not in asked}
-                place.answers = kept | form.answers(now)
+                new = form.answers(now)
+                for key in form.changed_data:
+                    place.answers.pop(key, None)
+                    if key in new:
+                        place.answers[key] = new[key]
                 place.save(update_fields=['answers'])
         except OperationalError as error:
             code = getattr(error.__cause__, 'sqlstate', None)
@@ -282,6 +282,17 @@ class AnswersView(LoginRequiredMixin, FormView):
             return redirect(self.request.path)
         messages.success(self.request, 'Answers saved.')
         return redirect('registrations:mine')
+
+
+def closed(place, now):
+    """Return why answers can no longer change, or None."""
+    if place.status != Registration.Status.ACTIVE:
+        return ('This place was cancelled, so its answers '
+                'can no longer change.')
+    if now >= place.event.starts_at:
+        return ('The event has started, so answers can no '
+                'longer change.')
+    return None
 
 
 def locked_place(pk):
