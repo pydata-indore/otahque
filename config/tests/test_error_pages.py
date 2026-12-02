@@ -37,12 +37,14 @@ class ServerErrorTests(TestCase):
         self.assertContains(page, reference, status_code=500)
         self.assertEqual(logs.records[0].request_id, reference)
 
+    # A support address set in .env must not change the result.
+    @override_settings(SUPPORT_EMAIL='support@otahque.example')
     def test_the_page_needs_no_request_context(self):
         request = RequestFactory().get('/')
         request.id = 'abc123'
         page = server_error(request)
         self.assertContains(page, 'abc123', status_code=500)
-        self.assertContains(page, 'sumit@otahque.com',
+        self.assertContains(page, 'support@otahque.example',
                             status_code=500)
 
 
