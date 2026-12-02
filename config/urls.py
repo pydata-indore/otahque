@@ -2,7 +2,9 @@
 from allauth.account.decorators import secure_admin_login
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.auth.decorators import login_not_required
 from django.urls import include, path
+from django.views.generic import TemplateView
 
 from api import pages as api_pages
 from api import views as api_views
@@ -32,6 +34,13 @@ urlpatterns = [
          api_pages.revoke_token, name='revoke_token'),
     path('media/<str:folder>/<str:name>', views.media,
          name='media'),
+    # For crawlers, who are never signed in. The admin's
+    # address is not listed: it would give it away.
+    path('robots.txt', login_not_required(
+        TemplateView.as_view(
+            template_name='robots.txt',
+            content_type='text/plain; charset=utf-8',
+        )), name='robots_txt'),
 ]
 
 # The 500 page shows the request's reference (Chapter 39).
