@@ -33,6 +33,14 @@ class MyPlacesForm(PartsForm):
         ]
 
 
+def has_answers(question):
+    """Return True if any place has answered question."""
+    return Registration.objects.filter(
+        event=question.event_id,
+        answers__has_key=question.key,
+    ).exists()
+
+
 def answered_choices(question):
     """Return the choices someone has already chosen."""
     key = question.key
@@ -73,6 +81,12 @@ class QuestionForm(forms.ModelForm):
                            'choices, one on each line.')
         if kind == Kind.AGREEMENT:
             cleaned['required'] = True
+        if (self.instance.pk and 'kind' in self.changed_data
+                and has_answers(self.instance)):
+            self.add_error('kind', 'This question has answers, '
+                           'so its kind stays. To change it, '
+                           'remove this question and add a '
+                           'new one.')
         if self.instance.pk and kind in CHOICE_KINDS:
             kept = set(lines)
             for gone in sorted(answered_choices(self.instance)
@@ -105,6 +119,27 @@ class BaseQuestionFormSet(BaseInlineFormSet):
         if 'DELETE' in form.fields:
             form.fields['DELETE'].label = (
                 'Remove (its answers are kept)'
+            )
+
+    def clean(self):
+        """Refuse more than ten questions still asked.
+
+        max_num counts only the forms sent; saved questions
+        left off a forged page count too.
+        """
+        super().clean()
+        if any(self.errors) or self.instance.pk is None:
+            return
+        sent = [form.instance.pk for form in self.initial_forms]
+        kept = [form for form in self.forms
+                if form not in self.deleted_forms
+                and (form.instance.pk or form.has_changed())]
+        unsent = self.instance.questions.filter(
+            archived=False
+        ).exclude(pk__in=sent).count()
+        if unsent + len(kept) > self.max_num:
+            raise forms.ValidationError(
+                f'Ask at most {self.max_num} questions.'
             )
 
     def delete_existing(self, obj, commit=True):
@@ -212,6 +247,9 @@ class DetailsForm(forms.Form):
                 field.initial = registration.answers.get(
                     question.key
                 )
+                # The page sends what it showed, so saving
+                # changes only what the member changed.
+                field.show_hidden_initial = True
             self.fields[question.key] = field
 
     def ask_profile(self, event):

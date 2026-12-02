@@ -160,6 +160,27 @@ class BuilderTests(TestCase):
         question.refresh_from_db()
         self.assertEqual(question.choice_list(), ['S', 'M', 'L'])
 
+    def test_an_answered_question_keeps_its_kind(self):
+        question = ask(self.event, 'Team name')
+        self.event.register(verified('sai@example.org'),
+                            timezone.now(),
+                            {question.key: 'Owls'})
+        question.kind = Kind.AGREEMENT
+        response = self.client.post(self.edit, builder(
+            self.event, initial=[question]))
+        self.assertContains(response, 'has answers, so its kind')
+        question.refresh_from_db()
+        self.assertEqual(question.kind, Kind.SHORT)
+
+    def test_ten_saved_questions_refuse_one_more(self):
+        for n in range(10):
+            ask(self.event, f'Q{n}')
+        # A page sent as if no question were saved yet.
+        response = self.client.post(self.edit, builder(
+            self.event, {'label': 'Q10', 'kind': Kind.SHORT}))
+        self.assertContains(response, 'at most 10')
+        self.assertEqual(self.event.questions.count(), 10)
+
 
 class RegisterTests(TestCase):
     """Sai answers the questions when she registers."""
@@ -320,6 +341,28 @@ class ChangeAnswersTests(TestCase):
         })
         self.assertNotIn(later.key, self.place.answers)
 
+    def test_another_tabs_answer_is_kept(self):
+        later = ask(self.event, 'Laptop?')
+        level, laptop = f'q_{self.level.pk}', f'q_{later.pk}'
+        # Both tabs opened before either saved.
+        shown = {f'initial-{level}': 'New',
+                 f'initial-{laptop}': ''}
+        self.client.post(self.page, shown | {
+            level: 'New', laptop: 'Yes'})
+        self.client.post(self.page, shown | {
+            level: 'Some', laptop: ''})
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.answers[self.level.key],
+                         'Some')
+        self.assertEqual(self.place.answers[later.key], 'Yes')
+
+    def test_a_cleared_answer_is_removed(self):
+        level = f'q_{self.level.pk}'
+        self.client.post(self.page, {f'initial-{level}': 'New',
+                                     level: ''})
+        self.place.refresh_from_db()
+        self.assertNotIn(self.level.key, self.place.answers)
+
     def test_a_zero_answer_is_kept(self):
         count = ask(self.event, 'Laptops to bring',
                     Kind.NUMBER, required=True)
@@ -407,6 +450,19 @@ class ChangeAnswersTests(TestCase):
                  cancellation_deadline=past)
         response = self.client.get(self.page)
         self.assertRedirects(response, url('mine'))
+
+    def test_not_for_a_cancelled_place(self):
+        Registration.objects.filter(pk=self.place.pk).update(
+            status=Registration.Status.CANCELLED,
+            cancelled_at=timezone.now())
+        for method in (self.client.get, self.client.post):
+            with self.subTest(method.__name__):
+                response = method(
+                    self.page, {f'q_{self.level.pk}': 'Some'})
+                self.assertRedirects(response, url('mine'))
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.answers[self.level.key],
+                         'New')
 
     def test_someone_elses_place_is_missing(self):
         raj = verified('raj@example.org')
