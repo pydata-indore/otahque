@@ -80,6 +80,15 @@ class IssueTests(Tokens):
         made[0].revoke(self.sam)
         Token.issue(self.sam, 'sixth', ['read'])
 
+    def test_a_second_revoke_records_nothing(self):
+        token, _ = Token.issue(self.sam, 'agent', ['read'])
+        stale = Token.objects.get(pk=token.pk)
+        token.revoke(self.sam)
+        # Read before the first revoke, in another request.
+        stale.revoke(self.sam)
+        self.assertEqual(AuditEvent.objects.filter(
+            action='revoke_token').count(), 1)
+
     def test_making_one_is_recorded(self):
         token, _ = Token.issue(self.sam, 'agent', ['read'])
         row = AuditEvent.objects.get(action='create_token')
