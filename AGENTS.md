@@ -179,6 +179,21 @@ If a template or `static/otahque/source.css` changed, also run
   are taught in Chapter 21; adding them earlier would have printed
   code the reader had not been taught (rule 4).
 
+### 8. A save checks again, under the lock
+
+- Applies to: from Chapter 33, every view, form, or model method
+  that saves after checking a row's state: an event's status or
+  start, a place's status, or a value another tab may have saved.
+- What: inside `transaction.atomic()`, lock the rows that the
+  other writers lock, the event's row first (`Event.locked()`),
+  read the state again, then check and save. Limit the wait as
+  `locked()` does. A form that saves several values changes only
+  those changed on that page. A check made before the lock only
+  chooses the page's message.
+- Why: Chapter 33 does this for the last place. Write paths that
+  skipped it drew the same finding one gap at a time: the answers
+  page in #128 took five review rounds.
+
 ## Quality gate
 
 A coding task is done only when this gate is met. It applies to any
