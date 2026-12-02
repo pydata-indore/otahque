@@ -168,10 +168,17 @@ class PersonalAccessToken(models.Model):
                 last_used_at=now)
 
     def revoke(self, by):
-        """Stop the token working from now; record who did."""
-        if self.revoked_at is None:
-            with transaction.atomic():
-                self.revoked_at = timezone.now()
-                self.save(update_fields=['revoked_at'])
+        """Stop the token working from now; record who did.
+
+        One UPDATE that matches only a token still working:
+        of two revokes at once, one changes it and is
+        recorded (AGENTS.md rule 8).
+        """
+        with transaction.atomic():
+            changed = type(self).objects.filter(
+                pk=self.pk, revoked_at__isnull=True,
+            ).update(revoked_at=timezone.now())
+            self.refresh_from_db(fields=['revoked_at'])
+            if changed:
                 record(by, AuditEvent.Action.REVOKE_TOKEN, self,
                        name=self.name)
