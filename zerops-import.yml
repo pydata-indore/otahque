@@ -7,6 +7,7 @@ services:
   - hostname: app
     type: python@3.14
     enableSubdomainAccess: true
+    # One container: the in-memory channel layer (54).
     minContainers: 1
     maxContainers: 1
   - hostname: db
