@@ -1,5 +1,7 @@
-"""Addresses of the API, under /api/v1/ (Chapters 47 to 49)."""
+"""Addresses of the API, under /api/v1/ (Chapters 47 to 51)."""
+from django.conf import settings
 from django.urls import path
+from drf_spectacular.views import SpectacularSwaggerView
 from rest_framework.routers import SimpleRouter
 
 from . import views
@@ -18,6 +20,17 @@ urlpatterns = [
          name='event_detail'),
     *router.urls,
     path('openapi.yaml', views.openapi, name='openapi'),
+]
+
+# Chapter 51: a page to read and try each operation, made
+# by Swagger UI from openapi.yaml; while developing only,
+# like DRF's browsable pages.
+if settings.DEBUG:
+    urlpatterns.append(path(
+        'docs/', SpectacularSwaggerView.as_view(
+            url_name='api:openapi'), name='docs'))
+
+urlpatterns += [
     # Last: anything else under /api/v1/ is a 404 in JSON,
     # never the site's HTML page.
     path('<path:rest>', views.not_found, name='not_found'),

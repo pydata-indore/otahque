@@ -3293,14 +3293,23 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .dev-example {
-    padding: 0.75rem;
+  .code-copy {
+    position: relative;
     border-radius: var(--radius-field);
     background-color: var(--color-neutral);
     color: var(--color-neutral-content);
+  }
+  .code-copy pre {
+    padding: 0.75rem 4.5rem 0.75rem 0.75rem;
     font-size: 0.875rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  .code-copy button {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    color: inherit;
   }
   .error-summary {
     display: grid;

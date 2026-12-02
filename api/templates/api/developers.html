@@ -14,12 +14,44 @@
       <dl class="dev-endpoints">
         <dt><code>GET /api/v1/events/</code></dt>
         <dd>Published and cancelled events not yet ended,
-          soonest first.</dd>
+          soonest first, twenty a page: follow
+          <code>next</code> until it is null.</dd>
         <dt><code>GET /api/v1/events/{id}/</code></dt>
         <dd>One event. A draft, or an id that does not
           exist, is 404.</dd>
       </dl>
-      <pre class="dev-example"><code>{{ example }}</code></pre>
+      {% with id="example" code=example %}
+        {% include "includes/copy.html" %}
+      {% endwith %}
+    </section>
+
+    {# Chapter 51: filters, with an encoded offset. #}
+    <section class="dev-card" aria-labelledby="dev-filter">
+      <h2 id="dev-filter">Only what you need</h2>
+      <dl class="dev-endpoints">
+        <dt><code>starts_after</code>,
+          <code>starts_before</code></dt>
+        <dd>A time with its offset: <code>Z</code>, or
+          <code>%2B05:30</code> in an address, since a
+          plain <code>+</code> arrives as a space.</dd>
+        <dt><code>has_places</code></dt>
+        <dd><code>true</code> or <code>false</code>.</dd>
+        <dt><code>status</code></dt>
+        <dd><code>published</code> or
+          <code>cancelled</code>.</dd>
+      </dl>
+      {% with id="filtered" code=filtered %}
+        {% include "includes/copy.html" %}
+      {% endwith %}
+    </section>
+
+    <section class="dev-card" aria-labelledby="dev-limits">
+      <h2 id="dev-limits">Limits</h2>
+      <p>Each kind of caller may make a number of requests
+        a minute: visitors 60, members 120, and each token
+        60 reads and 20 writes. Over a limit, the answer is
+        429: wait the seconds <code>Retry-After</code>
+        says, then try again.</p>
     </section>
 
     <section class="dev-card" aria-labelledby="dev-rules">
@@ -74,9 +106,15 @@
       <h2 id="dev-contract">The contract</h2>
       <p>Every field, error, and header is described in
         OpenAPI 3.1, which tools and AI agents can read.</p>
-      <p><a class="btn btn-primary btn-sm"
-            href="{% url 'api:openapi' %}">Download
-          openapi.yaml</a></p>
+      <p class="flex flex-wrap gap-2">
+        <a class="btn btn-primary btn-sm"
+           href="{% url 'api:openapi' %}">Download
+          openapi.yaml</a>
+        {% if docs %}
+          <a class="btn btn-sm" href="{% url 'api:docs' %}">
+            Try it (development only)</a>
+        {% endif %}
+      </p>
     </section>
   </div>
 {% endblock %}

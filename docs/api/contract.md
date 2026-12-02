@@ -30,10 +30,44 @@ Every address starts with `/api/v1/` and ends with `/`.
 | GET | `/api/v1/openapi.yaml` | This contract, in OpenAPI |
 
 The list holds published and cancelled events whose end
-is still to come, soonest start first, as `{"results":
-[...]}`. Until paging arrives (Chapter 51), it holds them
-all. A draft is never listed, and its id answers 404, the
-same as an id that does not exist.
+is still to come, soonest start first. A draft is never
+listed, and its id answers 404, the same as an id that
+does not exist.
+
+## Pages and filters (Chapter 51)
+
+Both lists come twenty events a page, as `{"next": ...,
+"previous": ..., "results": [...]}`. `next` and
+`previous` are full addresses, or null at either end;
+follow them as they are. Their `cursor` is opaque: it
+marks where a page ended, so an event added or removed
+meanwhile never repeats or skips one. A cursor that is
+not one of ours is 404.
+
+The public list takes four filters, all optional:
+
+| Parameter | Value |
+|---|---|
+| `starts_after` | A time with its offset; at or after it |
+| `starts_before` | A time with its offset; before it |
+| `has_places` | `true` or `false` |
+| `status` | `published` or `cancelled` |
+
+In an address, write the `+` of an offset as `%2B`
+(`09:00%2B05:30`), or give the time in UTC with `Z`: a
+plain `+` arrives as a space, and is refused with a 422
+that says so. Any bad value is a 422 pointing at its
+parameter, such as `#/starts_after`.
+
+## Limits (Chapter 51)
+
+Each kind of caller may make a number of requests a
+minute: visitors 60 (counted by address), members 120,
+and each token 60 reads and 20 writes. These are first
+assumptions, to be revisited with real use. Over a limit,
+the answer is 429 with `Retry-After`, the seconds to
+wait. Limits slow a runaway program; they do not stop an
+attack.
 
 ## An event
 
@@ -78,6 +112,7 @@ type `application/problem+json`:
 | 412 | `If-Match` names an old version |
 | 422 | Invalid fields; see `errors` |
 | 428 | A write without `If-Match` |
+| 429 | Too many requests; wait `Retry-After` seconds |
 
 Read `status` and `type`; `detail` is for people and may
 change. A 422 has the type `/developers/#invalid` and an

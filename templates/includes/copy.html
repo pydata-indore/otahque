@@ -1,0 +1,8 @@
+{# Chapter 51: a command or listing with a Copy button, #}
+{# for any page. Give it id and code, with {% with %}. #}
+<div class="code-copy">
+  <pre><code id="{{ id }}">{{ code }}</code></pre>
+  <button type="button" class="btn btn-ghost btn-xs needs-js"
+          data-copy="{{ id }}" data-copied="Command copied.">
+    Copy</button>
+</div>

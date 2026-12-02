@@ -103,6 +103,10 @@ INSTALLED_APPS = [
     # OpenAPI file, made from the code.
     'rest_framework',
     'drf_spectacular',
+    # Chapter 51: the list's filters, and the files of the
+    # documentation page, served locally while developing.
+    'django_filters',
+    'drf_spectacular_sidecar',
 ]
 
 # Background work (Chapter 44): Django's task interface, with
@@ -485,6 +489,26 @@ REST_FRAMEWORK = {
         'rest_framework.parsers.JSONParser',
     ],
     'EXCEPTION_HANDLER': 'api.problems.exception_handler',
+    # Chapter 51: how often each kind of caller may call.
+    # The rates are assumptions, to revisit with real use:
+    # a person clicking stays far below them; a script in a
+    # loop does not. Over a rate: 429 with Retry-After.
+    'DEFAULT_THROTTLE_CLASSES': [
+        'api.throttles.VisitorRate',
+        'api.throttles.MemberRate',
+        'api.throttles.TokenReadRate',
+        'api.throttles.TokenWriteRate',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'visitor': '60/min',
+        'member': '120/min',
+        'token_read': '60/min',
+        'token_write': '20/min',
+    },
+    # Visitors are counted by REMOTE_ADDR. 0 means no proxy
+    # sets X-Forwarded-For; DRF's default, None, would trust
+    # whatever address a client claims. Chapter 63 sets it.
+    'NUM_PROXIES': 0,
     # Chapter 49: how each view describes itself.
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
@@ -507,10 +531,17 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': (
         "Read Otahque's published and cancelled events; "
         'manage your own events if you organize them. Times '
-        "are UTC; show them in each event's timezone. The "
-        'rules are in docs/api/contract.md.'),
+        "are UTC; show them in each event's timezone. Lists "
+        'come a page at a time: follow next. Each kind of '
+        'caller has a rate limit; over it, 429 with '
+        'Retry-After. The rules are in docs/api/contract.md.'),
     'SERVERS': [{'url': '/api/v1'}],
     'SCHEMA_PATH_PREFIX': '/api/v1',
     'SCHEMA_PATH_PREFIX_TRIM': True,
     'SERVE_INCLUDE_SCHEMA': False,
+    # Chapter 51: the documentation page's files come from
+    # drf-spectacular-sidecar, served by Otahque itself, not
+    # from a public CDN.
+    'SWAGGER_UI_DIST': 'SIDECAR',
+    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
 }
