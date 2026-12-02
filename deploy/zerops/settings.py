@@ -16,9 +16,15 @@ if '://' not in _url:
     _url = f'https://{_url}'
 _host = urlsplit(_url).hostname
 
-ALLOWED_HOSTS = [_host]
+# Other addresses that also reach the demo, comma separated,
+# such as the zerops.app one once app.otahque.tech is DEMO_URL.
+_also = [h.strip() for h in
+         config('DEMO_EXTRA_HOSTS', default='').split(',')
+         if h.strip()]
+
+ALLOWED_HOSTS = [_host, *_also]
 SITE_URL = f'https://{_host}'
-CSRF_TRUSTED_ORIGINS = [SITE_URL]
+CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS]
 
 # Zerops ends HTTPS at its balancer, which sends the
 # protocol the visitor used in X-Forwarded-Proto and
