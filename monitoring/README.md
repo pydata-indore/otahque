@@ -2,10 +2,14 @@
 
 A scheduled [Checkly](https://www.checklyhq.com/) browser check on the
 **nonproduction** Zerops preview. It isn't production monitoring, which
-Chapter 65 teaches. Every 30 minutes it opens the event list, opens the
+Chapter 65 teaches. Every hour it opens the event list, opens the
 seeded event "Django evening 2", and checks its heading, its start date and
 time, and its venue. It's read only: no sign-in, no registration, and nothing
 to clean up. A failure emails `ALERT_EMAIL`.
+
+Hourly, not every 10 to 30 minutes as #133 first asked: Checkly's free Hobby
+plan caps browser checks at 1,000 runs a month, and every 30 minutes would use
+about 1,440.
 
 ## Settings
 
@@ -23,11 +27,22 @@ PREVIEW_URL=https://...   # the preview, without a trailing slash
 
 From `monitoring/`, with Node 22.13 or later:
 
+In Git Bash:
+
 ```
 npm ci
-set -a; . ./.env; set +a      # Git Bash; or set them in PowerShell
-npx checkly test               # run once, now, from Checkly
-npx checkly deploy --force     # schedule it
+set -a; . ./.env; set +a
+npx checkly test             # run once, now, from Checkly
+npx checkly deploy --force   # schedule it
+```
+
+In PowerShell, set the four values first, then the same commands:
+
+```
+Get-Content .env | ForEach-Object {
+  $name, $value = $_ -split '=', 2
+  Set-Item "env:$name" $value
+}
 ```
 
 ## The controlled failure
@@ -37,8 +52,19 @@ for an event that doesn't exist, with the same email route. When its failure
 email has arrived, deploy again without the variable: Checkly removes the
 temporary check, and the real one keeps running.
 
+In Git Bash:
+
 ```
 TEMPORARY_FAILURE=1 npx checkly deploy --force
+npx checkly deploy --force
+```
+
+In PowerShell:
+
+```
+$env:TEMPORARY_FAILURE = '1'
+npx checkly deploy --force
+Remove-Item env:TEMPORARY_FAILURE
 npx checkly deploy --force
 ```
 
