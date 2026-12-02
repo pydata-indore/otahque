@@ -24,9 +24,9 @@ It needs the code from Chapter 54 on: Daphne serves it.
 3. Connect the `app` service to this repository and branch, then deploy.
 4. Open the `zerops.app` subdomain. The event list shows the sample events.
 5. For a domain of your own, such as `app.otahque.tech`: add it to the
-   service in Zerops, set `DEMO_URL` to `https://app.otahque.tech`, and set
-   `DEMO_EXTRA_HOSTS` to the `zerops.app` host, so both addresses work.
-   Links in emails use `DEMO_URL`.
+   service in Zerops, then set the variable `DEMO_URL` to
+   `https://app.otahque.tech` in the GUI. The `zerops.app` address keeps
+   working too, and links in emails use `DEMO_URL`.
 
 On each new version, `migrate` and `ensure_groups` run once. `seed_demo` runs
 only on the first deployment. `collectstatic` runs in each container. The web

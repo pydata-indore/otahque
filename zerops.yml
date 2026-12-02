@@ -7,19 +7,9 @@ zerops:
       base: python@3.14
       buildCommands:
         - echo "Nothing to build: site.css is committed."
-      deployFiles:
-        - accounts
-        - audit
-        - config
-        - deploy
-        - events
-        - registrations
-        - static
-        - templates
-        - manage.py
-        - pyproject.toml
-        - uv.lock
-        - .python-version
+      # The whole repository, so no app is ever left out;
+      # node_modules and .env are not in Git, so not here.
+      deployFiles: ./
       addToRunPrepare:
         - pyproject.toml
         - uv.lock
@@ -43,7 +33,9 @@ zerops:
           -r deploy/zerops/requirements.txt
       envVariables:
         DJANGO_SETTINGS_MODULE: deploy.zerops.settings
-        DEMO_URL: ${zeropsSubdomain}
+        # The zerops.app address. For a domain of your own,
+        # set DEMO_URL in the GUI (deploy/zerops/README.md).
+        PREVIEW_SUBDOMAIN: ${zeropsSubdomain}
         DJANGO_MAILER: console
         DJANGO_SUPPORT_EMAIL: support@otahque.example
         DJANGO_FROM_EMAIL: noreply@otahque.example
