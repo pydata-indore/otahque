@@ -1,3 +1,1 @@
-from django.shortcuts import render
-
-# Create your views here.
+"""The live app's pages are the events app's; it has none."""

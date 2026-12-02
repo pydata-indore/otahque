@@ -8,6 +8,14 @@ from integrations.tests.helpers import resolving_to
 HOOK = 'https://partner.example/hooks/'
 
 
+class PortTests(SimpleTestCase):
+    """A port the URL cannot hold is refused, not raised."""
+
+    def test_an_impossible_port_is_refused(self):
+        with self.assertRaises(ValidationError):
+            addresses.check('https://library.example:99999/')
+
+
 class AddressTests(SimpleTestCase):
     """Public addresses only, checked after resolving."""
 

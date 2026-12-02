@@ -83,7 +83,7 @@ listed in [docs/hackathon/](docs/hackathon/).
 ## Run it
 
 Once the code is merged, you need [uv](https://docs.astral.sh/uv/) 0.13.5. uv installs Python
-3.14.9 and the locked Django 6.1.2, python-decouple 3.8, and, from
+3.14.9 and the locked Django 6.1.3 (6.1.2 before Chapter 53), python-decouple 3.8, and, from
 Chapter 27, django-allauth 65.22.1 and disposable-email-domains
 0.0.295. Chapter 29 adds allauth's `mfa` extra (fido2 2.2.1 and
 qrcode 8.2), Chapter 31 django-phonenumber-field 9.0.0 with

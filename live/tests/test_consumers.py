@@ -8,8 +8,10 @@ messages are really sent; serialized_rollback puts the
 groups of the migrations back afterwards.
 """
 from functools import wraps
+from unittest import mock
 
 from asgiref.sync import sync_to_async
+from channels.layers import get_channel_layer
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth import logout
 from django.test import (
@@ -20,6 +22,7 @@ from django.utils import timezone
 from config.asgi import application
 from config.helpers import in_group
 from events.models import Event
+from live import consumers, groups
 from registrations.tests.test_registrations import (
     soon, verified,
 )
@@ -75,6 +78,27 @@ class ConsumerTests(TransactionTestCase):
         """Give member a place, committed; return it."""
         return await sync_to_async(self.event.register)(
             member, timezone.now())
+
+    @closing
+    async def test_access_news_is_heard_while_checking(self):
+        # The member's own group is joined before access is
+        # checked, so a change made meanwhile still arrives.
+        layer = get_channel_layer()
+        seen = []
+        check = consumers.allowed_groups
+
+        async def checking(event_id, user):
+            """Note who is in the member's group, then check."""
+            members = layer.groups.get(
+                groups.member(self.sai.pk), {})
+            seen.append(len(members))
+            return await check(event_id, user)
+
+        with mock.patch.object(consumers, 'allowed_groups',
+                               checking):
+            connected, _ = await self.open(self.sai)
+        self.assertTrue(connected)
+        self.assertEqual(seen, [1])
 
     @closing
     async def test_a_visitor_hears_places_left(self):

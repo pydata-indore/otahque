@@ -35,6 +35,19 @@ class RequestIDTests(TestCase):
         self.assertEqual(body, response['X-Request-ID'])
         self.assertEqual(current_id.get(), '-')
 
+    async def test_an_async_streamed_body_keeps_the_id(self):
+        async def view(request):
+            """Stream the id seen while the body is made."""
+            async def body():
+                yield current_id.get()
+            return StreamingHttpResponse(body())
+
+        request = RequestFactory().get('/')
+        response = await RequestIDMiddleware(view)(request)
+        parts = [part async for part in response]
+        self.assertEqual(b''.join(parts).decode(),
+                         response['X-Request-ID'])
+
     def test_a_streamed_body_restores_the_outer_id(self):
         request = RequestFactory().get('/')
         response = RequestIDMiddleware(streamed)(request)

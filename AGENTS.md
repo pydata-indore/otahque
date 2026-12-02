@@ -2,42 +2,45 @@
 
 ## Project
 
-Otahque is a Django 6.1.2 application that helps volunteer-led
-communities run recurring events. This repository is the code of the
-Otahque Django book: every merged change is printed in the book, so a
-beginner must be able to follow it. The code covers Chapters 6 to 54
-(project, settings, URLs, views, templates, static files, Tailwind
-CSS, daisyUI, the proposed data model in `docs/design/erd.md`, the
-`Event` model, the custom user `accounts.User`, their migrations, the
-ORM queries behind the event pages, registrations and organizer
-assignments, the validators and database constraints that keep their
-data valid, the named QuerySet methods the pages use, the admin site
-for events, registrations, organizer assignments and members, with a
+Otahque is a Django 6.1.3 application that helps volunteer-led
+communities run recurring events. This repository is the code of
+the Otahque Django book: every merged change is printed in the
+book, so a beginner must be able to follow it. The code covers
+Chapters 6 to 54 (project, settings, URLs, views, templates,
+static files, Tailwind CSS, daisyUI, the proposed data model in
+`docs/design/erd.md`, the `Event` model, the custom user
+`accounts.User`, their migrations, the ORM queries behind the
+event pages, registrations and organizer assignments, the
+validators and database constraints that keep their data valid,
+the named QuerySet methods the pages use, the admin site for
+events, registrations, organizer assignments and members, with a
 read-only audit log, the pages where an organizer creates, edits,
-publishes, cancels, deletes, and copies an event, members' sign-up,
-sign-in, and profile through django-allauth, the session, cookies, and
-viewer's time zone that each visit keeps, password rules, password
-reset, sign-in codes, and two-factor sign-in, groups, organizer
-access, and an audit trail of event actions, registration and
-cancellation with an attendee list, the move to PostgreSQL 18, row
-locks for the last place and stale-edit versions, test packages with
-coverage, an acceptance trace, and CI on PostgreSQL, the event and
-details pages as class-based views, list and detail views with filters
-and pagination, generic editing views with an access mixin, each
-event's own registration questions, built with formsets, request ids,
-sign-in by default, and styled error pages, system checks and one
-profile per member, management commands, a fixture round trip, and a
-safe CSV download, safe picture uploads served by one checked view,
-email to members from one text-and-HTML template, email sent by a
-background task with retries and reminders, htmx swaps that keep every
-page working without JavaScript, waitlists, check-in codes, and
-attendance, an API written as a contract, with problem details, ETags,
-and CORS, Django REST framework serializers, with one edit path for
-the page and the API, API viewsets and routers, API authentication and
-permissions, API filtering, pagination, throttling, and documentation,
-signed webhooks to partners, retried and sent only to public
-addresses, async views and middleware under ASGI, served by Daphne,
-and live updates over WebSockets with Channels).
+publishes, cancels, deletes, and copies an event, members'
+sign-up, sign-in, and profile through django-allauth, the
+session, cookies, and viewer's time zone that each visit keeps,
+password rules, password reset, sign-in codes, and two-factor
+sign-in, groups, organizer access, and an audit trail of event
+actions, registration and cancellation with an attendee list, the
+move to PostgreSQL 18, row locks for the last place and
+stale-edit versions, test packages with coverage, an acceptance
+trace, and CI on PostgreSQL, the event and details pages as
+class-based views, list and detail views with filters and
+pagination, generic editing views with an access mixin, each
+event's own registration questions, built with formsets, request
+ids, sign-in by default, and styled error pages, system checks
+and one profile per member, management commands, a fixture round
+trip, and a safe CSV download, safe picture uploads served by one
+checked view, email to members from one text-and-HTML template,
+email sent by a background task with retries and reminders, htmx
+swaps that keep every page working without JavaScript, waitlists,
+check-in codes, and attendance, an API written as a contract,
+with problem details, ETags, and CORS, Django REST framework
+serializers, with one edit path for the page and the API, API
+viewsets and routers, API authentication and permissions, API
+filtering, pagination, throttling, and documentation, signed
+webhooks to partners, retried and sent only to public addresses,
+async views and middleware under ASGI, served by Daphne, and live
+updates over WebSockets with Channels).
 Data lives only in each reader's own database (`db.sqlite3`, or
 PostgreSQL from Chapter 32), never in Git;
 the event lists show the published events saved there. An event's

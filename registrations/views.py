@@ -5,6 +5,7 @@ from asgiref.sync import sync_to_async
 from django.contrib import messages
 from django.contrib.humanize.templatetags.humanize import ordinal
 from django.core.exceptions import ValidationError
+from django.core.handlers.asgi import ASGIRequest
 from django.http import StreamingHttpResponse
 from django.shortcuts import (
     get_object_or_404, redirect, render,
@@ -33,7 +34,9 @@ from events.views import deny, page_numbers, registration_panel
 from .codes import qr_svg
 from .forms import DetailsForm, MyPlacesForm
 from .models import CheckIn, Registration, WaitlistEntry
-from .table import columns, csv_lines, extra_cells
+from .table import (
+    columns, csv_lines, extra_cells, lines,
+)
 
 Action = AuditEvent.Action
 log = logging.getLogger('otahque.registrations')
@@ -460,20 +463,21 @@ class AttendeesDownloadView(View):
             await sync_to_async(record)(
                 user, Action.DOWNLOAD_ATTENDEES, event,
                 rows=len(places))
+        if isinstance(request, ASGIRequest):
+            content = csv_lines(event, places)
+        else:
+            # A WSGI server reads only sync iterators; given
+            # an async one, Django would build the file whole.
+            facts, questions = await sync_to_async(columns)(
+                event)
+            content = lines(event, places, facts, questions)
         response = StreamingHttpResponse(
-            csv_lines(event, each(places)),
-            content_type='text/csv; charset=utf-8',
+            content, content_type='text/csv; charset=utf-8',
         )
         response['Content-Disposition'] = (
             f'attachment; filename="attendees-{event.pk}.csv"'
         )
         return response
-
-
-async def each(items):
-    """Yield items one by one, for an async for."""
-    for item in items:
-        yield item
 
 
 # Chapter 46: the waitlist.
