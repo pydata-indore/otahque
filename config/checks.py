@@ -1,12 +1,10 @@
-"""Otahque's own system checks (Chapter 40).
-
-Django runs every registered check before runserver,
-migrate, and the tests, and on manage.py check. Checks
-registered with deploy=True run only on check --deploy,
-the command a release runs (Chapter 63): they describe
-production settings, which a laptop and the tests do
-not have.
-"""
+"""Otahque's own system checks (Chapter 40)."""
+# Django runs every registered check before runserver,
+# migrate, and the tests, and on manage.py check. Checks
+# registered with deploy=True run only on check --deploy,
+# the command a release runs (Chapter 63): they describe
+# production settings, which a laptop and the tests do
+# not have.
 from django.conf import settings
 from django.core.checks import Error, Warning, register
 

@@ -1,15 +1,13 @@
-"""Give existing members places in an event, from a CSV file.
-
-Chapter 41. Usage:
-    uv run python manage.py import_registrations 7 people.csv
-    ... --dry-run    to see each row's outcome, saving nothing
-
-The file needs an email column; other columns are read
-but not used. Each address must belong to a member with
-a confirmed email: no account is ever created. Every
-rule of Event.register() holds except the registration
-window, and each place made is marked source=import.
-"""
+"""Give existing members places in an event, from a CSV file."""
+# Chapter 41. Usage:
+#     uv run python manage.py import_registrations 7 people.csv
+#     ... --dry-run    to see each row's outcome, saving nothing
+#
+# The file needs an email column; other columns are read
+# but not used. Each address must belong to a member with
+# a confirmed email: no account is ever created. Every
+# rule of Event.register() holds except the registration
+# window, and each place made is marked source=import.
 import csv
 from pathlib import Path
 
@@ -37,7 +35,9 @@ def read_rows(path):
         raise CommandError('The file is larger than 1 MB.')
     try:
         with path.open(encoding='utf-8-sig', newline='') as f:
-            reader = csv.DictReader(f)
+            # strict: an unclosed quote is an error, not a
+            # field that swallows the lines after it.
+            reader = csv.DictReader(f, strict=True)
             fields = [n.strip().lower()
                       for n in reader.fieldnames or []]
             if 'email' not in fields:

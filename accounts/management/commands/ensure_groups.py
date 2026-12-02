@@ -1,9 +1,7 @@
-"""Create Otahque's groups, or put back their permissions.
-
-Chapter 41. Usage:
-    uv run python manage.py ensure_groups --check
-    uv run python manage.py ensure_groups
-"""
+"""Create Otahque's groups, or put back their permissions."""
+# Chapter 41. Usage:
+#     uv run python manage.py ensure_groups --check
+#     uv run python manage.py ensure_groups
 from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction

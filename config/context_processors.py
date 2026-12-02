@@ -1,8 +1,6 @@
-"""Values every template may use (Chapter 39).
-
-A context processor runs for every page, so these read
-settings and the request only: no database queries.
-"""
+"""Values every template may use (Chapter 39)."""
+# A context processor runs for every page, so these read
+# settings and the request only: no database queries.
 from django.conf import settings
 
 

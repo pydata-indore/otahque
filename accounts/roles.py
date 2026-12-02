@@ -1,11 +1,9 @@
-"""The groups Otahque expects, with their permissions.
-
-Chapter 41: one list, read by the ensure_groups command
-and by the tests. The migration that first made the
-groups (accounts/migrations/0004_groups.py) keeps its own
-copy, because a migration must not import application
-code: it describes the database as it was then.
-"""
+"""The groups Otahque expects, with their permissions."""
+# Chapter 41: one list, read by the ensure_groups command
+# and by the tests. The migration that first made the
+# groups (accounts/migrations/0004_groups.py) keeps its own
+# copy, because a migration must not import application
+# code: it describes the database as it was then.
 GROUPS = {
     'Organizers': [
         'events.add_event', 'events.change_event',

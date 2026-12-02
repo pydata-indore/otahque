@@ -32,8 +32,10 @@ Read each row's outcome. Then run it again without
 | refused: full               | Capacity reached          |
 | refused: answers_needed     | They register on the site |
 | refused: not_published      | Publish the event first   |
+| refused: started            | The event has started     |
 
-The registration window is ignored; capacity is not.
+The registration window is ignored; the start and
+capacity are not.
 The command exits with an error when any row is refused,
 after saving the rows that were imported. A second run
 of the same file imports nothing new.
