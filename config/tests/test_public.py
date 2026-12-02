@@ -22,9 +22,10 @@ from rest_framework.permissions import AllowAny
 from config.helpers import save_event
 
 # The pages anyone may open, signed in or not.
-PUBLIC = {'events:home', 'events:list', 'events:detail',
-          'media', 'developers', 'api:event_list',
-          'api:event_detail', 'api:openapi', 'api:not_found'}
+PUBLIC = {'events:home', 'events:about', 'events:list',
+          'events:detail', 'media', 'developers',
+          'api:event_list', 'api:event_detail', 'api:openapi',
+          'api:not_found'}
 
 
 def own_pages():

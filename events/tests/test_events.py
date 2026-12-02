@@ -62,7 +62,7 @@ class RoutingTests(TestCase):
     def test_home(self):
         response = self.client.get('/')
         self.assertContains(
-            response, 'Make room for the next gathering.'
+            response, 'A home for the communities that'
         )
         self.assertContains(response, 'Browse all events')
         self.assertEqual(reverse('events:home'), '/')
@@ -85,6 +85,16 @@ class RoutingTests(TestCase):
             views.EventListView,
         )
 
+    def test_about_page(self):
+        response = self.client.get('/about/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'About Otahque')
+        self.assertContains(
+            response, 'How organizer access works'
+        )
+        self.assertEqual(reverse('events:about'), '/about/')
+
     def test_unknown_path(self):
         response = self.client.get('/does-not-exist/')
         self.assertEqual(response.status_code, 404)
@@ -92,6 +102,31 @@ class RoutingTests(TestCase):
 
 class HomePageTests(TestCase):
     """The homepage features real upcoming events."""
+
+    def test_home_explains_the_project_and_its_workflow(self):
+        response = self.client.get('/')
+
+        self.assertContains(
+            response,
+            'A home for the communities that',
+        )
+        self.assertContains(
+            response, 'bring people together.'
+        )
+        self.assertContains(
+            response, 'Built for volunteer teams'
+        )
+        self.assertContains(
+            response, 'One connected workflow'
+        )
+        self.assertContains(
+            response, 'Welcome registrations'
+        )
+        self.assertContains(
+            response, 'Make event day run smoothly'
+        )
+        self.assertContains(response, 'data-home-scene')
+        self.assertContains(response, 'otahque/home.js')
 
     def test_home_shows_three_soonest_public_events(self):
         now = timezone.now()
@@ -2845,6 +2880,12 @@ class OrganizerPageTests(TestCase):
 
     def test_changes_need_a_recent_sign_in(self):
         self.client.force_login(self.admin)
+        overview = self.client.get(
+            reverse('events:organizer_events')
+        )
+        self.assertContains(
+            overview, 'active account and is in'
+        )
         self.assertContains(self.client.get(self.url),
                             'Add an organizer')
         response = self.client.post(
