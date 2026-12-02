@@ -88,7 +88,8 @@ class FilterTests(TestCase):
     def test_an_unencoded_plus_is_explained(self):
         page = APIClient().get(
             f'{EVENTS}?starts_after=2027-01-01T09:00+05:30')
-        self.assertIn('%2B', page.json()['errors'][0]['detail'])
+        detail = page.json()['errors'][0]['detail']
+        self.assertIn('Encode it as %2B,', detail)
         page = APIClient().get(
             f'{EVENTS}?starts_after=2027-01-01T09:00%2B05:30')
         self.assertEqual(page.status_code, 200)

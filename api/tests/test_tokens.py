@@ -5,6 +5,8 @@ stored as a hash. Sent as Authorization: Bearer, it acts
 for its owner within its scopes, and a bad one is 401.
 The audit trail names the token behind each change.
 """
+from unittest import mock
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import connection
@@ -22,6 +24,7 @@ from api.models import digest
 from api.tests.test_mine import ready
 from api.tests.test_writes import MINE
 from audit.models import AuditEvent
+from events.models import REASONS
 from config.helpers import SAI_PASSWORD, in_group
 from registrations.tests.test_registrations import verified
 
@@ -349,6 +352,17 @@ class PageTests(Tokens):
         self.assertFalse(token.is_active())
         self.assertTrue(AuditEvent.objects.filter(
             action='revoke_token', token=None).exists())
+
+    def test_a_busy_revoke_says_so(self):
+        token, _ = self.token()
+        self.confirm(self.sam)
+        busy = ValidationError(REASONS['busy'])
+        with mock.patch.object(Token, 'revoke',
+                               side_effect=busy):
+            page = self.client.post(
+                reverse('revoke_token', args=[token.pk]),
+                follow=True)
+        self.assertContains(page, REASONS['busy'])
 
     def test_the_profile_links_it_for_organizers(self):
         profile = reverse('accounts:profile')

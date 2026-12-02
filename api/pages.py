@@ -68,6 +68,11 @@ def revoke_token(request, token_id):
     """
     token = get_object_or_404(request.user.tokens,
                               pk=token_id)
-    token.revoke(request.user)
-    messages.success(request, f'Token {token.name} revoked.')
+    try:
+        token.revoke(request.user)
+    except ValidationError as error:
+        # Busy: the token's row stayed locked (rule 8).
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, f'Token {token.name} revoked.')
     return redirect('tokens')
