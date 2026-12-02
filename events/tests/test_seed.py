@@ -1,6 +1,7 @@
 """seed_demo makes the same community each time (Chapter 41)."""
 import io
 import os
+from datetime import timedelta
 from unittest import mock
 
 from django.core.management import call_command
@@ -12,6 +13,9 @@ from django.utils import timezone
 from accounts.models import User
 from events.models import Event
 from registrations.models import Registration
+from registrations.tests.test_registrations import (
+    soon, verified,
+)
 
 PASSWORD = 'not-a-real-demo-password-41'
 
@@ -102,6 +106,20 @@ class DemoStatesTests(TestCase):
 
 class SafetyTests(TestCase):
     """Only where it belongs, and the password never shown."""
+
+    def test_real_members_places_are_left_alone(self):
+        # A real event, later than every demo one, with a
+        # place taken before now.
+        starts = timezone.now() + timedelta(days=90)
+        event = soon(starts_at=starts,
+                     ends_at=starts + timedelta(hours=2),
+                     registration_closes_at=starts,
+                     cancellation_deadline=starts)
+        place = event.register(verified('sai@example.org'),
+                               timezone.now())
+        seed(preview=True)
+        place.refresh_from_db()
+        self.assertEqual(place.status, 'active')
 
     @override_settings(DEBUG=False)
     def test_refused_with_debug_off(self):

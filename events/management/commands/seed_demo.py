@@ -88,6 +88,7 @@ class Command(BaseCommand):
             for member in members[:organizers]:
                 member.groups.add(group)
             places = 0
+            made_ids = []
             for n in range(events_wanted):
                 location, zone = PLACES[n % len(PLACES)]
                 starts = today + timedelta(
@@ -103,6 +104,7 @@ class Command(BaseCommand):
                     cancellation_deadline=starts,
                 )
                 event.add_organizer(members[n % organizers])
+                made_ids.append(event.pk)
                 taken = chance.sample(
                     members[organizers:],
                     k=min(event.capacity - 2,
@@ -120,7 +122,8 @@ class Command(BaseCommand):
             # After the loop, so its choices, and so its events,
             # are the same as before these were added (#151).
             made = events_wanted + more_states(
-                chance, today, members[0], events_wanted)
+                chance, today, members[0], events_wanted,
+                made_ids)
             password = config('OTAHQUE_DEMO_PASSWORD',
                               default='')
             if password:
@@ -138,8 +141,10 @@ class Command(BaseCommand):
             'set OTAHQUE_DEMO_PASSWORD to let them.')
 
 
-def more_states(chance, today, organizer, count):
+def more_states(chance, today, organizer, count, made):
     """Add a draft, a cancelled event, and cancelled places.
+
+    made holds the ids of the events this run made.
 
     Return how many events it made. Up to two places are
     given back, so lists show both kinds.
@@ -158,17 +163,21 @@ def more_states(chance, today, organizer, count):
             cancellation_deadline=starts,
         )
         event.add_organizer(organizer)
-    # Places given back, on the latest event that has places
-    # registered by now (by start, then id, so a tie cannot
-    # change the choice). Each is cancelled between its
-    # registration and the earlier of now and the start: a
-    # sample place may be dated after today.
+    # Places given back: only demo members' places on the
+    # events this run made, never anyone else's. On the
+    # latest such event with places registered by now (by
+    # start, then id, so a tie cannot change the choice),
+    # each is cancelled between its registration and the
+    # earlier of now and the start: a sample place may be
+    # dated after today.
     now = timezone.now()
     for event in Event.objects.filter(
-            status=Event.Status.PUBLISHED,
+            pk__in=made, status=Event.Status.PUBLISHED,
     ).order_by('-starts_at', 'pk'):
         places = list(event.registrations.filter(
-            registered_at__lt=now).order_by('pk'))
+            registered_at__lt=now,
+            member__email__endswith=f'@{DOMAIN}',
+        ).order_by('pk'))
         if places:
             break
     else:
