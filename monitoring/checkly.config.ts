@@ -10,10 +10,10 @@ export default defineConfig({
   checks: {
     // Playwright 1.58.2 on Node 24, as package.json pins.
     runtimeId: '2026.04',
-    // The Hobby plan allows 1,000 browser runs a month:
-    // every 30 minutes from one place is about 1,440, so
-    // after the hackathon this becomes EVERY_1H.
-    frequency: Frequency.EVERY_30M,
+    // The Hobby plan allows 1,000 browser runs a month, hard
+    // capped: hourly from one place is about 720, every 30
+    // minutes (about 1,440) would stop before month-end.
+    frequency: Frequency.EVERY_1H,
     // Near Zerops' Prague region.
     locations: ['eu-central-1'],
     tags: ['otahque', 'preview', 'nonproduction'],
