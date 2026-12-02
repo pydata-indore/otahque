@@ -5,22 +5,29 @@
 from urllib.parse import urlsplit
 
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 from config.settings import *  # noqa: F401,F403
 from config.settings import BASE_DIR, MIDDLEWARE
 
-# The demo's public address, such as
-# https://app-1234-8000.prg1.zerops.app (Zerops sets it).
-_url = config('DEMO_URL')
-if '://' not in _url:
-    _url = f'https://{_url}'
-_host = urlsplit(_url).hostname
 
-# Other addresses that also reach the demo, comma separated,
-# such as the zerops.app one once app.otahque.tech is DEMO_URL.
-_also = [h.strip() for h in
-         config('DEMO_EXTRA_HOSTS', default='').split(',')
-         if h.strip()]
+def _host_of(url):
+    """Return the host of an address, with or without https."""
+    if '://' not in url:
+        url = f'https://{url}'
+    return urlsplit(url).hostname
+
+
+# The zerops.app address Zerops gives the service, such as
+# https://app-1234-8000.prg1.zerops.app. DEMO_URL, set in
+# the GUI, names a domain of its own, such as
+# https://app.otahque.tech; links in emails use it.
+_subdomain = _host_of(config('PREVIEW_SUBDOMAIN', default=''))
+_host = _host_of(config('DEMO_URL', default='')) or _subdomain
+if not _host:
+    raise ImproperlyConfigured(
+        'Set DEMO_URL or PREVIEW_SUBDOMAIN for the preview.')
+_also = [h for h in (_subdomain,) if h and h != _host]
 
 ALLOWED_HOSTS = [_host, *_also]
 SITE_URL = f'https://{_host}'
