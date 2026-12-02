@@ -650,6 +650,21 @@
     text-decoration: underline;
   }
 
+  /* Chapter 49: an event's API address on My events. */
+  .api-address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .api-address code {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-200);
+    overflow-wrap: anywhere;
+  }
+
   .form-actions {
     display: flex;
     flex-wrap: wrap;

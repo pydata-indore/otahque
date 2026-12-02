@@ -2732,6 +2732,11 @@
       --btn-p: 0.75rem;
       --size: calc(var(--size-field, 0.25rem) * 8);
     }
+    .btn-xs {
+      --fontsize: 0.6875rem;
+      --btn-p: 0.5rem;
+      --size: calc(var(--size-field, 0.25rem) * 6);
+    }
     .badge-error {
       --badge-color: var(--color-error);
       --badge-fg: var(--color-error-content);
@@ -3319,6 +3324,19 @@
   .error-summary a {
     color: var(--color-error);
     text-decoration: underline;
+  }
+  .api-address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .api-address code {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-200);
+    overflow-wrap: anywhere;
   }
   .form-actions {
     display: flex;

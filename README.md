@@ -54,6 +54,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Waitlists, check-in, and registration state transitions | 46 | Written during the hackathon; chapter drafted |
 | API design and HTTP contracts | 47 | Written during the hackathon; chapter drafted |
 | DRF serializers and validation | 48 | Written during the hackathon; chapter drafted |
+| API views, generic views, viewsets, and routers | 49 | Written during the hackathon; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

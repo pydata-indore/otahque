@@ -2,7 +2,10 @@
 
 Chapter 47. What Otahque promises programs that read its
 events, and, later, organizers' programs that change them.
-The machine-readable copy is `docs/api/openapi.yaml`.
+The machine-readable copy is `docs/api/openapi.yaml`,
+made from the code since Chapter 49:
+`uv run python manage.py spectacular --file
+docs/api/openapi.yaml`.
 
 ## Who it serves
 
@@ -119,7 +122,7 @@ on the developers page.
 The organizer's own events live at `/api/v1/my/events/`,
 for members signed in who organize them: with the site's
 session since Chapter 48, with a token from Chapter 50.
-The list, publish, cancel, and DELETE arrive in Chapter 49.
+Members who organize nothing get 403 from the list.
 
 | Method | Address | Does |
 |---|---|---|
@@ -149,7 +152,11 @@ The list, publish, cancel, and DELETE arrive in Chapter 49.
   would do, and saves nothing: `{"dry_run": true,
   "event": {...}, "effects": {"changed": [...],
   "promoted": 1, "emails": 3}}` (a new draft has no
-  effects, and its `id` is null).
+  effects, and its `id` is null). Publish and cancel
+  report `{"emails": n}`, the members a cancel tells;
+  DELETE reports `{"deleted": id}`.
+- Publish refuses a draft that is not ready, and DELETE
+  anything but a draft, with 422 and the reasons.
 - Fields that may not be set (`status`, `version`,
   `organizers`) are refused by name, not ignored.
 - Every write goes through the same rules and records as

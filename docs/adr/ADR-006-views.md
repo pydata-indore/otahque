@@ -175,3 +175,30 @@ declare it, and Chapter 39's middleware does the same.
   registrations/table.py for the columns.
 - AttendeesDownloadView is a View with get() only:
   GET, HEAD, and OPTIONS, as the list.
+
+## Update, Chapter 49: API views
+
+- Context: the API has two kinds of resource. Public
+  reads (the event list and one event) answer GET only;
+  the organizer's own events answer list, create, read,
+  change, publish, cancel, and delete.
+- Options compared, against the same tests: APIView with
+  hand-written methods; DRF generic views, one per
+  address; a ModelViewSet with DefaultRouter.
+- Decision (D49.1): public reads stay generic views
+  (PublicRead), with http_method_names = ['get', 'head'].
+  The organizer's events are one GenericViewSet with only
+  the actions the contract lists, routed by SimpleRouter:
+  no PUT, no format-suffix addresses, no API root, and
+  DELETE only through delete_by(), which refuses anything
+  but a draft. Each action calls the model method the
+  site's page calls (Chapters 48 and 49).
+- Not chosen: ModelViewSet with DefaultRouter. With no
+  more than the project's defaults, it let a signed-in
+  member who organizes nothing delete a published event
+  (204), answered PUT, and added addresses nobody planned:
+  format suffixes (.json) and an API root.
+- Rule: every API view states its methods; a router only
+  routes actions a viewset defines.
+- Revisit: if the API grows to many resources with the
+  same actions, where a ModelViewSet's defaults fit.

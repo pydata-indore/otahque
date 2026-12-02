@@ -2,298 +2,558 @@ openapi: 3.1.0
 info:
   title: Otahque API
   version: 1.0.0
-  summary: Community events, for other programs.
-  description: >-
-    Read Otahque's published and cancelled events; manage
-    your own events if you organize them. Times are UTC;
-    show them in each event's timezone. The rules are in
-    docs/api/contract.md.
-servers:
-  - url: /api/v1
+  description: Read Otahque's published and cancelled events; manage your own events
+    if you organize them. Times are UTC; show them in each event's timezone. The rules
+    are in docs/api/contract.md.
 paths:
   /events/:
     get:
       operationId: listEvents
+      description: 'Send the list, as {"results": [...]}.'
       summary: List events that have not ended yet.
-      description: >-
-        Published and cancelled events whose end is still
-        to come, soonest start first. Drafts never appear.
+      tags:
+      - events
+      security:
+      - cookieAuth: []
+      - {}
       responses:
         '200':
-          description: The events.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                type: object
-                required: [results]
-                properties:
-                  results:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Event'
-        '304':
-          $ref: '#/components/responses/NotModified'
+                $ref: '#/components/schemas/EventList'
+          description: ''
         '405':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '406':
-          $ref: '#/components/responses/Problem'
-  /events/{id}/:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+  /events/{event_id}/:
     get:
       operationId: getEvent
+      description: Send the event, or a problem 404.
       summary: Read one published or cancelled event.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - cookieAuth: []
+      - {}
       responses:
         '200':
-          description: The event.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Event'
-        '304':
-          $ref: '#/components/responses/NotModified'
+          description: ''
         '404':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '405':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '406':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
   /my/events/:
+    get:
+      operationId: listMyEvents
+      description: 'GET: my events, drafts first; 403 for members.'
+      summary: List the events you organize, drafts too.
+      tags:
+      - my
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyEventList'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
     post:
       operationId: createDraft
+      description: 'POST: save a draft by the requester.'
       summary: Create a draft event that you organize.
-      description: >-
-        Checked by the same rules as the site's form. Times
-        must carry an offset. Add ?dry_run=true to check it
-        without saving.
-      security:
-        - session: []
       parameters:
-        - $ref: '#/components/parameters/DryRun'
+      - in: query
+        name: dry_run
+        schema:
+          type: boolean
+        description: 'true: check it, report what it would do, and save nothing.'
+      tags:
+      - my
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/EventWrite'
+        required: true
+      security:
+      - cookieAuth: []
       responses:
         '201':
-          description: The draft, with its ETag.
-          headers:
-            ETag:
-              $ref: '#/components/headers/Version'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyEvent'
-        '200':
-          description: A dry run; nothing was saved.
+          description: ''
         '403':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '422':
-          $ref: '#/components/responses/Invalid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invalid'
+          description: Invalid fields, each pointed at.
   /my/events/{id}/:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
     get:
       operationId: getMyEvent
-      summary: Read one of your events, drafts included.
+      description: 'GET one: the event, with its version as ETag.'
+      summary: Read one of your events; its ETag is its version.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - my
       security:
-        - session: []
+      - cookieAuth: []
       responses:
         '200':
-          description: The event; its ETag is its version.
-          headers:
-            ETag:
-              $ref: '#/components/headers/Version'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyEvent'
+          description: ''
         '403':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '404':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
     patch:
       operationId: changeMyEvent
+      description: Send the ETag you read in If-Match. A new timezone needs starts_at
+        and ends_at too. A higher capacity gives places to waiting members; a new
+        time or place emails members holding places.
       summary: Change some fields of one of your events.
-      description: >-
-        Send the ETag you read in If-Match. A new timezone
-        needs starts_at and ends_at too. Members holding
-        places are emailed about a new time or place, and a
-        higher capacity gives places to waiting members.
-        Add ?dry_run=true to see those effects first.
-      security:
-        - session: []
       parameters:
-        - $ref: '#/components/parameters/DryRun'
-        - name: If-Match
-          in: header
-          required: true
-          schema:
-            type: string
-          example: '"v3"'
-      requestBody:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The ETag you read, such as "v3".
         required: true
+      - in: query
+        name: dry_run
+        schema:
+          type: boolean
+        description: 'true: check it, report what it would do, and save nothing.'
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - my
+      requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EventWrite'
+              $ref: '#/components/schemas/PatchedEventWrite'
+      security:
+      - cookieAuth: []
       responses:
         '200':
-          description: The changed event, or a dry run.
-          headers:
-            ETag:
-              $ref: '#/components/headers/Version'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyEvent'
+          description: ''
         '403':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '404':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '412':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
         '422':
-          $ref: '#/components/responses/Invalid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invalid'
+          description: Invalid fields, each pointed at.
         '428':
-          $ref: '#/components/responses/Problem'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+    delete:
+      operationId: deleteDraft
+      description: 'DELETE: remove a draft; anything else refused.'
+      summary: Delete one of your drafts.
+      parameters:
+      - in: query
+        name: dry_run
+        schema:
+          type: boolean
+        description: 'true: check it, report what it would do, and save nothing.'
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - my
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invalid'
+          description: Invalid fields, each pointed at.
+  /my/events/{id}/cancel/:
+    post:
+      operationId: cancelMyEvent
+      description: Every member holding a place is emailed. Try it with dry_run first.
+      summary: Cancel one of your published events.
+      parameters:
+      - in: query
+        name: dry_run
+        schema:
+          type: boolean
+        description: 'true: check it, report what it would do, and save nothing.'
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - my
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEvent'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invalid'
+          description: Invalid fields, each pointed at.
+  /my/events/{id}/publish/:
+    post:
+      operationId: publishMyEvent
+      description: 'POST .../publish/: publish a draft that is ready.'
+      summary: Publish one of your drafts, if it is ready.
+      parameters:
+      - in: query
+        name: dry_run
+        schema:
+          type: boolean
+        description: 'true: check it, report what it would do, and save nothing.'
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - my
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEvent'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: What went wrong (RFC 9457).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invalid'
+          description: Invalid fields, each pointed at.
 components:
-  securitySchemes:
-    session:
-      type: apiKey
-      in: cookie
-      name: sessionid
-      description: >-
-        The site's session, with its CSRF token on writes.
-        Tokens for programs arrive in Chapter 50.
-  parameters:
-    DryRun:
-      name: dry_run
-      in: query
-      required: false
-      description: true to check the write and save nothing.
-      schema:
-        type: boolean
-  headers:
-    Version:
-      description: >-
-        The event's version, such as "v3". Send it back in
-        If-Match to change the event.
-      schema:
-        type: string
-    ETag:
-      description: >-
-        A hash of the body. Send it as If-None-Match to get
-        304 while nothing has changed.
-      schema:
-        type: string
-  responses:
-    NotModified:
-      description: Nothing changed since the ETag you sent.
-    Problem:
-      description: What went wrong (RFC 9457).
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/Problem'
-    Invalid:
-      description: Invalid fields, each with a JSON Pointer.
-      content:
-        application/problem+json:
-          schema:
-            allOf:
-              - $ref: '#/components/schemas/Problem'
-              - type: object
-                required: [errors]
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: object
-                      required: [pointer, detail]
-                      properties:
-                        pointer:
-                          type: string
-                          example: '#/capacity'
-                        detail:
-                          type: string
   schemas:
     Event:
       type: object
-      required: [id, title, description, starts_at, ends_at,
-                 timezone, location, status, capacity,
-                 places_left, registration_opens_at,
-                 registration_closes_at,
-                 cancellation_deadline, organizers, cover,
-                 url]
+      description: An event as the public API shows it (Chapter 47).
       properties:
         id:
           type: integer
+          readOnly: true
         title:
           type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        capacity:
+          type: integer
+          readOnly: true
+        places_left:
+          type: integer
+          description: Return the places left, never below 0.
+          readOnly: true
+        registration_opens_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          title: Registration opens
+          description: 'Blank: when the event is published.'
+        registration_closes_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          title: Registration closes
+          description: Needed to publish; by the start.
+        cancellation_deadline:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          description: Needed to publish; by the start. Later cancellations count
+            as late.
+        organizers:
+          type: array
+          items:
+            type: string
+          description: Return the current organizers' display names.
+          readOnly: true
+        cover:
+          type:
+          - string
+          - 'null'
+          description: Return the cover's full address, or None.
+          readOnly: true
+        url:
+          type: string
+          description: Return the full address of the event's page.
+          readOnly: true
+      required:
+      - cancellation_deadline
+      - capacity
+      - cover
+      - description
+      - ends_at
+      - id
+      - location
+      - organizers
+      - places_left
+      - registration_closes_at
+      - registration_opens_at
+      - starts_at
+      - status
+      - timezone
+      - title
+      - url
+    EventList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+      required:
+      - results
+    EventWrite:
+      type: object
+      description: |-
+        What a client may send to create or change an event.
+
+        Unknown and read-only fields are refused by name, not
+        ignored as DRF would; times need an offset; and a new
+        time zone must come with the times it changes.
+      properties:
+        title:
+          type: string
+          maxLength: 200
         description:
           type: string
         starts_at:
           type: string
           format: date-time
-          description: UTC, ending in Z.
         ends_at:
           type: string
           format: date-time
         timezone:
           type: string
-          description: The venue's zone, such as Asia/Kolkata.
+          maxLength: 64
         location:
           type: string
-        status:
-          type: string
-          enum: [published, cancelled]
+          maxLength: 200
         capacity:
           type: integer
-        places_left:
-          type: integer
-          minimum: 0
-          description: A snapshot, when the event was read.
         registration_opens_at:
-          type: [string, 'null']
+          type:
+          - string
+          - 'null'
           format: date-time
+          title: Registration opens
+          description: 'Blank: when the event is published.'
         registration_closes_at:
-          type: [string, 'null']
+          type:
+          - string
+          - 'null'
           format: date-time
+          title: Registration closes
+          description: Needed to publish; by the start.
         cancellation_deadline:
-          type: [string, 'null']
+          type:
+          - string
+          - 'null'
           format: date-time
-        organizers:
-          type: array
-          items:
-            type: string
-          description: Current organizers' display names.
-        cover:
-          type: [string, 'null']
-          format: uri
-        url:
-          type: string
-          format: uri
-          description: The event's page on Otahque.
-    Problem:
+          description: Needed to publish; by the start. Later cancellations count
+            as late.
+      required:
+      - capacity
+      - ends_at
+      - location
+      - starts_at
+      - timezone
+      - title
+    FieldError:
       type: object
-      required: [type, title, status]
+      description: One item of a 422 problem's errors list.
+      properties:
+        pointer:
+          type: string
+          description: 'A JSON Pointer, such as #/capacity.'
+        detail:
+          type: string
+      required:
+      - detail
+      - pointer
+    Invalid:
+      type: object
+      description: 'A 422 problem: invalid fields, each one pointed at.'
       properties:
         type:
           type: string
@@ -303,50 +563,186 @@ components:
           type: integer
         detail:
           type: string
-    EventWrite:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+      required:
+      - detail
+      - errors
+      - status
+      - title
+      - type
+    MyEvent:
       type: object
-      description: >-
-        The fields a client may send. Any other field is
-        refused by name.
+      description: |-
+        An organizer's own event: what they may change.
+
+        Every field here changes only through an edit, a
+        publish, or a cancel, and each of those is a new
+        version, so "v{version}" is a true ETag for it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          readOnly: true
+        capacity:
+          type: integer
+          readOnly: true
+        registration_opens_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          title: Registration opens
+          description: 'Blank: when the event is published.'
+        registration_closes_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          title: Registration closes
+          description: Needed to publish; by the start.
+        cancellation_deadline:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          description: Needed to publish; by the start. Later cancellations count
+            as late.
+        url:
+          type: string
+          description: Return the full address of the event's page.
+          readOnly: true
+      required:
+      - cancellation_deadline
+      - capacity
+      - description
+      - ends_at
+      - id
+      - location
+      - registration_closes_at
+      - registration_opens_at
+      - starts_at
+      - status
+      - timezone
+      - title
+      - url
+    MyEventList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyEvent'
+      required:
+      - results
+    PatchedEventWrite:
+      type: object
+      description: |-
+        What a client may send to create or change an event.
+
+        Unknown and read-only fields are refused by name, not
+        ignored as DRF would; times need an offset; and a new
+        time zone must come with the times it changes.
       properties:
         title:
           type: string
+          maxLength: 200
         description:
           type: string
         starts_at:
           type: string
           format: date-time
-          description: With an offset, such as Z or +05:30.
         ends_at:
           type: string
           format: date-time
         timezone:
           type: string
+          maxLength: 64
         location:
           type: string
+          maxLength: 200
         capacity:
           type: integer
-          minimum: 1
         registration_opens_at:
-          type: [string, 'null']
+          type:
+          - string
+          - 'null'
           format: date-time
+          title: Registration opens
+          description: 'Blank: when the event is published.'
         registration_closes_at:
-          type: [string, 'null']
+          type:
+          - string
+          - 'null'
           format: date-time
+          title: Registration closes
+          description: Needed to publish; by the start.
         cancellation_deadline:
-          type: [string, 'null']
+          type:
+          - string
+          - 'null'
           format: date-time
-    MyEvent:
-      allOf:
-        - $ref: '#/components/schemas/EventWrite'
-        - type: object
-          required: [id, status, url]
-          properties:
-            id:
-              type: [integer, 'null']
-            status:
-              type: string
-              enum: [draft, published, cancelled]
-            url:
-              type: string
-              format: uri
+          description: Needed to publish; by the start. Later cancellations count
+            as late.
+    Problem:
+      type: object
+      description: A problem-details body, for the OpenAPI file only.
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+      required:
+      - detail
+      - status
+      - title
+      - type
+    StatusEnum:
+      enum:
+      - draft
+      - published
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `published` - Published
+        * `cancelled` - Cancelled
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+servers:
+- url: /api/v1

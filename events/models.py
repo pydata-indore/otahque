@@ -667,6 +667,47 @@ class Event(models.Model):
                 transaction.set_rollback(True)
         return Edit(event, changed, promoted, queued)
 
+    def publish_by(self, by, dry_run=False):
+        """Publish this draft at by's request, recorded.
+
+        The page and the API both publish here (Chapter 49);
+        publish() raises ValidationError if it is not ready.
+        """
+        with transaction.atomic():
+            self.publish()
+            record(by, AuditEvent.Action.PUBLISH_EVENT, self)
+            if dry_run:
+                transaction.set_rollback(True)
+
+    def cancel_by(self, by, dry_run=False):
+        """Cancel at by's request; return the emails queued.
+
+        Recorded, and every member holding a place is told,
+        in one transaction (Chapters 43 and 49).
+        """
+        from . import emails
+        with transaction.atomic():
+            self.cancel()
+            record(by, AuditEvent.Action.CANCEL_EVENT, self)
+            queued = self.deliveries.count()
+            emails.event_cancelled(self)
+            queued = self.deliveries.count() - queued
+            if dry_run:
+                transaction.set_rollback(True)
+        return queued
+
+    def delete_by(self, by, dry_run=False):
+        """Delete this draft at by's request, recorded first.
+
+        The record comes first: deleting clears self.pk.
+        """
+        with transaction.atomic():
+            record(by, AuditEvent.Action.DELETE_EVENT, self,
+                   title=self.title)
+            self.delete_draft()
+            if dry_run:
+                transaction.set_rollback(True)
+
     def delete_draft(self):
         """Delete a draft nobody registered for.
 
