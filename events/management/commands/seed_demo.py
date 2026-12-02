@@ -14,12 +14,14 @@
 # nonproduction preview, such as the Zerops one (#145).
 import random
 from datetime import timedelta
+from pathlib import Path
 
 from allauth.account.models import EmailAddress
 from decouple import config
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
+from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -33,13 +35,22 @@ NAMES = ['Aarav', 'Bea', 'Chen', 'Dara', 'Elif', 'Farah',
          'Gus', 'Hana', 'Ines', 'Jomo', 'Kai', 'Lena', 'Mo',
          'Nia', 'Omar', 'Pia', 'Quinn', 'Ravi', 'Sofia', 'Tom']
 TOPICS = ['Python clinic', 'Django evening', 'Testing workshop',
-          'Data meetup', 'Beginners night', 'Code review circle']
+          'Data meetup', 'Community picnic',
+          'Code review circle']
 PLACES = [('Leeds Central Library', 'Europe/London'),
           ('Manchester Hub', 'Europe/London'),
           ('Pune Tech Park', 'Asia/Kolkata'),
           ('Online', 'UTC')]
 # Members, events, and organizers for each size.
 SIZES = {'small': (20, 6, 2), 'large': (1000, 120, 10)}
+COVERS = {
+    'Python clinic': 'community-meetup.jpg',
+    'Django evening': 'community-meetup.jpg',
+    'Testing workshop': 'data-workshop.jpg',
+    'Data meetup': 'data-workshop.jpg',
+    'Community picnic': 'garden-gathering.jpg',
+    'Code review circle': 'community-meetup.jpg',
+}
 
 
 def demo_member(number, name):
@@ -51,6 +62,14 @@ def demo_member(number, name):
     EmailAddress.objects.create(user=member, email=email,
                                 verified=True, primary=True)
     return member
+
+
+def attach_demo_cover(event, topic):
+    """Copy one fictional cover into the event's media file."""
+    folder = Path(__file__).resolve().parents[2]
+    name = COVERS[topic]
+    with (folder / 'demo_covers' / name).open('rb') as image:
+        event.cover.save(name, File(image), save=True)
 
 
 class Command(BaseCommand):
@@ -92,7 +111,7 @@ class Command(BaseCommand):
             for n in range(events_wanted):
                 location, zone = PLACES[n % len(PLACES)]
                 starts = today + timedelta(
-                    days=chance.randint(-60, 60))
+                    days=chance.randint(5, 60))
                 event = Event.objects.create(
                     title=f'{TOPICS[n % len(TOPICS)]} {n + 1}',
                     starts_at=starts,
@@ -104,20 +123,24 @@ class Command(BaseCommand):
                     cancellation_deadline=starts,
                 )
                 event.add_organizer(members[n % organizers])
+                attach_demo_cover(event, TOPICS[n % len(TOPICS)])
                 made_ids.append(event.pk)
                 taken = chance.sample(
                     members[organizers:],
                     k=min(event.capacity - 2,
                           members_wanted - organizers),
                 )
-                event.registrations.bulk_create([
-                    event.registrations.model(
+                rows = []
+                for i, member in enumerate(taken):
+                    registered = starts - timedelta(
+                        days=chance.randint(2, 20))
+                    if n == 0 and i == 0:
+                        registered = today - timedelta(days=2)
+                    rows.append(event.registrations.model(
                         event=event, member=member,
-                        registered_at=starts - timedelta(
-                            days=chance.randint(2, 20)),
-                    )
-                    for member in taken
-                ])
+                        registered_at=registered,
+                    ))
+                event.registrations.bulk_create(rows)
                 places += len(taken)
             # After the loop, so its choices, and so its events,
             # are the same as before these were added (#151).

@@ -74,6 +74,12 @@ def home(request):
     })
 
 
+@login_not_required
+def about(request):
+    """Explain Otahque and its organizer access flow."""
+    return render(request, 'events/about.html')
+
+
 def page_numbers(page):
     """Return the page numbers a list links to.
 

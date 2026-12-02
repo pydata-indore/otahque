@@ -5,10 +5,21 @@
 
 {% block content %}
   {% url 'events:remove_organizer' event.pk as remove_url %}
-  <h1>Organizers of {{ event.title }}</h1>
-  <p><a href="{% url 'events:organizer_events' %}">
-    All events</a></p>
-  <ul class="space-y-3">
+  <div class="organizer-page">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Event team</p>
+        <h1>Organizers of {{ event.title }}</h1>
+        <p class="page-intro">
+          Add or remove the people who help manage this event.
+        </p>
+      </div>
+      <a class="organizer-back"
+         href="{% url 'events:organizer_events' %}">
+        All events
+      </a>
+    </header>
+    <ul class="organizer-assignment-list">
     {% for assignment in assignments %}
       <li class="card border border-base-300 bg-base-100
                  p-4">
@@ -32,15 +43,24 @@
       <li class="card border border-base-300 bg-base-100
                  p-4">This event has no organizers.</li>
     {% endfor %}
-  </ul>
-  <h2>Add an organizer</h2>
-  <p>The member must be active and in the Organizers
-     group, which the admin site sets.</p>
-  <form method="post" class="card space-y-4 border
-        border-base-300 bg-base-100 p-6">
-    {% csrf_token %}
-    {{ form }}
-    <button type="submit" class="btn btn-primary">
-      Add organizer</button>
-  </form>
+    </ul>
+    <section class="organizer-add"
+             aria-labelledby="add-organizer-title">
+      <div>
+        <p class="eyebrow">Step 2</p>
+        <h2 id="add-organizer-title">Add an organizer</h2>
+        <p>
+          Enter the email address on the member's active
+          account. They must already belong to the Organizers
+          group; a site administrator manages group membership.
+        </p>
+      </div>
+      <form method="post" class="organizer-add-form">
+        {% csrf_token %}
+        {{ form }}
+        <button type="submit" class="btn btn-primary">
+          Add to this event</button>
+      </form>
+    </section>
+  </div>
 {% endblock %}

@@ -3,10 +3,39 @@
 {% block title %}Organizer access | Otahque{% endblock %}
 
 {% block content %}
-  <h1>Organizer access</h1>
-  <p>Every event, newest first, with its current
-     organizers. Open one to add or remove an organizer.</p>
-  <ul class="event-list space-y-3">
+  <div class="organizer-page">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Team permissions</p>
+        <h1>Organizer access</h1>
+        <p class="page-intro">
+          Choose an event to see its team and manage who can
+          edit it.
+        </p>
+      </div>
+    </header>
+    <section class="organizer-guide"
+             aria-labelledby="organizer-guide-title">
+      <div>
+        <p class="eyebrow">Before you add someone</p>
+        <h2 id="organizer-guide-title">
+          Event access is assigned in two steps.
+        </h2>
+      </div>
+      <ol>
+        <li>Confirm the member has an active account and is in
+          the Organizers group. Use the admin site to add them.
+        </li>
+        <li>Open the event below and enter the member's account
+          email address to assign them to that event.</li>
+      </ol>
+      <p>
+        Group membership allows members to create events; the
+        assignment here gives them access to this event. Event
+        creators are assigned automatically.
+      </p>
+    </section>
+    <ul class="event-list organizer-event-list">
     {% for event in events %}
       <li class="event-row card border border-base-300
                  bg-base-100 p-4">
@@ -31,5 +60,6 @@
                  bg-base-100 p-4">
         There are no events yet.</li>
     {% endfor %}
-  </ul>
+    </ul>
+  </div>
 {% endblock %}

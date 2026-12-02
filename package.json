@@ -6,8 +6,9 @@
   },
   "scripts": {
     "css": "tailwindcss -i static/otahque/source.css",
-    "build": "npm run css -- -o static/otahque/site.css",
-    "watch": "npm run build -- --watch"
+    "build": "npm run css -- -o static/otahque/site.css && npm run vendor:three",
+    "vendor:three": "node scripts/vendor_three.mjs",
+    "watch": "npm run vendor:three && npm run css -- -o static/otahque/site.css --watch"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.4",
@@ -17,5 +18,8 @@
   },
   "allowScripts": {
     "@parcel/watcher": false
+  },
+  "dependencies": {
+    "three": "0.187.0"
   }
 }

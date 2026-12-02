@@ -7,6 +7,7 @@ app_name = 'events'
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('about/', views.about, name='about'),
     path('events/', views.EventListView.as_view(),
          name='list'),
     path('events/new/', views.EventCreateView.as_view(),
