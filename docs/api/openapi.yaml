@@ -70,22 +70,30 @@ paths:
           description: ''
         '405':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '406':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '422':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Invalid'
           description: Invalid fields, each pointed at.
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '304':
+          description: 'Not Modified: the copy sent in If-None-Match is current.'
   /events/{event_id}/:
     get:
       operationId: getEvent
@@ -112,22 +120,30 @@ paths:
           description: ''
         '404':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '405':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '406':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '304':
+          description: 'Not Modified: the copy sent in If-None-Match is current.'
   /my/events/:
     get:
       operationId: listMyEvents
@@ -154,16 +170,22 @@ paths:
           description: ''
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       operationId: createDraft
       description: 'POST: save a draft by the requester.'
@@ -194,22 +216,30 @@ paths:
           description: ''
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '422':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Invalid'
           description: Invalid fields, each pointed at.
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '200':
+          description: 'With dry_run=true: what it would do; nothing saved.'
   /my/events/{id}/:
     get:
       operationId: getMyEvent
@@ -234,24 +264,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+          headers:
+            ETag:
+              description: The version, such as "v3".
+              schema:
+                type: string
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '404':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     patch:
       operationId: changeMyEvent
       description: Send the ETag you read in If-Match. A new timezone needs starts_at
@@ -293,42 +334,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+          headers:
+            ETag:
+              description: The version, such as "v3".
+              schema:
+                type: string
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '404':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '412':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '422':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Invalid'
           description: Invalid fields, each pointed at.
         '428':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       operationId: deleteDraft
       description: 'DELETE: remove a draft; anything else refused.'
@@ -355,28 +407,36 @@ paths:
           description: No response body
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '404':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '422':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Invalid'
           description: Invalid fields, each pointed at.
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '200':
+          description: 'With dry_run=true: what it would do; nothing saved.'
   /my/events/{id}/cancel/:
     post:
       operationId: cancelMyEvent
@@ -406,30 +466,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+          headers:
+            ETag:
+              description: The version, such as "v3".
+              schema:
+                type: string
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '404':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '422':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Invalid'
           description: Invalid fields, each pointed at.
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /my/events/{id}/publish/:
     post:
       operationId: publishMyEvent
@@ -459,30 +530,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyEvent'
           description: ''
+          headers:
+            ETag:
+              description: The version, such as "v3".
+              schema:
+                type: string
         '401':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'Not signed in: send Authorization: Bearer otq_...'
         '403':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '404':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: What went wrong (RFC 9457).
         '422':
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/Invalid'
           description: Invalid fields, each pointed at.
+        '429':
+          description: 'Too many requests: wait as Retry-After says.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     Event:

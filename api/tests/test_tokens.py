@@ -7,7 +7,11 @@ The audit trail names the token behind each change.
 """
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import RequestFactory, TestCase
+from django.db import connection
+from django.test import (
+    RequestFactory, TestCase, skipUnlessDBFeature,
+)
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.views.debug import SafeExceptionReporterFilter
@@ -79,6 +83,19 @@ class IssueTests(Tokens):
             Token.issue(self.sam, 'sixth', ['read'])
         made[0].revoke(self.sam)
         Token.issue(self.sam, 'sixth', ['read'])
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_issuing_and_revoking_wait_a_limited_time(self):
+        with CaptureQueriesContext(connection) as queries:
+            token, _ = Token.issue(self.sam, 'agent', ['read'])
+            token.revoke(self.sam)
+        sql = [q['sql'] for q in queries]
+        limits = [n for n, s in enumerate(sql)
+                  if 'lock_timeout' in s]
+        locks = [n for n, s in enumerate(sql)
+                 if 'FOR UPDATE' in s or s.startswith('UPDATE')]
+        self.assertEqual(len(limits), 2)
+        self.assertLess(limits[0], locks[0])
 
     def test_a_second_revoke_records_nothing(self):
         token, _ = Token.issue(self.sam, 'agent', ['read'])

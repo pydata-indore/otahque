@@ -4,12 +4,19 @@ No server runs: each test's handler answers the requests
 the client sends, and records them, so a test can count
 the tries and read the address that was sent.
 """
+import io
+from contextlib import redirect_stdout
+from unittest import mock
+
 import httpx
 from django.test import SimpleTestCase
 
+from examples import my_events
 from examples.otahque_client import Otahque
 
 BASE = 'http://otahque.test'
+MINE_1 = {'id': 1, 'status': 'draft', 'title': 'First'}
+MINE_2 = {'id': 2, 'status': 'draft', 'title': 'Second'}
 
 
 def page(titles, next_url=None):
@@ -88,3 +95,25 @@ class ClientTests(SimpleTestCase):
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.sent[0].headers['If-Match'],
                          '"v3"')
+
+
+class MyEventsScriptTests(SimpleTestCase):
+    """examples/my_events.py follows every page."""
+
+    def test_it_prints_the_events_on_later_pages(self):
+        pages = {
+            '/api/v1/my/events/': {'next': BASE + '/p2',
+                                   'results': [MINE_1]},
+            BASE + '/p2': {'next': None, 'results': [MINE_2]},
+        }
+
+        def get(path):
+            """Answer as the server would, page by page."""
+            return pages[path]
+
+        out = io.StringIO()
+        with (mock.patch.object(my_events, 'get', get),
+              redirect_stdout(out)):
+            self.assertEqual(my_events.main(), 0)
+        self.assertIn('First', out.getvalue())
+        self.assertIn('Second', out.getvalue())
