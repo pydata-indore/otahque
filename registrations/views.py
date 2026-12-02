@@ -518,7 +518,12 @@ class WaitlistDetailsView(RegistrationDetailsView):
             member=request.user).first()
         if entry is None:
             return join(request, self.event, answers)
-        entry = entry.save_answers(answers, timezone.now())
+        try:
+            entry = entry.save_answers(answers, timezone.now())
+        except ValidationError as error:
+            # Busy: the event's lock was not taken (Ch. 33).
+            messages.error(request, error.messages[0])
+            return redirect(self.event)
         if entry is None:
             messages.info(request, 'You were no longer waiting.')
         elif entry.status == WaitlistEntry.Status.PROMOTED:
@@ -538,10 +543,17 @@ def leave_waitlist(request, entry_id):
         pk=entry_id)
     if entry.member_id != request.user.pk:
         deny(request, Action.LEAVE_WAITLIST, entry, hidden=True)
-    if entry.leave(timezone.now()):
-        messages.success(request, 'You left the waitlist.')
+    try:
+        left = entry.leave(timezone.now())
+    except ValidationError as error:
+        # Busy: the event's lock was not taken (Ch. 33).
+        messages.error(request, error.messages[0])
     else:
-        messages.info(request, 'You were no longer waiting.')
+        if left:
+            messages.success(request, 'You left the waitlist.')
+        else:
+            messages.info(request,
+                          'You were no longer waiting.')
     if request.htmx:
         return swapped_panel(request, entry.event)
     return redirect(entry.event)

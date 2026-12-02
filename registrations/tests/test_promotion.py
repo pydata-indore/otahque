@@ -1,4 +1,6 @@
 """A freed place goes to the first member waiting (46)."""
+from unittest import mock
+
 from django.db import connection
 from django.test import (
     TestCase, override_settings, skipUnlessDBFeature,
@@ -7,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from config.helpers import as_sent, in_group
-from events.models import Delivery
+from events.models import REASONS, Delivery, Event, refusal
 from events.tests.test_tasks import QUEUE_ONLY
 from registrations.models import Registration
 from registrations.models import RegistrationQuestion as Question
@@ -115,6 +117,22 @@ class PromotionTests(TestCase):
         WaitlistEntry.objects.filter(member=self.sai).update(
             status=WaitlistEntry.Status.PROMOTED)
         self.assertFalse(delivery.still_wanted())
+
+    def test_a_busy_event_says_so(self):
+        entry = WaitlistEntry.objects.get(member=self.sai)
+        self.client.force_login(self.sai)
+        busy = refusal(['busy'])
+        with mock.patch.object(Event, 'locked',
+                               side_effect=busy):
+            left = self.client.post(
+                url('leave_waitlist', entry.pk), follow=True)
+            answered = self.client.post(
+                url('waitlist_details', self.event.pk), {},
+                follow=True)
+        for page in (left, answered):
+            self.assertContains(page, REASONS['busy'])
+        entry.refresh_from_db()
+        self.assertEqual(entry.status, 'waiting')
 
     @skipUnlessDBFeature('has_select_for_update')
     def test_leaving_locks_the_event_first(self):
