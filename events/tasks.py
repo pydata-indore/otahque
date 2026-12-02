@@ -35,22 +35,28 @@ def queue(member, event, kind, about, subject, lines,
     the transaction of the change: the row commits with the
     change, and the task is enqueued after.
     """
-    # A title may hold a line break, which a mail header
-    # refuses, and be long enough to overflow the column.
-    subject = Truncator(' '.join(subject.split())).chars(
-        SUBJECT_MAX)
     delivery, new = Delivery.objects.get_or_create(
         key=f'{kind}:{about}:{member.pk}',
         defaults={
             'member': member, 'event': event,
             'announcement': announcement,
-            'subject': subject, 'lines': lines,
+            'subject': one_line(subject), 'lines': lines,
             'path': event.get_absolute_url(), 'needs': needs,
         },
     )
     if new:
         emails.after_commit(enqueue, delivery.pk)
     return delivery, new
+
+
+def one_line(subject):
+    """Return subject on one line, cut to fit its column.
+
+    A title may hold a line break, which a mail header
+    refuses, and be long enough to overflow the column.
+    """
+    return Truncator(' '.join(subject.split())).chars(
+        SUBJECT_MAX)
 
 
 def enqueue(delivery_id, run_after=None):
@@ -84,8 +90,12 @@ def send_delivery(delivery_id):
                 return delivery.status
             if not delivery.still_wanted():
                 delivery.status = Delivery.Status.SKIPPED
-            elif emails.send(delivery.member, delivery.subject,
-                             delivery.lines, delivery.path):
+                delivery.save()
+                return delivery.status
+            if delivery.needs == 'reminder':
+                rewrite_reminder(delivery)
+            if emails.send(delivery.member, delivery.subject,
+                           delivery.lines, delivery.path):
                 delivery.status = Delivery.Status.SENT
                 delivery.sent_at = timezone.now()
             else:
@@ -97,6 +107,18 @@ def send_delivery(delivery_id):
             raise
         return Delivery.Status.QUEUED
     return delivery.status
+
+
+def rewrite_reminder(delivery):
+    """Write a reminder again from its event as it is now.
+
+    Its start is checked by still_wanted(); its place or
+    time zone may have changed since it was queued.
+    """
+    hours, _ = delivery.reminder_of()
+    subject, delivery.lines = emails.reminder_text(
+        delivery.event, hours)
+    delivery.subject = one_line(subject)
 
 
 def locked_delivery(delivery_id):
