@@ -62,8 +62,9 @@ class RoutingTests(TestCase):
     def test_home(self):
         response = self.client.get('/')
         self.assertContains(
-            response, 'Welcome to Otahque.'
+            response, 'Make room for the next gathering.'
         )
+        self.assertContains(response, 'Browse all events')
         self.assertEqual(reverse('events:home'), '/')
         self.assertIs(resolve('/').func, views.home)
 
@@ -87,6 +88,75 @@ class RoutingTests(TestCase):
     def test_unknown_path(self):
         response = self.client.get('/does-not-exist/')
         self.assertEqual(response.status_code, 404)
+
+
+class HomePageTests(TestCase):
+    """The homepage features real upcoming events."""
+
+    def test_home_shows_three_soonest_public_events(self):
+        now = timezone.now()
+        for title, days in [
+            ('Next meetup', 1),
+            ('Design night', 2),
+            ('Python workshop', 3),
+            ('Community picnic', 4),
+        ]:
+            save_event(
+                title=title,
+                starts_at=now + timedelta(days=days),
+            )
+        save_event(
+            title='Past gathering',
+            starts_at=now - timedelta(days=2),
+        )
+        save_event(
+            title='Ongoing gathering',
+            starts_at=now - timedelta(minutes=30),
+        )
+        save_event(
+            title='Private planning',
+            starts_at=now + timedelta(hours=2),
+            status=Event.Status.DRAFT,
+        )
+        save_event(
+            title='Cancelled gathering',
+            starts_at=now + timedelta(hours=3),
+            status=Event.Status.CANCELLED,
+        )
+
+        response = self.client.get('/')
+
+        featured = [
+            event.title
+            for event in response.context['events']
+        ]
+        self.assertEqual(featured, [
+            'Next meetup',
+            'Design night',
+            'Python workshop',
+        ])
+        first = Event.objects.get(title='Next meetup')
+        event_url = reverse('events:detail', args=[first.pk])
+        self.assertContains(
+            response,
+            f'href="{event_url}"',
+        )
+        self.assertContains(response, 'Next meetup')
+        self.assertNotContains(response, 'Community picnic')
+        self.assertNotContains(response, 'Past gathering')
+        self.assertNotContains(response, 'Ongoing gathering')
+        self.assertNotContains(response, 'Private planning')
+        self.assertNotContains(response, 'Cancelled gathering')
+
+    def test_home_explains_when_no_events_are_upcoming(self):
+        response = self.client.get('/')
+
+        self.assertContains(response, 'No upcoming events yet')
+        self.assertContains(response, 'Check back soon')
+        self.assertContains(
+            response,
+            f'href="{reverse("events:list")}"',
+        )
 
 
 class EventListTests(TestCase):
@@ -318,7 +388,7 @@ class StylesheetTests(TestCase):
         )
 
 
-class DesignSystemTests(SimpleTestCase):
+class DesignSystemTests(TestCase):
     """The navigation uses the design system navbar."""
 
     def test_navigation_uses_navbar(self):

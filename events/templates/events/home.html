@@ -1,6 +1,73 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <h1>Welcome to Otahque.</h1>
-  <p>Find a community event and see what it is about.</p>
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-intro">
+      <p class="home-kicker">Community events, together</p>
+      <h1 id="home-title">Make room for the next gathering.</h1>
+      <p class="home-lede">
+        Find a community event, see what it is about, and
+        save your place.
+      </p>
+      <a class="btn btn-primary home-action"
+         href="{% url 'events:list' %}">
+        Browse all events
+      </a>
+    </div>
+    <div class="home-mark" aria-hidden="true">
+      <span class="home-mark-ring"></span>
+      <span class="home-mark-dot home-mark-dot-one"></span>
+      <span class="home-mark-dot home-mark-dot-two"></span>
+      <span class="home-mark-dot home-mark-dot-three"></span>
+      <span class="home-mark-line"></span>
+    </div>
+  </section>
+
+  <section class="home-upcoming"
+           aria-labelledby="upcoming-title">
+    <div class="home-section-heading">
+      <div>
+        <p class="home-kicker">Find your people</p>
+        <h2 id="upcoming-title">Coming up</h2>
+      </div>
+      <a class="home-all-link"
+         href="{% url 'events:list' %}">
+        See all events
+      </a>
+    </div>
+    {% if events %}
+      <ul class="event-list event-cards home-event-cards">
+        {% for event in events %}
+          <li class="event-row event-card home-event-card">
+            {% if event.cover %}
+              <img class="card-cover"
+                   src="{{ event.cover.url }}"
+                   alt="" loading="lazy">
+            {% endif %}
+            <a class="event-title"
+               href="{% url 'events:detail' event.id %}">
+              {{ event.title }}
+            </a>
+            <span class="home-event-when">
+              {% include "events/when.html" %}
+            </span>
+            <span class="home-event-location">
+              {{ event.location }}
+            </span>
+            <span class="event-badges">
+              {% include "events/places.html" %}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="home-empty">
+        <h3>No upcoming events yet</h3>
+        <p>Check back soon, or browse all events.</p>
+        <a href="{% url 'events:list' %}">
+          Browse all events
+        </a>
+      </div>
+    {% endif %}
+  </section>
 {% endblock %}
