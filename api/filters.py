@@ -1,10 +1,8 @@
-"""What a program may ask the event list for (Chapter 51).
-
-django-filter reads the query string into a form, so a bad
-value is a field error; its DRF backend raises DRF's
-ValidationError, which Otahque's handler answers as a 422
-pointing at the parameter, such as #/starts_after.
-"""
+"""What a program may ask the event list for (Chapter 51)."""
+# django-filter reads the query string into a form, so a bad
+# value is a field error; its DRF backend raises DRF's
+# ValidationError, which Otahque's handler answers as a 422
+# pointing at the parameter, such as #/starts_after.
 import re
 
 import django_filters as filters

@@ -1,11 +1,9 @@
-"""How often each kind of caller may use the API (Chapter 51).
-
-The rates are in REST_FRAMEWORK's DEFAULT_THROTTLE_RATES.
-Counts live in the default cache: until Chapter 57, local
-memory in each process, so two server processes each allow
-the full rate. A limit slows a runaway program; it is not
-protection against an attack.
-"""
+"""How often each kind of caller may use the API (Chapter 51)."""
+# The rates are in REST_FRAMEWORK's DEFAULT_THROTTLE_RATES.
+# Counts live in the default cache: until Chapter 57, local
+# memory in each process, so two server processes each allow
+# the full rate. A limit slows a runaway program; it is not
+# protection against an attack.
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.throttling import (
     AnonRateThrottle, SimpleRateThrottle,

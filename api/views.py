@@ -1,12 +1,10 @@
-"""The API's views (Chapters 47 to 49).
-
-The public reads, written by hand in Chapter 47, are DRF
-generic views since Chapter 48, with the same answers.
-The organizer's own events, at /api/v1/my/events/, are
-one viewset since Chapter 49: list, create, read, change,
-publish, cancel, and delete a draft. Every write goes
-through the model's methods, as the site's pages do.
-"""
+"""The API's views (Chapters 47 to 49)."""
+# The public reads, written by hand in Chapter 47, are DRF
+# generic views since Chapter 48, with the same answers.
+# The organizer's own events, at /api/v1/my/events/, are
+# one viewset since Chapter 49: list, create, read, change,
+# publish, cancel, and delete a draft. Every write goes
+# through the model's methods, as the site's pages do.
 import re
 
 from django.conf import settings
