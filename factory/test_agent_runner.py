@@ -811,6 +811,17 @@ class CodeFilesTests(unittest.TestCase):
             'events/views.py', 'config/urls.py',
             'config/settings.py'])
 
+    def test_a_new_apps_startapp_files_are_shown(self):
+        # The agent may edit them (in_scope), so it sees them.
+        self.addCleanup(setattr, agent_runner,
+                        'STARTAPP_FILES',
+                        agent_runner.STARTAPP_FILES)
+        agent_runner.STARTAPP_FILES = ['events/views.py']
+        use_layout(self, files=['config/urls.py'])
+        self.assertEqual(agent_runner.code_files(), [
+            'events/views.py', 'config/urls.py',
+            'config/settings.py'])
+
     def test_settings_are_shown_once_in_the_code_step(self):
         use_layout(self, files=['events/views.py'])
         (agent_runner.ROOT / 'README.md').write_text('')

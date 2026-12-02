@@ -985,9 +985,11 @@ def code_files():
     From the project package only the URL module and its tests
     are shown; settings are added where they may change. A
     ticket with a files: line shows only its own files that
-    exist, the URL module, and the settings: by Chapter 54 the
-    whole code is about 900 KB, far more than the model can
-    read, and it made up files it could not see (#155).
+    exist, the files startapp made for a new app (the agent may
+    edit those too), the URL module, and the settings: by
+    Chapter 54 the whole code was about 900 KB, far more than
+    the model can read, and it made up files it could not see
+    (#155).
     """
     places = APPS + TEMPLATE_DIRS + ([PROJECT] if PROJECT
                                      else [])
@@ -1005,7 +1007,9 @@ def code_files():
     files = STEPS.get('files') or []
     if not files:
         return found
-    shown = [p for p in found if p in files] + [URLS, SETTINGS]
+    shown = [p for p in found
+             if p in files or p in STARTAPP_FILES]
+    shown += [URLS, SETTINGS]
     return [p for p in dict.fromkeys(shown)
             if p and (ROOT / p).is_file()]
 
