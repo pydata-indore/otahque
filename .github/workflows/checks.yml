@@ -31,6 +31,10 @@ jobs:
           POSTGRES_USER: otahque
           POSTGRES_PASSWORD: otahque-ci
           POSTGRES_DB: otahque
+          # Otahque's own database sorts text as the test
+          # template does (Chapter 32).
+          POSTGRES_INITDB_ARGS: >-
+            --locale-provider=builtin --builtin-locale=C.UTF-8
         ports:
           - 5432:5432
         options: >-
