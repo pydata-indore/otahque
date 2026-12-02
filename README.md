@@ -82,45 +82,99 @@ listed in [docs/hackathon/](docs/hackathon/).
 
 ## Run it
 
-Once the code is merged, you need [uv](https://docs.astral.sh/uv/) 0.13.5. uv installs Python
-3.14.9 and the locked Django 6.1.3 (6.1.2 before Chapter 53), python-decouple 3.8, and, from
-Chapter 27, django-allauth 65.22.1 and disposable-email-domains
-0.0.295. Chapter 29 adds allauth's `mfa` extra (fido2 2.2.1 and
-qrcode 8.2), Chapter 31 django-phonenumber-field 9.0.0 with
-phonenumbers 9.0.44, Chapter 32 psycopg 3.3.9,
-Chapter 42 Pillow 13.0.0,
-Chapter 44 django-tasks-db 0.13.0,
-and Chapter 45 django-htmx 1.29.0 (htmx 2.0.11 itself is served
-from `static/otahque/`).
+You need [uv](https://docs.astral.sh/uv/) 0.13.5, and Git. uv installs
+Python 3.14.9 and every package at the exact version in `uv.lock`
+(Django 6.1.3, django-allauth, Django REST framework, Daphne, Channels,
+and the rest; each chapter that adds one names it). Node.js is needed
+only to change the styles.
+
+### 1. Install
 
 ```
+git clone https://github.com/pydata-indore/otahque.git
+cd otahque
 uv sync --locked
 ```
 
-Create a `.env` file beside `manage.py`. [.env.example](.env.example)
-lists the names. Generate your own secret key with Django's
-`get_random_secret_key()`; Chapter 8, Step 3 of the book gives a command
-that writes `.env` and refuses to overwrite an existing one. Never commit
-`.env` or reuse another computer's key.
+### 2. Settings
 
-With `DB_ENGINE` empty, Django uses SQLite. From Chapter 32 the
-book runs Otahque on PostgreSQL 18: create the `otahque` role and
-the `otahque` and `otahque_template` databases as Chapter 32 shows,
-with the builtin `C.UTF-8` locale, then set `DB_ENGINE` to
-`django.db.backends.postgresql` and the other `DB_` names in
-`.env`. The tests copy `otahque_template`, so they sort text as
-Otahque's own database does.
-
-Then check and test:
+Copy [.env.example](.env.example) to `.env` beside `manage.py`, then put
+a new secret key after `DJANGO_SECRET_KEY=`. This prints one:
 
 ```
-uv run python manage.py check
-uv run python manage.py test
+uv run python -c "import secrets as s;print(s.token_urlsafe(50))"
 ```
+
+Never commit `.env` or reuse another computer's key. The other names in
+`.env.example` have working defaults for a laptop; each is explained
+there.
+
+### 3. Database
+
+With `DB_ENGINE` empty, Django uses SQLite, and nothing else is needed.
+To run on PostgreSQL 18, as the book does from Chapter 32, create the
+role (the three indented lines are typed at psql's prompt; `\password`
+asks for the new password without showing it) and the two databases
+with the builtin `C.UTF-8` locale. In PowerShell, end each continued
+line with a backtick instead of a backslash:
+
+```
+psql -h localhost -U postgres
+  CREATE ROLE otahque LOGIN CREATEDB;
+  \password otahque
+  \q
+createdb -h localhost -U postgres -O otahque -T template0 \
+  --locale-provider=builtin --builtin-locale=C.UTF-8 otahque
+createdb -h localhost -U otahque -T template0 \
+  --locale-provider=builtin --builtin-locale=C.UTF-8 \
+  otahque_template
+```
+
+Then set `DB_ENGINE=django.db.backends.postgresql` and the other `DB_`
+names in `.env`. The tests copy `otahque_template`, so they sort text
+as Otahque's own database does; leave it empty.
+
+### 4. Check and test
+
+```
+uv run python check.py
+```
+
+It runs `manage.py check`, `makemigrations --check`, and the tests in
+parallel, as CI does. `uv run python manage.py test` runs the same
+tests one at a time: about five minutes. On SQLite a few tests skip,
+because they need PostgreSQL's row locks.
+
+### 5. Run it, with sample data
+
+```
+uv run python manage.py migrate
+uv run python manage.py seed_demo
+uv run python manage.py runserver
+```
+
+`seed_demo` makes the same small community for every reader: 20
+members, events in every state, and places. It runs only with
+`DJANGO_DEBUG=True`, as `.env.example` sets it. To sign in as one of its
+members, such as `bea.1@demo.otahque.example`, set
+`OTAHQUE_DEMO_PASSWORD` in `.env` before seeding. `runserver` serves
+Otahque through Daphne on http://127.0.0.1:8000/, loopback only.
+
+Emails go to the console unless `DJANGO_MAILER` says otherwise; they
+are sent by a background worker. Start it in a second terminal:
+
+```
+uv run python manage.py db_worker
+```
+
+The database, `db.sqlite3` or your PostgreSQL one, stays on your
+machine and out of Git.
+
+### 6. Styles
 
 The compiled stylesheet, `static/otahque/site.css`, is committed, so
 Django runs without Node.js. To change styles, edit
-`static/otahque/source.css` or a template, never `site.css`. Then
+`static/otahque/source.css` or a template, never `site.css`, then
 rebuild with Node.js 26.13.0 and npm 11.20.0:
 
 ```
@@ -128,10 +182,11 @@ npm ci
 npm run build
 ```
 
-`uv run python manage.py runserver` serves the site on loopback only.
-Before the first `runserver`, create the local tables with
-`uv run python manage.py migrate`. The database, `db.sqlite3` or
-your PostgreSQL one, stays on your machine and out of Git.
+### On Zerops, and monitored
+
+A nonproduction preview runs on Zerops: see
+[deploy/zerops/README.md](deploy/zerops/README.md). A Checkly browser
+check watches it: see [monitoring/README.md](monitoring/README.md).
 
 ## How changes are made
 
