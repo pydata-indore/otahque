@@ -59,6 +59,12 @@ class RequestIDMiddleware:
         finally:
             current_id.reset(token)
         response['X-Request-ID'] = request.id
+        if response.streaming and response.is_async:
+            # As in __call__: the body is made after this
+            # returns, under ASGI by async for.
+            response.streaming_content = awith_id(
+                response.streaming_content, request.id
+            )
         return response
 
 
@@ -76,6 +82,25 @@ def with_id(content, request_id):
         yield from content
     finally:
         current_id.set(outer)
+
+
+async def awith_id(content, request_id):
+    """Yield async content, made with request_id current.
+
+    The id is set only while each part is made, never across
+    a yield: a reader who stops early leaves the generator
+    waiting, and its id must not stay behind meanwhile.
+    """
+    parts = aiter(content)
+    while True:
+        token = current_id.set(request_id)
+        try:
+            part = await anext(parts)
+        except StopAsyncIteration:
+            return
+        finally:
+            current_id.reset(token)
+        yield part
 
 
 class RequestIDFilter(logging.Filter):

@@ -64,8 +64,12 @@ def check(url):
     host = parts.hostname
     if not host:
         raise ValidationError('The address has no host.')
-    port = parts.port or (443 if parts.scheme == 'https'
-                          else 80)
+    try:
+        port = parts.port or (443 if parts.scheme == 'https'
+                              else 80)
+    except ValueError:
+        raise ValidationError(
+            'The address has a port that cannot be.') from None
     try:
         ips = resolve(host, port)
     except (OSError, UnicodeError):

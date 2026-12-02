@@ -117,6 +117,17 @@ class DownloadTests(TestCase):
         response = await self.download()
         self.assertEqual(response.status_code, 200)
 
+    def test_under_wsgi_the_file_streams_too(self):
+        self.client.force_login(self.sam)
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            response = self.client.get(
+                url('download', self.event.pk))
+            self.assertFalse(response.is_async)
+            text = b''.join(response.streaming_content).decode()
+        self.assertTrue(text.startswith('\ufeffName,'))
+        self.assertIn('Søren & Co', text)
+
     async def test_a_client_that_leaves_stops_the_rows(self):
         await Event.objects.filter(pk=self.event.pk).aupdate(
             capacity=10)

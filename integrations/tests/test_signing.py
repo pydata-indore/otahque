@@ -6,6 +6,7 @@ the two agree.
 """
 import time
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from standardwebhooks.webhooks import (
     Webhook, WebhookVerificationError,
@@ -54,6 +55,14 @@ class SigningTests(TestCase):
             len(headers['webhook-signature'].split()), 2)
         for secret in (old, self.hook.secret):
             Webhook(secret).verify(self.delivery.body, headers)
+
+    def test_a_second_rotation_waits_for_the_overlap(self):
+        old = self.hook.secret
+        self.hook.rotate()
+        with self.assertRaises(ValidationError):
+            self.hook.rotate()
+        self.hook.refresh_from_db()
+        self.assertEqual(self.hook.previous_secret, old)
 
     def test_every_attempt_has_the_same_id(self):
         first = self.sent()

@@ -74,26 +74,35 @@ class Echo:
         return value
 
 
-async def csv_lines(event, places):
+def lines(event, places, facts, questions):
     """Yield the download, line by line, starting with a BOM.
 
     The byte order mark tells Excel the file is UTF-8, so
-    names such as Søren arrive intact. Chapter 53: an async
-    generator, so an ASGI server streams it as it is made.
-    The columns are read first, in a thread; async for then
-    reads the places, each with its member and profile
-    (with_people()), so a row needs no further query.
+    names such as Søren arrive intact. places holds each
+    place with its member and profile (with_people()), so
+    a row needs no further query.
     """
-    facts, questions = await sync_to_async(columns)(event)
     zone = ZoneInfo(event.timezone)
     writer = csv.writer(Echo())
-    yield '﻿'
+    yield '\ufeff'
     yield writer.writerow(
         [guarded(cell)
          for cell in headings(event, facts, questions)])
-    async for place in places:
+    for place in places:
         yield writer.writerow(row(place, zone, facts,
                                   questions))
+
+
+async def csv_lines(event, places):
+    """Yield the same lines for an ASGI server (Chapter 53).
+
+    An async generator, so the server streams the file as
+    it is made. The columns are read first, in a thread;
+    places is already read, so no line waits for a query.
+    """
+    facts, questions = await sync_to_async(columns)(event)
+    for line in lines(event, places, facts, questions):
+        yield line
 
 
 def row(place, zone, facts, questions):

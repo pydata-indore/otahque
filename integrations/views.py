@@ -6,6 +6,7 @@ from allauth.account.decorators import (
 )
 from asgiref.sync import iscoroutinefunction, sync_to_async
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.shortcuts import (
     aget_object_or_404, get_object_or_404, redirect, render,
 )
@@ -93,7 +94,11 @@ def endpoint(request, endpoint_id):
 def rotate(request, endpoint_id):
     """Give an endpoint a new secret, shown once."""
     found = get_object_or_404(WebhookEndpoint, pk=endpoint_id)
-    found.rotate()
+    try:
+        found.rotate()
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect('integrations:endpoint', found.pk)
     record(request.user, Action.MANAGE_WEBHOOKS, found,
            did='rotated')
     return render(request, 'integrations/endpoint.html', {

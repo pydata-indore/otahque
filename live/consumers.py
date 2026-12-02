@@ -41,13 +41,21 @@ class EventConsumer(AsyncJsonWebsocketConsumer):
     """
 
     async def connect(self):
-        """Join the groups this viewer may hear, or refuse."""
+        """Join the groups this viewer may hear, or refuse.
+
+        A member's own group is joined first, before access
+        is checked: a place cancelled or a sign-out meanwhile
+        then still reaches this socket, which checks again.
+        """
         self.event_id = self.scope['url_route']['kwargs'][
             'event_id']
         self.joined = set()
-        wanted = await allowed_groups(self.event_id,
-                                      self.scope['user'])
+        user = self.scope['user']
+        if user.is_authenticated:
+            await self.join({groups.member(user.pk)})
+        wanted = await allowed_groups(self.event_id, user)
         if wanted is None:
+            await self.join(set())
             await self.close()
             return
         await self.accept()

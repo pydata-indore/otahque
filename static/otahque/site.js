@@ -81,7 +81,10 @@ document.addEventListener('click', async (event) => {
 // Chapter 53: while htmx waits, mark the part it will
 // replace as busy, so screen readers wait for the answer
 // rather than read the old content.
-document.addEventListener('htmx:beforeRequest', (event) => {
+// beforeSend, not beforeRequest: a request cancelled in
+// beforeRequest, as live.js cancels a poll while its socket
+// is open, never fires afterRequest to clear it again.
+document.addEventListener('htmx:beforeSend', (event) => {
   event.detail.target.setAttribute('aria-busy', 'true');
 });
 document.addEventListener('htmx:afterRequest', (event) => {

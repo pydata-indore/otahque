@@ -5,7 +5,8 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
 from django.utils import timezone
 
 # How long the old secret still signs after a rotation, so
@@ -95,12 +96,28 @@ class WebhookEndpoint(models.Model):
         return found
 
     def rotate(self):
-        """Make a new secret; the old one signs for a day."""
-        self.previous_secret = self.secret
-        self.previous_until = timezone.now() + OVERLAP
-        self.secret = new_secret()
-        self.save(update_fields=['secret', 'previous_secret',
-                                 'previous_until'])
+        """Make a new secret; the old one signs for a day.
+
+        Read again under the row's lock (AGENTS.md rule 8).
+        While an earlier rotation's day is still running, a
+        new one is refused: there is room for one old secret,
+        and a partner may still be moving off it.
+        """
+        with transaction.atomic():
+            saved = type(self).objects.select_for_update().get(
+                pk=self.pk)
+            now = timezone.now()
+            until = saved.previous_until
+            if until is not None and until > now:
+                raise ValidationError(
+                    'The last new secret still overlaps the old '
+                    'one. Rotate again once that day is over.')
+            saved.previous_secret = saved.secret
+            saved.previous_until = now + OVERLAP
+            saved.secret = new_secret()
+            saved.save(update_fields=[
+                'secret', 'previous_secret', 'previous_until'])
+        self.refresh_from_db()
 
     def stop(self, because):
         """Turn the endpoint off, saying why."""
