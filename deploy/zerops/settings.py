@@ -5,33 +5,41 @@
 from urllib.parse import urlsplit
 
 from decouple import config
-from django.core.exceptions import ImproperlyConfigured
 
 from config.settings import *  # noqa: F401,F403
 from config.settings import BASE_DIR, MIDDLEWARE
 
 
 def _host_of(url):
-    """Return the host of an address, with or without https."""
+    """Return an address's host, or None if it has none.
+
+    A reference Zerops did not fill in stays as written,
+    such as ${zeropsSubdomain}; that is no host either.
+    """
+    if not url or '$' in url:
+        return None
     if '://' not in url:
         url = f'https://{url}'
     return urlsplit(url).hostname
 
 
-# The zerops.app address Zerops gives the service, such as
-# https://app-1234-8000.prg1.zerops.app. DEMO_URL, set in
-# the GUI, names a domain of its own, such as
-# https://app.otahque.tech; links in emails use it.
-_subdomain = _host_of(config('PREVIEW_SUBDOMAIN', default=''))
-_host = _host_of(config('DEMO_URL', default='')) or _subdomain
-if not _host:
-    raise ImproperlyConfigured(
-        'Set DEMO_URL or PREVIEW_SUBDOMAIN for the preview.')
-_also = [h for h in (_subdomain,) if h and h != _host]
+# DEMO_URL, set in the GUI, is the preview's own address,
+# such as https://app.otahque.tech; links in emails use it.
+# The zerops.app address Zerops gives the service comes as
+# PREVIEW_SUBDOMAIN when Zerops fills it in; any zerops.app
+# host is allowed too, as only Zerops hands those names out.
+_hosts = [h for h in (
+    _host_of(config('DEMO_URL', default='')),
+    _host_of(config('PREVIEW_SUBDOMAIN', default='')),
+) if h]
 
-ALLOWED_HOSTS = [_host, *_also]
-SITE_URL = f'https://{_host}'
-CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS]
+ALLOWED_HOSTS = [*dict.fromkeys(_hosts), '.zerops.app']
+CSRF_TRUSTED_ORIGINS = [
+    *(f'https://{h}' for h in dict.fromkeys(_hosts)),
+    'https://*.zerops.app',
+]
+if _hosts:
+    SITE_URL = f'https://{_hosts[0]}'
 
 # Zerops ends HTTPS at its balancer, which sends the
 # protocol the visitor used in X-Forwarded-Proto and
