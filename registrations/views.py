@@ -2,6 +2,7 @@
 import logging
 
 from django.contrib import messages
+from django.contrib.humanize.templatetags.humanize import ordinal
 from django.core.exceptions import ValidationError
 from django.http import StreamingHttpResponse
 from django.shortcuts import (
@@ -10,6 +11,7 @@ from django.shortcuts import (
 from django.db import OperationalError, connection, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.generic import (
@@ -27,8 +29,9 @@ from events.models import (
 )
 from events.views import deny, page_numbers, registration_panel
 
+from .codes import qr_svg
 from .forms import DetailsForm, MyPlacesForm
-from .models import Registration
+from .models import CheckIn, Registration, WaitlistEntry
 from .table import columns, csv_lines, extra_cells
 
 Action = AuditEvent.Action
@@ -145,8 +148,12 @@ class RegistrationDetailsView(View):
         """Render the page with the form."""
         return render(
             self.request, 'registrations/details.html',
-            {'event': self.event, 'form': form},
+            {'event': self.event, 'form': form,
+             'joining': self.joining},
         )
+
+    # Chapter 46: the same page joins the waitlist.
+    joining = False
 
 
 class MyRegistrationsView(ListView):
@@ -180,6 +187,9 @@ class MyRegistrationsView(ListView):
             'form': self.form,
             'now': self.now,
             'page_numbers': page_numbers(context['page_obj']),
+            # Chapter 46: where this member is waiting.
+            'waiting': self.request.user.waitlist_entries
+            .waiting().select_related('event'),
         }
 
 
@@ -393,7 +403,8 @@ class AttendeesView(ListView):
 
     def get_queryset(self):
         """Return places held now, with member and profile."""
-        return self.event.registrations.active().with_people()
+        return self.event.registrations.active().with_people(
+        ).select_related('checkin')
 
     def get_context_data(self, **kwargs):
         """Add the columns and a row of answers per place."""
@@ -408,7 +419,19 @@ class AttendeesView(ListView):
             'rows': rows,
             'counts': self.event.registrations
             .cancellation_counts(),
+            # Chapter 46: who came, counted from the rows
+            # already read, and who may check members in.
+            'attendance': attendance(context['places']),
+            'can_check_in': self.event.can_check_in(
+                self.request.user),
         }
+
+
+def attendance(places):
+    """Count who came and who has not, among places held."""
+    came = sum(1 for place in places
+               if place.checkin_or_none() is not None)
+    return {'came': came, 'not_yet': len(places) - came}
 
 
 class AttendeesDownloadView(View):
@@ -437,3 +460,293 @@ class AttendeesDownloadView(View):
             f'attachment; filename="attendees-{event.pk}.csv"'
         )
         return response
+
+
+# Chapter 46: the waitlist.
+
+def join(request, event, answers=None):
+    """Put the member on the waitlist, then say so.
+
+    As take_place(): if the event still needs a phone
+    number or answers, the member goes to the details page
+    first, so a later promotion has everything (N46.9).
+    """
+    try:
+        entry = event.join_waitlist(request.user,
+                                    timezone.now(), answers)
+    except ValidationError as error:
+        codes = [e.code for e in error.error_list]
+        if set(codes) <= {'phone_missing', 'answers_needed'}:
+            details = reverse('registrations:waitlist_details',
+                              args=[event.pk])
+            if request.htmx:
+                return HttpResponseClientRedirect(details)
+            return redirect(details)
+        for message in error.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, 'You are on the waitlist, '
+                         f'{ordinal(entry.position())} in line.')
+    if request.htmx:
+        return swapped_panel(request, event)
+    return redirect(event)
+
+
+@require_POST
+def join_waitlist(request, event_id):
+    """Join the full event's waitlist."""
+    return join(request, event_for(request, event_id))
+
+
+class WaitlistDetailsView(RegistrationDetailsView):
+    """Ask what the event needs, then join its waitlist.
+
+    The same form as for a place. A member already waiting
+    changes their answers here, and keeps their turn.
+    """
+
+    joining = True
+
+    def post(self, request, event_id):
+        """Keep the details; join, or update the answers."""
+        form = self.form(request.POST)
+        if not form.is_valid():
+            return self.show(form)
+        form.save_profile()
+        answers = form.answers(timezone.now())
+        entry = self.event.waitlist.waiting().filter(
+            member=request.user).first()
+        if entry is None:
+            return join(request, self.event, answers)
+        entry.answers = answers
+        entry.skipped_at = None
+        entry.save(update_fields=['answers', 'skipped_at'])
+        messages.success(request,
+                         'Answers saved. You keep your turn.')
+        return redirect(self.event)
+
+
+@require_POST
+def leave_waitlist(request, entry_id):
+    """Leave a waitlist; only your own (404, recorded)."""
+    entry = get_object_or_404(
+        WaitlistEntry.objects.select_related('event'),
+        pk=entry_id)
+    if entry.member_id != request.user.pk:
+        deny(request, Action.LEAVE_WAITLIST, entry, hidden=True)
+    if entry.leave(timezone.now()):
+        messages.success(request, 'You left the waitlist.')
+    else:
+        messages.info(request, 'You were no longer waiting.')
+    if request.htmx:
+        return swapped_panel(request, entry.event)
+    return redirect(entry.event)
+
+
+# Chapter 46: check-in codes and the door.
+
+class PlaceCodeView(DetailView):
+    """The member's check-in code, as a QR picture.
+
+    Only their own place (404, recorded). POST gives the
+    place a new code; the old one stops working.
+    """
+
+    template_name = 'registrations/code.html'
+    http_method_names = ['get', 'post']
+    context_object_name = 'place'
+
+    def get_object(self, queryset=None):
+        """Return the member's own place."""
+        return own_place(self.request,
+                         self.kwargs['registration_id'],
+                         Action.VIEW_CODE)
+
+    def get_context_data(self, **kwargs):
+        """Add the picture, unless the place is gone."""
+        place = self.object
+        held = place.status == Registration.Status.ACTIVE
+        return super().get_context_data(**kwargs) | {
+            'event': place.event,
+            'qr': qr_svg(place.checkin_url()) if held else '',
+        }
+
+    def post(self, request, *args, **kwargs):
+        """Give the place a new code."""
+        place = self.get_object()
+        place.new_checkin_ref()
+        messages.success(request, 'Here is your new code. The '
+                         'old one no longer works.')
+        return redirect('registrations:code', place.pk)
+
+
+def door_event(request, event_id):
+    """Return the event if this member may check people in.
+
+    Hidden: 404; visible but not theirs: 403. Both are
+    recorded as refused check-in attempts.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    if not event.is_visible_to(request.user):
+        deny(request, Action.CHECK_IN, event, hidden=True)
+    if not event.can_check_in(request.user):
+        deny(request, Action.CHECK_IN, event)
+    return event
+
+
+class DoorView(ListView):
+    """The check-in page: find a member, check them in.
+
+    Sized for a phone at the door. Searching by name swaps
+    the list with htmx; the count stays on top.
+    """
+
+    template_name = 'registrations/door.html'
+    context_object_name = 'places'
+
+    def get(self, request, *args, **kwargs):
+        """Refuse anyone who may not check members in."""
+        self.event = door_event(request, kwargs['event_id'])
+        self.query = request.GET.get('q', '').strip()
+        response = super().get(request, *args, **kwargs)
+        patch_vary_headers(response, ['HX-Request'])
+        return response
+
+    def get_template_names(self):
+        """Return the list alone when htmx asks for it."""
+        htmx = self.request.htmx
+        if (htmx and htmx.target == 'door-list'
+                and not htmx.history_restore_request):
+            return [f'{self.template_name}#door-list']
+        return super().get_template_names()
+
+    def get_queryset(self):
+        """Return places held, by name, matching the search."""
+        places = self.event.registrations.active()
+        places = places.select_related(
+            'member', 'checkin').order_by('member__display_name')
+        if self.query:
+            places = places.filter(
+                member__display_name__icontains=self.query)
+        return places
+
+    def get_context_data(self, **kwargs):
+        """Add the event, the search, the window, and counts."""
+        now = timezone.now()
+        return super().get_context_data(**kwargs) | {
+            'event': self.event,
+            'query': self.query,
+            'open': self.event.is_checkin_open(now),
+            'window': self.event.checkin_window(),
+            'counts': self.event.registrations.attendance(),
+        }
+
+
+def door_answer(request, event, place):
+    """Answer a check-in or undo: the row for htmx, else go.
+
+    For htmx, the changed row, the count out of band, and
+    the message for the live region.
+    """
+    if not request.htmx:
+        return redirect('registrations:door', event.pk)
+    place = Registration.objects.select_related(
+        'member', 'checkin').get(pk=place.pk)
+    return render(request, 'registrations/door_swap.html', {
+        'event': event, 'place': place,
+        'open': event.is_checkin_open(timezone.now()),
+        'counts': event.registrations.attendance(),
+        'notes': list(messages.get_messages(request)),
+    })
+
+
+def refuse_check_in(request, place, error):
+    """Show why a check-in or undo was refused; record it."""
+    record(request.user, Action.CHECK_IN, place,
+           AuditEvent.Outcome.REFUSED,
+           reason=error.error_list[0].code)
+    messages.error(request, error.messages[0])
+
+
+def door_place(request, registration_id):
+    """Return the place and its event, for the door's buttons."""
+    place = get_object_or_404(
+        Registration.objects.select_related('member'),
+        pk=registration_id)
+    return place, door_event(request, place.event_id)
+
+
+@require_POST
+def check_in(request, registration_id):
+    """Check a member in, found by name on the door page."""
+    place, event = door_place(request, registration_id)
+    try:
+        place.check_in(request.user, CheckIn.Method.NAME,
+                       timezone.now())
+    except ValidationError as error:
+        refuse_check_in(request, place, error)
+    else:
+        messages.success(request, f'{place.member.display_name}'
+                         ' is checked in.')
+    return door_answer(request, event, place)
+
+
+@require_POST
+def undo_check_in(request, registration_id):
+    """Undo a mistaken check-in; the record stays."""
+    place, event = door_place(request, registration_id)
+    checkin = get_object_or_404(CheckIn, registration=place)
+    try:
+        checkin.undo(request.user, timezone.now())
+    except ValidationError as error:
+        refuse_check_in(request, place, error)
+    else:
+        messages.success(request, 'Check-in undone for '
+                         f'{place.member.display_name}.')
+    return door_answer(request, event, place)
+
+
+class ScanView(DetailView):
+    """Where an organizer lands after scanning a code (46).
+
+    GET only shows whose code it is; POST checks them in,
+    so a link preview or the member's own phone changes
+    nothing (B8). Anyone but the event's organizers gets
+    403, recorded; an unknown code, 404.
+    """
+
+    template_name = 'registrations/scan.html'
+    http_method_names = ['get', 'post']
+    context_object_name = 'place'
+    slug_field = 'checkin_ref'
+    slug_url_kwarg = 'ref'
+    queryset = Registration.objects.select_related(
+        'event', 'member', 'checkin')
+
+    def get_object(self, queryset=None):
+        """Return the place, if this member may check it in."""
+        place = super().get_object(queryset)
+        if not place.event.can_check_in(self.request.user):
+            deny(self.request, Action.CHECK_IN, place)
+        return place
+
+    def get_context_data(self, **kwargs):
+        """Add the event and whether check-in is open."""
+        event = self.object.event
+        return super().get_context_data(**kwargs) | {
+            'event': event,
+            'open': event.is_checkin_open(timezone.now()),
+        }
+
+    def post(self, request, *args, **kwargs):
+        """Check the member in, then go back to the door."""
+        place = self.get_object()
+        try:
+            place.check_in(request.user, CheckIn.Method.CODE,
+                           timezone.now())
+        except ValidationError as error:
+            refuse_check_in(request, place, error)
+        else:
+            name = place.member.display_name
+            messages.success(request, f'{name} is checked in.')
+        return redirect('registrations:door', place.event_id)

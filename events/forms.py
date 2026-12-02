@@ -111,7 +111,8 @@ class EventForm(UtcCleaning, forms.ModelForm):
                   'registration_closes_at',
                   'cancellation_deadline', 'phone_required',
                   'asks_company', 'asks_college',
-                  'asks_website', 'reminders']
+                  'asks_website', 'reminders',
+                  'checkin_opens', 'checkin_closes']
         labels = {'starts_at': 'Starts', 'ends_at': 'Ends'}
         help_texts = {
             'description': 'Needed before the event can be '
@@ -127,6 +128,10 @@ class EventForm(UtcCleaning, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.saved_zone = self.instance.timezone
         self.shown = {}
+        # Chapter 46: a form that leaves the check-in window
+        # out, such as an older test's, keeps what is saved.
+        for name in ('checkin_opens', 'checkin_closes'):
+            self.fields[name].required = False
         if self.instance.pk:
             self.show_saved_times()
         if self.zone_changed():

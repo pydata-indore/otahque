@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Check-in: {{ event.title }} |
+  Otahque{% endblock %}
+
+{% block content %}
+  <div class="door">
+    <h1>Check-in: {{ event.title }}</h1>
+    {% partialdef door-count inline %}
+    <p id="door-count" class="door-count" role="status"
+       {% if swapped %}hx-swap-oob="true"{% endif %}>
+      <strong>{{ counts.came }} of {{ counts.held }}</strong>
+      checked in</p>
+    {% endpartialdef %}
+    <div id="door-error"></div>
+    {% if not open %}
+      <p class="notice-card">Check-in is open from
+        {{ window.0|date:"j M, H:i" }} until
+        {{ window.1|date:"j M, H:i" }}.</p>
+    {% endif %}
+    {# Chapter 46: the list follows the search as you #}
+    {# type; without JavaScript, press Search.         #}
+    {% url 'registrations:door' event.pk as door %}
+    <form method="get" class="door-search" role="search"
+          hx-get="{{ door }}" hx-target="#door-list"
+          hx-swap="outerHTML" hx-push-url="true"
+          hx-trigger="input changed delay:300ms, submit">
+      <label for="door-q" class="sr-only">Find by name</label>
+      <input id="door-q" type="search" name="q"
+             value="{{ query }}" placeholder="Find by name"
+             class="input input-lg w-full" autocomplete="off">
+      <button type="submit" class="btn btn-lg">Search</button>
+    </form>
+    {% partialdef door-list inline %}
+    <ul id="door-list" class="door-list">
+      {% for place in places %}
+        {% partialdef door-row inline %}
+        <li id="place-{{ place.pk }}" class="door-row">
+          {% url 'registrations:checkin' place.pk as go %}
+          {% url 'registrations:undo_checkin' place.pk as undo %}
+          {% with came=place.checkin.is_current %}
+          <span class="door-name">
+            {{ place.member.display_name }}</span>
+          {% if came %}
+            <span class="badge badge-success">Checked in
+              {{ place.checkin.checked_in_at|date:"H:i" }}
+            </span>
+          {% else %}
+            <span class="badge">Not yet</span>
+          {% endif %}
+          {% if open and came %}
+            <form method="post" action="{{ undo }}"
+                  hx-post="{{ undo }}"
+                  hx-target="#place-{{ place.pk }}"
+                  hx-swap="outerHTML">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost">
+                Undo</button>
+            </form>
+          {% elif open %}
+            <form method="post" action="{{ go }}"
+                  hx-post="{{ go }}"
+                  hx-target="#place-{{ place.pk }}"
+                  hx-swap="outerHTML"
+                  hx-disabled-elt="find button">
+              {% csrf_token %}
+              <button type="submit"
+                      class="btn btn-primary btn-lg">
+                {% include "includes/spinner.html" %}
+                Check in</button>
+            </form>
+          {% endif %}
+          {% endwith %}
+        </li>
+        {% endpartialdef %}
+      {% empty %}
+        <li class="door-row">
+          {% if query %}Nobody with a place matches
+            "{{ query }}".{% else %}Nobody has a place
+            yet.{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endpartialdef %}
+    <p><a href="{{ event.get_absolute_url }}">Back to the
+      event</a></p>
+  </div>
+{% endblock %}

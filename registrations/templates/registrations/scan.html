@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Check in {{ place.member.display_name }} |
+  Otahque{% endblock %}
+
+{% block content %}
+  <div class="door">
+    <h1>{{ place.member.display_name }}</h1>
+    <p>{{ event.title }},
+      {% include "events/when.html" %}</p>
+    {% if place.status == 'cancelled' %}
+      <p class="alert alert-error">This place is cancelled.
+        Do not check this person in.</p>
+    {% elif place.checkin and place.checkin.is_current %}
+      <p><span class="badge badge-success">Checked in
+        {{ place.checkin.checked_in_at|date:"H:i" }}</span>
+        Already checked in.</p>
+    {% elif not open %}
+      <p class="notice-card">Check-in is not open for this
+        event now.</p>
+    {% else %}
+      {# Only this POST checks in: opening the link, or a #}
+      {# preview of it, changes nothing (B8).             #}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-lg">
+          Check in {{ place.member.display_name }}</button>
+      </form>
+    {% endif %}
+    <p><a href="{% url 'registrations:door' event.pk %}">
+      Back to check-in</a></p>
+  </div>
+{% endblock %}

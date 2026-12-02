@@ -1,4 +1,4 @@
-"""Otahque's emails to members (Chapters 43 and 44)."""
+"""Otahque's emails to members (Chapters 43, 44, and 46)."""
 
 # One function per message. Each queues one email to each
 # member, so nobody sees another member's address. Since
@@ -132,6 +132,45 @@ def announced(announcement):
                     announcement.pk,
                     f'From the organizers: {event}', lines,
                     needs='place', announcement=announcement)
+
+
+def place_from_waitlist(registration):
+    """Queue the email that a waiting member has a place (46)."""
+    event = registration.event
+    tasks.queue(
+        registration.member, event, 'promoted', registration.pk,
+        f'A place came up: {event}', [
+            f'A place came up at {event}, {when(event)}, at '
+            f'{event.location}, and it is yours.',
+            'If you cannot come, cancel it on the event page, '
+            'so the next person waiting can have it.',
+        ], needs='place')
+
+
+def waitlist_skipped(entry):
+    """Queue the email that a waiting member was passed over."""
+    event = entry.event
+    tasks.queue(
+        entry.member, event, 'skipped', entry.pk,
+        f'Answer to keep your turn: {event}', [
+            f'A place came up at {event}, but the event now '
+            'asks something you have not answered, so it went '
+            'to the next person waiting.',
+            'Answer on the event page to keep your turn.',
+        ])
+
+
+def waitlist_closed(entry):
+    """Queue the email that the waitlist ended with no place."""
+    event = entry.event
+    tasks.queue(
+        entry.member, event, 'waitlist_closed', entry.pk,
+        f'No place came up: {event}', [
+            f'The waitlist for {event} has closed, and no '
+            'place came up for you.',
+            'Registration has ended or the event was '
+            'cancelled. Thank you for waiting.',
+        ])
 
 
 # How each reminder speaks of the time left (Chapter 44).

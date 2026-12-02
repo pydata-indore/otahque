@@ -71,9 +71,11 @@ class MyRegistrationsTests(TestCase):
                 )
 
     def test_a_fixed_number_of_queries(self):
+        # Chapter 46: one more, for the events this member
+        # is waiting for.
         for page in [1, 2]:
             with self.subTest(page):
-                with self.assertNumQueries(7):
+                with self.assertNumQueries(8):
                     self.client.get(
                         f'/registrations/?page={page}'
                     )

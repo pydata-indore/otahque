@@ -108,8 +108,6 @@ the migration registrations 0005_administrators).
 
 ## Planned rows
 
-- Chapter 46: check-in by assigned organizers; a token
-  never replaces these checks.
 - Chapter 50: the same rules behind the API.
 - Chapter 70: volunteers, a role separate from
   organizers.
@@ -140,3 +138,24 @@ page does: the event's organizers who may change events;
 others 403, recorded, or 404 for a hidden draft. The
 media view is public under login by default and decides
 each file by its row's rule (docs/design/uploads.md).
+
+## Check-in (Chapter 46)
+
+The door page, its buttons, and the scan answer the
+same people. A check-in code never replaces these checks.
+
+| Person          | Door page | Scan a code |
+|-----------------|-----------|-------------|
+| Visitor         | sign in   | sign in     |
+| The member      | 403       | 403         |
+| Other organizer | 403       | 403         |
+| Administrator   | 403       | 403         |
+| Organizer       | ok        | ok          |
+
+- Every refusal by a signed-in person is a refused
+  check_in AuditEvent, with its reason when the place or
+  the window refused it. A draft's door page: 404.
+- A member sees only their own code and waitlist entry:
+  another member's is 404, recorded (view_code,
+  leave_waitlist).
+- Volunteers, a separate role: Chapter 70.

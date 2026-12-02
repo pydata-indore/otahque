@@ -1,8 +1,26 @@
 """Members' places at Otahque's events."""
+import secrets
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
+from django.urls import reverse
 from django.utils import timezone
+
+from audit.models import AuditEvent, record
+from events import emails
+
+Action = AuditEvent.Action
+
+
+def new_ref():
+    """Return a new check-in reference (Chapter 46).
+
+    16 random bytes, as 22 characters that are safe in an
+    address: nobody can guess one or work it out from
+    another.
+    """
+    return secrets.token_urlsafe(16)
 
 
 class RegistrationQuerySet(models.QuerySet):
@@ -62,6 +80,15 @@ class RegistrationQuerySet(models.QuerySet):
         """Fetch each place's member and profile at once."""
         return self.select_related('member', 'member__profile')
 
+    def attendance(self):
+        """Count places held, and how many came (Chapter 46)."""
+        came = models.Q(checkin__isnull=False,
+                        checkin__undone_at=None)
+        return self.active().aggregate(
+            held=models.Count('pk'),
+            came=models.Count('pk', filter=came),
+        )
+
     def cancellation_counts(self):
         """Count cancelled places, and how many were late."""
         cancelled = models.Q(status='cancelled')
@@ -90,6 +117,7 @@ class Registration(models.Model):
 
         SITE = 'site', 'On the site'
         IMPORT = 'import', 'Imported by an operator'
+        WAITLIST = 'waitlist', 'From the waitlist'
 
     event = models.ForeignKey(
         'events.Event',
@@ -120,6 +148,11 @@ class Registration(models.Model):
         choices=Source,
         default=Source.SITE,
     )
+    # Chapter 46: what the member's check-in code stands for.
+    # A key to look the place up, not a password: only an
+    # organizer who has signed in can use it (N46.8).
+    checkin_ref = models.CharField(max_length=32, unique=True,
+                                   default=new_ref)
 
     objects = RegistrationQuerySet.as_manager()
 
@@ -181,7 +214,10 @@ class Registration(models.Model):
         """Release this place at now; return True if it did.
 
         A place already cancelled stays as it is, so a
-        repeated request changes nothing.
+        repeated request changes nothing. Since Chapter 46
+        it runs under the event's lock and gives the freed
+        place to the first waiting member, in the same
+        transaction, so it can be refused as busy.
         """
         if self.status == self.Status.CANCELLED:
             return False
@@ -190,13 +226,18 @@ class Registration(models.Model):
                 'The event has started, so this place can '
                 'no longer be cancelled.', code='started',
             )
-        # One UPDATE that only matches an active row: of two
-        # requests, at most one changes it.
-        changed = Registration.objects.filter(
-            pk=self.pk, status=self.Status.ACTIVE
-        ).update(status=self.Status.CANCELLED,
-                 cancelled_at=now)
-        self.refresh_from_db(fields=['status', 'cancelled_at'])
+        with transaction.atomic():
+            event = self.event.locked()
+            # One UPDATE that only matches an active row: of
+            # two requests, at most one changes it.
+            changed = Registration.objects.filter(
+                pk=self.pk, status=self.Status.ACTIVE
+            ).update(status=self.Status.CANCELLED,
+                     cancelled_at=now)
+            self.refresh_from_db(fields=['status',
+                                         'cancelled_at'])
+            if changed:
+                event.fill_from_waitlist(now)
         return changed == 1
 
     def is_late(self):
@@ -205,6 +246,64 @@ class Registration(models.Model):
         return (self.cancelled_at is not None
                 and deadline is not None
                 and self.cancelled_at >= deadline)
+
+    def checkin_or_none(self):
+        """Return the current CheckIn, or None."""
+        checkin = getattr(self, 'checkin', None)
+        if checkin is not None and checkin.is_current():
+            return checkin
+        return None
+
+    def checkin_url(self):
+        """Return the address the member's QR code holds."""
+        return settings.SITE_URL + reverse(
+            'registrations:scan', args=[self.checkin_ref])
+
+    def new_checkin_ref(self):
+        """Give the place a new reference; the old one stops."""
+        self.checkin_ref = new_ref()
+        self.save(update_fields=['checkin_ref'])
+
+    def can_check_in(self, now):
+        """Raise ValidationError if check-in is not possible."""
+        if self.status != self.Status.ACTIVE:
+            raise ValidationError(
+                'This place is no longer held.',
+                code='not_held')
+        if not self.event.is_checkin_open(now):
+            raise ValidationError(
+                'Check-in is not open for this event now.',
+                code='checkin_closed')
+
+    def check_in(self, by, method, now):
+        """Record that the member came; return the CheckIn.
+
+        The place's row is locked first, so two organizers
+        who scan one code at once take turns, and the second
+        is told it is done. Raises ValidationError if the
+        place is not held, check-in is not open, or the
+        member is checked in already. Recorded (N46.11).
+        """
+        with transaction.atomic():
+            place = Registration.objects.select_for_update(
+                of=('self',),
+            ).select_related('event').get(pk=self.pk)
+            place.can_check_in(now)
+            checkin = CheckIn.objects.filter(
+                registration=place).first()
+            if checkin is not None and checkin.is_current():
+                raise ValidationError(
+                    'Already checked in.',
+                    code='already_checked_in')
+            if checkin is None:
+                checkin = CheckIn(registration=place)
+            checkin.checked_in_at = now
+            checkin.checked_in_by = by
+            checkin.method = method
+            checkin.undone_at = checkin.undone_by = None
+            checkin.save()
+            record(by, Action.CHECK_IN, place, method=method)
+        return checkin
 
 
 class RegistrationQuestion(models.Model):
@@ -262,3 +361,178 @@ class RegistrationQuestion(models.Model):
         """Return the choices, one per non-empty line."""
         return [line.strip() for line
                 in self.choices.splitlines() if line.strip()]
+
+
+class WaitlistQuerySet(models.QuerySet):
+    """Named questions about waitlist entries."""
+
+    def waiting(self):
+        """Entries still waiting, first come first."""
+        return self.filter(
+            status=WaitlistEntry.Status.WAITING
+        ).order_by('joined_at', 'pk')
+
+
+class WaitlistEntry(models.Model):
+    """A member waiting for a place at a full event (46).
+
+    Kept when it ends: given a place, left by the member,
+    or closed when registration closed (D46.2).
+    """
+
+    class Status(models.TextChoices):
+        """Where an entry is."""
+
+        WAITING = 'waiting', 'Waiting'
+        PROMOTED = 'promoted', 'Given a place'
+        LEFT = 'left', 'Left the waitlist'
+        CLOSED = 'closed', 'Closed: no place came up'
+
+    event = models.ForeignKey(
+        'events.Event', on_delete=models.PROTECT,
+        related_name='waitlist',
+    )
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='waitlist_entries',
+    )
+    status = models.CharField(max_length=10, choices=Status,
+                              default=Status.WAITING)
+    joined_at = models.DateTimeField(default=timezone.now)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    # The event's questions, answered when joining, so a
+    # promotion has them (N46.9): {q_<id>: value}.
+    answers = models.JSONField(default=dict, blank=True)
+    # When a promotion first passed this member over, as the
+    # event asked something new; cleared when answered.
+    skipped_at = models.DateTimeField(null=True, blank=True)
+    place = models.OneToOneField(
+        Registration, on_delete=models.PROTECT, null=True,
+        blank=True, related_name='waitlist_entry',
+    )
+
+    objects = WaitlistQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['joined_at', 'pk']
+        verbose_name_plural = 'waitlist entries'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['event', 'member'],
+                condition=models.Q(status='waiting'),
+                name='waitlist_one_waiting',
+                violation_error_code='already_waiting',
+                violation_error_message=(
+                    'This member is already waiting for '
+                    'this event.'
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.member} waiting for {self.event}'
+
+    def position(self):
+        """Return this entry's place in line, from 1."""
+        ahead = WaitlistEntry.objects.waiting().filter(
+            event_id=self.event_id
+        ).filter(
+            models.Q(joined_at__lt=self.joined_at)
+            | models.Q(joined_at=self.joined_at,
+                       pk__lt=self.pk)
+        )
+        return ahead.count() + 1
+
+    def promote(self, place, now):
+        """Record the place this entry became; email once."""
+        self.status = self.Status.PROMOTED
+        self.place = place
+        self.ended_at = now
+        self.save(update_fields=['status', 'place',
+                                 'ended_at'])
+        if place.source == Registration.Source.WAITLIST:
+            emails.place_from_waitlist(place)
+
+    def skip(self, now):
+        """Note that a promotion passed this member over.
+
+        The member keeps their turn, and is emailed the
+        first time only.
+        """
+        if self.skipped_at is None:
+            self.skipped_at = now
+            self.save(update_fields=['skipped_at'])
+            emails.waitlist_skipped(self)
+
+    def leave(self, now):
+        """Leave the waitlist; return True if this did it."""
+        changed = WaitlistEntry.objects.filter(
+            pk=self.pk, status=self.Status.WAITING,
+        ).update(status=self.Status.LEFT, ended_at=now)
+        self.refresh_from_db(fields=['status', 'ended_at'])
+        return changed == 1
+
+    def close(self, now):
+        """End the entry: no place came up. Email the member."""
+        self.status = self.Status.CLOSED
+        self.ended_at = now
+        self.save(update_fields=['status', 'ended_at'])
+        emails.waitlist_closed(self)
+
+
+class CheckIn(models.Model):
+    """That a member came to the event, and who said so (46).
+
+    One per place. An undo is recorded on the row, and a
+    later check-in replaces it; every check-in and undo is
+    also an AuditEvent, so no step is lost (N46.11).
+    """
+
+    class Method(models.TextChoices):
+        """How the organizer found the place."""
+
+        CODE = 'code', 'Scanned code'
+        NAME = 'name', 'Found by name'
+
+    registration = models.OneToOneField(
+        Registration, on_delete=models.PROTECT,
+        related_name='checkin',
+    )
+    checked_in_at = models.DateTimeField()
+    checked_in_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='+',
+    )
+    method = models.CharField(max_length=10, choices=Method)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        null=True, blank=True, related_name='+',
+    )
+
+    def __str__(self):
+        return f'Check-in of {self.registration}'
+
+    def is_current(self):
+        """Return whether the member counts as checked in."""
+        return self.undone_at is None
+
+    def undo(self, by, now):
+        """Undo a mistaken check-in; the row stays, recorded."""
+        with transaction.atomic():
+            checkin = CheckIn.objects.select_for_update(
+                of=('self',),
+            ).select_related('registration__event').get(
+                pk=self.pk)
+            checkin.registration.can_check_in(now)
+            if not checkin.is_current():
+                raise ValidationError(
+                    'This check-in was already undone.',
+                    code='already_undone')
+            checkin.undone_at = now
+            checkin.undone_by = by
+            checkin.save(update_fields=['undone_at',
+                                        'undone_by'])
+            record(by, Action.UNDO_CHECK_IN,
+                   checkin.registration)
+        return checkin

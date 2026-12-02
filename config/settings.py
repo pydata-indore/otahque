@@ -80,6 +80,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Chapter 46: the ordinal filter, "3rd in line".
+    'django.contrib.humanize',
     'django.forms',
     'accounts.apps.AccountsConfig',
     'events.apps.EventsConfig',

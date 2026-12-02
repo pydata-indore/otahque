@@ -1,0 +1,15 @@
+{# What htmx gets after Check in or Undo (Chapter 46): #}
+{# the row, the count out of band, and the words for   #}
+{# the live region.                                     #}
+{% include "registrations/door.html#door-row" %}
+{% with swapped=True %}
+  {% include "registrations/door.html#door-count" %}
+{% endwith %}
+<p id="live" hx-swap-oob="innerHTML">
+  {% for note in notes %}{{ note }} {% endfor %}</p>
+{% for note in notes %}
+  {% if note.level_tag == 'error' %}
+    <div id="door-error" hx-swap-oob="true"
+         class="alert alert-error">{{ note }}</div>
+  {% endif %}
+{% endfor %}

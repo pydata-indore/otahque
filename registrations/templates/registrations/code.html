@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Check-in code | Otahque{% endblock %}
+
+{% block content %}
+  <h1>Your check-in code</h1>
+  {% if qr %}
+    <section class="qr-card" aria-labelledby="qr-title">
+      <h2 id="qr-title">{{ event.title }}</h2>
+      <p>{% include "events/when.html" %}</p>
+      <div class="qr-code" role="img"
+           aria-label="Check-in code for {{ event.title }}">
+        {{ qr }}</div>
+      <p class="font-semibold">Show this at the door.</p>
+      <p class="text-sm">An organizer scans it to check you
+        in. It is not a ticket by itself: it works only for
+        the event's organizers, signed in.</p>
+    </section>
+    <form method="post" class="space-y-2">
+      {% csrf_token %}
+      <p class="text-sm">Shared it by mistake? A new code
+        stops the old one working.</p>
+      <button type="submit" class="btn btn-outline btn-sm">
+        Get a new code</button>
+    </form>
+  {% else %}
+    <p>This place is cancelled, so it has no check-in
+       code.</p>
+  {% endif %}
+  <p>
+    <a href="{{ event.get_absolute_url }}">Back to the
+      event</a>
+  </p>
+{% endblock %}

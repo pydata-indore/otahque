@@ -43,9 +43,11 @@ class ReminderTests(TestCase):
             registered_at=now - timedelta(days=2))
 
     def test_the_due_reminder_is_queued_once(self):
+        # Chapter 46: the command closes waitlists too.
         self.assertEqual(reminders_now(),
                          'Queued 1 reminders; enqueued 0 stale '
-                         'deliveries again.')
+                         'deliveries again; closed 0 waitlist '
+                         'entries.')
         delivery = Delivery.objects.get()
         self.assertEqual(delivery.member, self.sai)
         self.assertEqual(delivery.subject,

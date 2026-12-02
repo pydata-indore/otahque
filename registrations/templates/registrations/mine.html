@@ -4,6 +4,21 @@
 
 {% block content %}
   <h1>My registrations</h1>
+  {% if waiting %}
+    {# Chapter 46: events this member is waiting for. #}
+    {% load humanize %}
+    <h2 class="list-heading">Waiting for a place</h2>
+    <ul class="event-cards">
+      {% for entry in waiting %}
+        <li class="event-card">
+          <a href="{{ entry.event.get_absolute_url }}">
+            {{ entry.event.title }}</a>
+          <span class="badge badge-info turn-badge">
+            {{ entry.position|ordinal }} in line</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
   <form method="get" class="filters">
     {% include "includes/show.html" %}
     <button type="submit" class="btn btn-sm">Filter</button>
