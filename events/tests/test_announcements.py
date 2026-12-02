@@ -8,7 +8,8 @@ from django.utils import timezone
 from accounts.models import Profile
 from audit.models import AuditEvent
 from config.helpers import RUN_TASKS_NOW, in_group
-from events.models import ANNOUNCE_FULL, Event
+from events.models import ANNOUNCE_FULL, Delivery, Event
+from events.tests.test_tasks import QUEUE_ONLY
 from registrations.tests.test_registrations import (
     soon, verified,
 )
@@ -49,6 +50,15 @@ class AnnouncementTests(TestCase):
             data['public'] = 'on'
         with self.captureOnCommitCallbacks(execute=True):
             return self.client.post(page(self.event), data)
+
+    @override_settings(TASKS=QUEUE_ONLY)
+    def test_an_opt_out_after_queueing_is_kept(self):
+        self.send()
+        delivery = Delivery.objects.get(member=self.sai)
+        profile = Profile.of(self.sai)
+        profile.announcement_emails = False
+        profile.save()
+        self.assertFalse(delivery.still_wanted())
 
     def test_the_page_counts_who_will_get_it(self):
         reply = self.client.get(page(self.event))

@@ -8,12 +8,15 @@
 
 from datetime import timedelta
 
-from django.db import transaction
+from django.db import OperationalError, connection, transaction
 from django.tasks import task
 from django.utils import timezone
+from django.utils.text import Truncator
 
 from . import emails
-from .models import Delivery
+from .models import LOCK_NOT_AVAILABLE, LOCK_TIMEOUT, Delivery
+
+SUBJECT_MAX = Delivery._meta.get_field('subject').max_length
 
 # Minutes to wait before each retry: after the first,
 # second, and third failure. A fourth failure is final.
@@ -32,6 +35,10 @@ def queue(member, event, kind, about, subject, lines,
     the transaction of the change: the row commits with the
     change, and the task is enqueued after.
     """
+    # A title may hold a line break, which a mail header
+    # refuses, and be long enough to overflow the column.
+    subject = Truncator(' '.join(subject.split())).chars(
+        SUBJECT_MAX)
     delivery, new = Delivery.objects.get_or_create(
         key=f'{kind}:{about}:{member.pk}',
         defaults={
@@ -66,24 +73,45 @@ def send_delivery(delivery_id):
     workers given the same delivery cannot both send it. A
     delivery no longer queued is left alone; one no longer
     wanted, such as a reminder for a cancelled place, is
-    skipped. A failure is retried after RETRIES minutes.
+    skipped. A failure is retried after RETRIES minutes. A
+    row another worker holds past the lock's limit is left
+    to that worker.
     """
-    with transaction.atomic():
-        delivery = Delivery.objects.select_for_update(
-            of=('self',),
-        ).select_related('member', 'event').get(pk=delivery_id)
-        if delivery.status != Delivery.Status.QUEUED:
-            return delivery.status
-        if not delivery.still_wanted():
-            delivery.status = Delivery.Status.SKIPPED
-        elif emails.send(delivery.member, delivery.subject,
-                         delivery.lines, delivery.path):
-            delivery.status = Delivery.Status.SENT
-            delivery.sent_at = timezone.now()
-        else:
-            retry(delivery)
-        delivery.save()
+    try:
+        with transaction.atomic():
+            delivery = locked_delivery(delivery_id)
+            if delivery.status != Delivery.Status.QUEUED:
+                return delivery.status
+            if not delivery.still_wanted():
+                delivery.status = Delivery.Status.SKIPPED
+            elif emails.send(delivery.member, delivery.subject,
+                             delivery.lines, delivery.path):
+                delivery.status = Delivery.Status.SENT
+                delivery.sent_at = timezone.now()
+            else:
+                retry(delivery)
+            delivery.save()
+    except OperationalError as error:
+        code = getattr(error.__cause__, 'sqlstate', None)
+        if code != LOCK_NOT_AVAILABLE:
+            raise
+        return Delivery.Status.QUEUED
     return delivery.status
+
+
+def locked_delivery(delivery_id):
+    """Return the delivery, its row locked until commit.
+
+    The wait is limited as for an event's row (Chapter 33,
+    AGENTS.md rule 8).
+    """
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            cursor.execute('SET LOCAL lock_timeout = %s',
+                           [LOCK_TIMEOUT])
+    return Delivery.objects.select_for_update(
+        of=('self',),
+    ).select_related('member', 'event').get(pk=delivery_id)
 
 
 def retry(delivery):

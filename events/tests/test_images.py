@@ -1,5 +1,6 @@
 """The checks every uploaded picture passes (Chapter 42)."""
 import io
+from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -55,6 +56,12 @@ class RefusedTests(SimpleTestCase):
 
 class CopyTests(SimpleTestCase):
     """What Otahque keeps is a new copy it made."""
+
+    def test_more_pixels_than_otahque_allows(self):
+        # Under Pillow's limit, but still too many to decode.
+        with mock.patch('events.images.MAX_PIXELS', 100):
+            upload = picture(size=(20, 20))
+            self.assertEqual(refusal(upload), TOO_MANY_PIXELS)
 
     def test_location_data_is_removed(self):
         exif = Image.Exif()

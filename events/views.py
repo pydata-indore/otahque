@@ -744,6 +744,7 @@ def with_counts(announcements):
     member received it (Chapter 43).
     """
     def count(status):
+        """Return a count of deliveries in status."""
         return models.Count('deliveries', filter=models.Q(
             deliveries__status=status))
     return announcements.annotate(

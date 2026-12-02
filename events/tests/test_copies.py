@@ -17,6 +17,12 @@ class CopyTests(TemporaryMedia, TestCase):
     def setUpTestData(cls):
         cls.sam = in_group('sam@example.org', 'Organizers')
 
+    def test_a_copy_keeps_its_reminders(self):
+        event = save_event(reminders=[168, 2])
+        copy = event.copy_as_draft(
+            self.sam, event.starts_at + timedelta(days=28))
+        self.assertEqual(copy.reminders, [168, 2])
+
     def test_a_copy_has_its_own_cover_and_no_gallery(self):
         event = save_event()
         replace(event, 'cover', cleaned_image(picture()))

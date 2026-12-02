@@ -1,4 +1,5 @@
 """Models for Otahque's events."""
+import re
 from datetime import timedelta
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -546,23 +547,30 @@ class Event(models.Model):
         self.status = event.status
 
     def delete_draft(self):
-        """Delete a draft nobody registered for."""
-        if self.status != self.Status.DRAFT:
-            raise ValidationError(
-                'Only a draft can be deleted.'
-            )
-        if self.registrations.exists():
-            raise ValidationError(
-                'This draft has registrations, so it '
-                'is kept.'
-            )
+        """Delete a draft nobody registered for.
+
+        The row is locked first, as publishing and adding a
+        photo lock it, and read again: it may have been
+        published, or given a photo, since this copy was read
+        (AGENTS.md rule 8).
+        """
         with transaction.atomic():
-            delete_later(self.cover)
-            for photo in self.photos.all():
+            event = self.locked()
+            if event.status != self.Status.DRAFT:
+                raise ValidationError(
+                    'Only a draft can be deleted.'
+                )
+            if event.registrations.exists():
+                raise ValidationError(
+                    'This draft has registrations, so it '
+                    'is kept.'
+                )
+            delete_later(event.cover)
+            for photo in event.photos.all():
                 delete_later(photo.image)
-            self.organizer_assignments.all().delete()
-            self.questions.all().delete()
-            self.delete()
+            event.organizer_assignments.all().delete()
+            event.questions.all().delete()
+            event.delete()
 
     def copy_as_draft(self, member, starts_at):
         """Return a new draft with this event's details.
@@ -582,6 +590,7 @@ class Event(models.Model):
                 asks_company=self.asks_company,
                 asks_college=self.asks_college,
                 asks_website=self.asks_website,
+                reminders=list(self.reminders),
                 starts_at=starts_at,
                 ends_at=self.ends_at + shift,
                 registration_opens_at=moved(
@@ -892,6 +901,27 @@ class Announcement(models.Model):
         return f'Announcement for {self.event}'
 
 
+# A reminder's key: reminder:<event>h<hours>@<start>:<member>.
+REMINDER_KEY = re.compile(r'^reminder:\d+h(\d+)@(\d+):')
+
+
+def start_stamp(event):
+    """Return the event's start in whole seconds."""
+    return int(event.starts_at.timestamp())
+
+
+def reminder_fits(hours, starts_at, now):
+    """Return whether a reminder's words fit the time left.
+
+    It is due once at most hours are left, and it says "in
+    a week" or "tomorrow", so it is queued only while more
+    than half of that time is left.
+    """
+    left = starts_at - now
+    full = timedelta(hours=hours)
+    return full / 2 < left <= full
+
+
 class Delivery(models.Model):
     """One email to one member, and what became of it.
 
@@ -947,11 +977,34 @@ class Delivery(models.Model):
 
     def still_wanted(self):
         """Return whether the email should still be sent."""
+        if self.needs == 'reminder':
+            return self.reminder_wanted()
         if self.needs != 'place':
             return True
+        holders = self.event.holders()
+        if self.announcement_id:
+            # The member may have turned announcements off.
+            holders = self.event.announcement_recipients()
         return (self.event.status == Event.Status.PUBLISHED
-                and self.event.holders().filter(
-                    pk=self.member_id).exists())
+                and holders.filter(pk=self.member_id).exists())
+
+    def reminder_wanted(self):
+        """Return whether this reminder still fits its event.
+
+        The event is still published, at the start the
+        reminder was written for, and still asks for it; the
+        member held their place before it was due.
+        """
+        hours, start = REMINDER_KEY.match(self.key).groups()
+        event = self.event
+        due = event.starts_at - timedelta(hours=int(hours))
+        return (event.status == Event.Status.PUBLISHED
+                and int(start) == start_stamp(event)
+                and int(hours) in event.reminders
+                and event.registrations.filter(
+                    member=self.member_id, status='active',
+                    registered_at__lt=due,
+                ).exists())
 
 
 class OrganizerAssignment(models.Model):

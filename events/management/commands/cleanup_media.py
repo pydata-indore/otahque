@@ -1,10 +1,8 @@
-"""Delete stored pictures that no row names (Chapter 42).
-
-A file can be left behind when a save fails after the file
-was written, or when a row is deleted outside Otahque's own
-code, such as in the admin. Files newer than an hour are
-kept, because their row may not be saved yet.
-"""
+"""Delete stored pictures that no row names (Chapter 42)."""
+# A file can be left behind when a save fails after the file
+# was written, or when a row is deleted outside Otahque's own
+# code, such as in the admin. Files newer than an hour are
+# kept, because their row may not be saved yet.
 from datetime import timedelta
 
 from django.core.files.storage import default_storage
