@@ -56,3 +56,20 @@ class NavTests(TestCase):
         self.assertContains(
             page, '<span class="avatar avatar-initials" '
             'aria-hidden="true">SK</span>', html=True)
+
+    def test_sign_up_and_profile_mark_themselves(self):
+        page = self.client.get(reverse('account_signup'))
+        self.assertRegex(page.content.decode(),
+                         r'href="/accounts/signup/"\s[^>]*'
+                         r'aria-current="page"')
+        member = User.objects.create_user(
+            'sai@example.org', display_name='Sai Kumar')
+        self.client.force_login(member)
+        page = self.client.get(reverse('accounts:profile'))
+        self.assertRegex(page.content.decode(),
+                         r'href="/accounts/profile/"\s[^>]*'
+                         r'aria-current="page"')
+
+    def test_sign_in_explains_two_factor_sign_in(self):
+        page = self.client.get(reverse('account_login'))
+        self.assertContains(page, 'Two-factor sign-in asks for')

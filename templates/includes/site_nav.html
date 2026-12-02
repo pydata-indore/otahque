@@ -23,7 +23,9 @@
   <span class="ml-auto flex items-center gap-2">
     {% if user.is_authenticated %}
       {% nav_link 'registrations:mine' 'My registrations' %}
-      <a class="nav-member" href="{% url 'accounts:profile' %}">
+      {% is_here 'accounts:profile' as here %}
+      <a class="nav-member" href="{% url 'accounts:profile' %}"
+         {% if here %}aria-current="page"{% endif %}>
         {# Initials only: a photo would cost a query a page. #}
         <span class="avatar avatar-initials" aria-hidden="true">
           {{ user.display_name|initials_of }}</span>
@@ -36,7 +38,9 @@
       </form>
     {% else %}
       {% nav_link 'account_login' 'Sign in' %}
-      <a class="nav-cta" href="{% url 'account_signup' %}">
+      {% is_here 'account_signup' as here %}
+      <a class="nav-cta" href="{% url 'account_signup' %}"
+         {% if here %}aria-current="page"{% endif %}>
         Sign up</a>
     {% endif %}
   </span>
