@@ -1645,6 +1645,12 @@
     color: #dbe5ef;
   }
 
+  /* The blue Sign up button, when it is the page: a white
+     ring shows it, as the lighter pill does for the rest. */
+  .site-nav .nav-cta[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px #ffffff;
+  }
+
   .event-description .event-detail-kicker {
     color: #176b6b;
   }
