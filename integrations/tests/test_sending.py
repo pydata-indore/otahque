@@ -2,6 +2,7 @@
 from unittest import mock
 
 import httpx
+from django.db import OperationalError
 from django.test import TestCase, override_settings
 
 from events.tests.test_tasks import QUEUE_ONLY
@@ -115,6 +116,29 @@ class SendingTests(TestCase):
         self.send()
         self.hook.refresh_from_db()
         self.assertFalse(self.hook.active)
+
+    def test_failures_at_once_are_all_counted(self):
+        # Two deliveries, each read with the endpoint at 0,
+        # fail for good one after the other.
+        stale = [WebhookDelivery.objects.select_related(
+            'endpoint').get(pk=self.delivery.pk) for _ in (1, 2)]
+        for delivery in stale:
+            delivery.attempts = len(RETRIES) + 1
+            tasks.retry(delivery)
+        self.hook.refresh_from_db()
+        self.assertEqual(self.hook.failures_in_a_row, 2)
+
+    def test_a_held_row_is_left_to_its_worker(self):
+        cause = Exception('lock timeout')
+        cause.sqlstate = '55P03'  # As psycopg's error has.
+        timeout = OperationalError('lock timeout')
+        timeout.__cause__ = cause
+        self.answering(httpx.Response(204))
+        with mock.patch.object(tasks, 'locked_delivery',
+                               side_effect=timeout):
+            status = send_webhook.call(self.delivery.pk)
+        self.assertEqual(status, Status.QUEUED)
+        self.assertEqual(self.sent, [])
 
     def test_an_inner_address_now_is_never_called(self):
         self.answering(httpx.Response(204))

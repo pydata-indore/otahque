@@ -11,9 +11,12 @@ from datetime import timedelta
 
 import httpx
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import OperationalError, connection, transaction
+from django.db.models import F
 from django.tasks import task
 from django.utils import timezone
+
+from events.models import LOCK_NOT_AVAILABLE, LOCK_TIMEOUT
 
 from . import addresses, signing
 from .models import (
@@ -94,12 +97,37 @@ def send_webhook(delivery_id):
     included, and any network error, is a failure, retried
     on RETRIES, sooner if the answer's Retry-After says so.
     The row is locked while it is sent, so two workers never
-    send the same try.
+    send the same try; a row another worker holds past the
+    lock's limit is left to it.
     """
+    try:
+        return send_locked(delivery_id)
+    except OperationalError as error:
+        code = getattr(error.__cause__, 'sqlstate', None)
+        if code != LOCK_NOT_AVAILABLE:
+            raise
+        return WebhookDelivery.Status.QUEUED
+
+
+def locked_delivery(delivery_id):
+    """Return the delivery, its row locked until commit.
+
+    The wait is limited as for an event's row (Chapter 33,
+    AGENTS.md rule 8).
+    """
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            cursor.execute('SET LOCAL lock_timeout = %s',
+                           [LOCK_TIMEOUT])
+    return WebhookDelivery.objects.select_for_update(
+        of=('self',)).select_related('endpoint').get(
+        pk=delivery_id)
+
+
+def send_locked(delivery_id):
+    """Send one try on the locked row; return its status."""
     with transaction.atomic():
-        delivery = WebhookDelivery.objects.select_for_update(
-            of=('self',)).select_related('endpoint').get(
-            pk=delivery_id)
+        delivery = locked_delivery(delivery_id)
         endpoint = delivery.endpoint
         if delivery.status != WebhookDelivery.Status.QUEUED:
             return delivery.status
@@ -145,8 +173,11 @@ def retry(delivery, wait=None):
     if delivery.attempts > len(RETRIES):
         delivery.status = WebhookDelivery.Status.FAILED
         endpoint = delivery.endpoint
-        endpoint.failures_in_a_row += 1
-        endpoint.save(update_fields=['failures_in_a_row'])
+        # Counted in the database: deliveries that fail at
+        # once each add one (AGENTS.md rule 8).
+        type(endpoint).objects.filter(pk=endpoint.pk).update(
+            failures_in_a_row=F('failures_in_a_row') + 1)
+        endpoint.refresh_from_db(fields=['failures_in_a_row'])
         if endpoint.failures_in_a_row >= MOST_FAILURES:
             endpoint.stop(f'{MOST_FAILURES} messages in a row '
                           'failed.')
