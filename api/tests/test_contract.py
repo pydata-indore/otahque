@@ -17,7 +17,8 @@ User = get_user_model()
 
 FIELDS = {
     'id', 'title', 'description', 'starts_at', 'ends_at',
-    'timezone', 'location', 'status', 'capacity',
+    'timezone', 'location', 'format', 'status',
+    'capacity',
     'places_left', 'registration_opens_at',
     'registration_closes_at', 'cancellation_deadline',
     'organizers', 'cover', 'url',

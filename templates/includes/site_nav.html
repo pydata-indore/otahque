@@ -1,48 +1,57 @@
-{% load otahque_nav %}
+{% load otahque_nav otahque_icons %}
 {# The current page is marked for screen readers and drawn #}
-{# as a lighter pill (nav_link, aria-current="page"). #}
-<nav class="site-nav navbar flex-wrap gap-2 bg-neutral
-            px-4 text-neutral-content" aria-label="Site">
+{# with a line under it (nav_link, aria-current="page").   #}
+{# Each link is on the page once. Below 64rem, with        #}
+{# JavaScript, Menu shows and hides them; without it, they #}
+{# simply wrap.                                            #}
+<nav class="site-nav navbar" aria-label="Site">
   <a class="site-brand" href="{% url 'events:home' %}">
     <span class="brand-mark" aria-hidden="true">O</span>
     Otahque</a>
-  {% nav_link 'events:home' 'Home' %}
-  {% nav_link 'events:about' 'About' %}
-  {% nav_link 'events:list' 'Events' %}
-  {% if perms.events.change_event %}
-    {% nav_link 'events:manage' 'My events' %}
-  {% endif %}
-  {% if perms.events.add_event %}
-    {% nav_link 'events:create' 'New event' %}
-  {% endif %}
-  {% if perms.events.manage_organizers %}
-    {% nav_link 'events:organizer_events' 'Organizer access' %}
-  {% endif %}
-  {% if perms.integrations.manage_webhooks %}
-    {% nav_link 'integrations:endpoints' 'Webhooks' %}
-  {% endif %}
-  <span class="ml-auto flex items-center gap-2">
-    {% if user.is_authenticated %}
-      {% nav_link 'registrations:mine' 'My registrations' %}
-      {% is_here 'accounts:profile' as here %}
-      <a class="nav-member" href="{% url 'accounts:profile' %}"
-         {% if here %}aria-current="page"{% endif %}>
-        {# Initials only: a photo would cost a query a page. #}
-        <span class="avatar avatar-initials" aria-hidden="true">
-          {{ user.display_name|initials_of }}</span>
-        {{ user.display_name|default:"Profile" }}</a>
-      <form method="post"
-            action="{% url 'account_logout' %}">
-        {% csrf_token %}
-        <button type="submit" class="nav-sign-out">
-          Sign out</button>
-      </form>
-    {% else %}
-      {% nav_link 'account_login' 'Sign in' %}
-      {% is_here 'account_signup' as here %}
-      <a class="nav-cta" href="{% url 'account_signup' %}"
-         {% if here %}aria-current="page"{% endif %}>
-        Sign up</a>
+  <button type="button" class="nav-toggle needs-js"
+          aria-expanded="false" aria-controls="nav-links">
+    {% icon "bars-3" %} Menu</button>
+  <div class="nav-links" id="nav-links">
+    {% nav_link 'events:home' 'Home' %}
+    {% nav_link 'events:list' 'Events' %}
+    {% nav_link 'events:about' 'About' %}
+    {% if perms.events.change_event %}
+      {% nav_link 'events:manage' 'My events' %}
     {% endif %}
-  </span>
+    {% if perms.events.add_event %}
+      {% nav_link 'events:create' 'New event' %}
+    {% endif %}
+    {% if perms.events.manage_organizers %}
+      {% nav_link 'events:organizer_events' 'Organizer access' %}
+    {% endif %}
+    {% if perms.integrations.manage_webhooks %}
+      {% nav_link 'integrations:endpoints' 'Webhooks' %}
+    {% endif %}
+    <span class="nav-end">
+      {% if user.is_authenticated %}
+        {% nav_link 'registrations:mine' 'My registrations' %}
+        {% is_here 'accounts:profile' as here %}
+        <a class="nav-member"
+           href="{% url 'accounts:profile' %}"
+           {% if here %}aria-current="page"{% endif %}>
+          {# Initials only: a photo would cost a query. #}
+          <span class="avatar avatar-initials"
+                aria-hidden="true">
+            {{ user.display_name|initials_of }}</span>
+          {{ user.display_name|default:"Profile" }}</a>
+        <form method="post"
+              action="{% url 'account_logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="nav-sign-out">
+            Sign out</button>
+        </form>
+      {% else %}
+        {% nav_link 'account_login' 'Sign in' %}
+        {% is_here 'account_signup' as here %}
+        <a class="nav-cta" href="{% url 'account_signup' %}"
+           {% if here %}aria-current="page"{% endif %}>
+          Sign up</a>
+      {% endif %}
+    </span>
+  </div>
 </nav>

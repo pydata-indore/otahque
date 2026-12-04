@@ -1,32 +1,73 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}Organizer access | Otahque{% endblock %}
 
-{% block content %}
-  <div class="organizer-page">
-    <header class="page-head">
-      <div>
-        <p class="eyebrow">Team permissions</p>
-        <h1>Organizer access</h1>
-        <p class="page-intro">
-          Choose an event to see its team and manage who can
-          edit it.
-        </p>
-      </div>
-    </header>
-    <section class="organizer-guide"
-             aria-labelledby="organizer-guide-title">
-      <div>
-        <p class="eyebrow">Before you add someone</p>
-        <h2 id="organizer-guide-title">
-          Event access is assigned in two steps.
-        </h2>
-      </div>
+{% block heading %}<h1>Organizer access</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">
+    Choose an event to see its team and manage who can edit
+    it.</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/admin_rail.html" %}
+{% endblock %}
+
+{% block main %}
+  {% if events %}
+    <div class="table-card">
+      <table class="data-table stack-table">
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">Organizers</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td>
+                <a class="cell-title"
+                   href="{% url 'events:organizers' event.pk %}"
+                  >{{ event.title }}</a>
+                <span class="cell-sub">
+                  {{ event.starts_at|date:"j M Y" }}</span>
+              </td>
+              <td data-label="Organizers" class="name-list">
+                {% for organizer in event.current_organizers %}
+                  <span
+                    >{{ organizer.member.display_name }}</span>
+                {% empty %}
+                  <span class="muted">No current organizer</span>
+                {% endfor %}
+              </td>
+              <td data-label="Status">
+                {% include "events/status_pill.html" %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-state-title">
+        There are no events yet.</p>
+    </div>
+  {% endif %}
+{% endblock %}
+{% block aside %}
+  <aside class="editor-aside"
+         aria-labelledby="organizer-guide-title">
+    <section class="editor-panel publish-effects">
+      <h2 id="organizer-guide-title">
+        Event access is assigned in two steps.</h2>
       <ol>
         <li>Confirm the member has an active account and is in
-          the Organizers group. Use the admin site to add them.
-        </li>
-        <li>Open the event below and enter the member's account
+          the Organizers group. Use the admin site to add
+          them.</li>
+        <li>Open the event and enter the member's account
           email address to assign them to that event.</li>
       </ol>
       <p>
@@ -35,31 +76,5 @@
         creators are assigned automatically.
       </p>
     </section>
-    <ul class="event-list organizer-event-list">
-    {% for event in events %}
-      <li class="event-row card border border-base-300
-                 bg-base-100 p-4">
-        <p>
-          <a class="font-semibold"
-             href="{% url 'events:organizers' event.pk %}">
-            {{ event.title }}</a>
-          <span class="badge badge-outline">
-            {{ event.get_status_display }}</span>
-        </p>
-        <p class="text-sm">
-          {% for organizer in event.current_organizers %}
-            {% if not forloop.first %}·{% endif %}
-            {{ organizer.member.display_name }}
-          {% empty %}
-            No current organizer
-          {% endfor %}
-        </p>
-      </li>
-    {% empty %}
-      <li class="event-empty card border border-base-300
-                 bg-base-100 p-4">
-        There are no events yet.</li>
-    {% endfor %}
-    </ul>
-  </div>
+  </aside>
 {% endblock %}

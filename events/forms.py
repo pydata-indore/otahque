@@ -1,4 +1,5 @@
 """The events app's forms."""
+from collections import namedtuple
 from datetime import UTC
 from zoneinfo import (
     ZoneInfo, ZoneInfoNotFoundError, available_timezones,
@@ -23,6 +24,25 @@ BOX_FORMAT = '%Y-%m-%dT%H:%M'
 # Every time the event form reads in the event's zone.
 TIMES = ['starts_at', 'ends_at', 'registration_opens_at',
          'registration_closes_at', 'cancellation_deadline']
+
+# The editor's sections, in order: the anchor its link in
+# the side rail jumps to, its heading, and its fields.
+SECTIONS = [
+    ('about', 'About the event',
+     ['title', 'capacity', 'format', 'location',
+      'description']),
+    ('when', 'When',
+     ['timezone', 'confirm_zone', 'starts_at', 'ends_at']),
+    ('registration', 'Registration',
+     ['registration_opens_at', 'registration_closes_at',
+      'cancellation_deadline', 'phone_required',
+      'asks_company', 'asks_college', 'asks_website',
+      'reminders']),
+    ('checkin', 'Check-in',
+     ['checkin_opens', 'checkin_closes']),
+]
+Section = namedtuple(
+    'Section', 'key legend fields errors needed')
 
 
 def local_input():
@@ -106,7 +126,8 @@ class EventForm(UtcCleaning, forms.ModelForm):
     class Meta:
         model = Event
         fields = ['title', 'description', 'timezone',
-                  'starts_at', 'ends_at', 'location',
+                  'starts_at', 'ends_at', 'format',
+                  'location',
                   'capacity', 'registration_opens_at',
                   'registration_closes_at',
                   'cancellation_deadline', 'phone_required',
@@ -117,11 +138,18 @@ class EventForm(UtcCleaning, forms.ModelForm):
         help_texts = {
             'description': 'Needed before the event can be '
                            'published.',
-            'location': 'A venue address, or Online.',
+            'location': "The venue's address. For an online "
+                        'event, the platform, such as Zoom.',
         }
         widgets = {
             'description': forms.Textarea(attrs={'rows': 5}),
+            'format': forms.RadioSelect,
         } | {name: local_input() for name in TIMES}
+
+    def clean_format(self):
+        """Keep the saved format if none was chosen."""
+        return (self.cleaned_data['format']
+                or self.instance.format)
 
     def __init__(self, *args, **kwargs):
         """Show saved times; ask before a zone change."""
@@ -129,8 +157,10 @@ class EventForm(UtcCleaning, forms.ModelForm):
         self.saved_zone = self.instance.timezone
         self.shown = {}
         # Chapter 46: a form that leaves the check-in window
-        # out, such as an older test's, keeps what is saved.
-        for name in ('checkin_opens', 'checkin_closes'):
+        # out, such as an older test's, keeps what is saved;
+        # so does one that leaves the format out.
+        for name in ('checkin_opens', 'checkin_closes',
+                     'format'):
             self.fields[name].required = False
         if self.instance.pk:
             self.show_saved_times()
@@ -163,6 +193,25 @@ class EventForm(UtcCleaning, forms.ModelForm):
             self.fields[name].help_text = (
                 'Saved: ' + reading(moment, self.saved_zone)
             )
+
+    def sections(self, needed=()):
+        """Return the editor's sections, each with its state.
+
+        needed holds the fields that publishing still
+        needs; a section holding one is marked in the rail,
+        as is a section with an error.
+        """
+        shown = []
+        for key, legend, names in SECTIONS:
+            names = [name for name in names
+                     if name in self.fields]
+            fields = [self[name] for name in names]
+            shown.append(Section(
+                key, legend, fields,
+                any(field.errors for field in fields),
+                any(name in needed for name in names),
+            ))
+        return shown
 
     def zone_changed(self):
         """Return whether an edit changes the saved zone."""
@@ -336,12 +385,22 @@ class PartsForm(forms.Form):
 
 
 class EventFilterForm(PartsForm):
-    """The event list's filters (Chapters 28 and 36)."""
+    """The event list's filters (Chapters 28 and 36).
+
+    q and format narrow the list too; like the parts, an
+    invalid value shows everything.
+    """
 
     places = forms.ChoiceField(
         choices=[('0', 'All events'),
                  ('1', 'Only events with places left')],
         required=False,
+    )
+    q = forms.CharField(label='Search', max_length=100,
+                        required=False)
+    format = forms.ChoiceField(
+        label='Format', required=False,
+        choices=[('', 'Any format'), *Event.Format.choices],
     )
 
     def __init__(self, *args, **kwargs):
@@ -353,14 +412,49 @@ class EventFilterForm(PartsForm):
             ('past', 'Past'),
         ]
 
+    def chosen(self, name):
+        """Return a valid filter's value, or '' if none."""
+        if self.is_bound and self.is_valid():
+            return self.cleaned_data[name]
+        return ''
+
     def places_only(self):
         """Return whether to show only events with places."""
-        return (self.is_bound and self.is_valid()
-                and self.cleaned_data['places'] == '1')
+        return self.chosen('places') == '1'
+
+    def search(self):
+        """Return the words to search for, or ''."""
+        return self.chosen('q')
+
+    def chosen_format(self):
+        """Return the format to show, or '' for any."""
+        return self.chosen('format')
+
+    def values(self):
+        """Return every filter's value, as an address sends it.
+
+        places is always given, so an address built from
+        these is read as a choice, not as "use the saved".
+        """
+        return {
+            'show': self.parts(),
+            'places': '1' if self.places_only() else '0',
+            'q': self.search(),
+            'format': self.chosen_format(),
+        }
 
 
 class MyEventsForm(PartsForm):
-    """My events' filters (Chapter 36)."""
+    """My events' filters (Chapter 36), and a search."""
+
+    q = forms.CharField(label='Search', max_length=100,
+                        required=False)
+
+    def search(self):
+        """Return the words to search for, or ''."""
+        if self.is_bound and self.is_valid():
+            return self.cleaned_data['q']
+        return ''
 
     def __init__(self, *args, **kwargs):
         """Name My events' parts."""

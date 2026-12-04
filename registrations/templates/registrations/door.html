@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "ledger.html" %}
+{% load static otahque_event %}
 
 {% block title %}Check-in: {{ event.title }} |
   Otahque{% endblock %}
@@ -8,9 +8,20 @@
   <script src="{% static 'live/live.js' %}" defer></script>
 {% endblock %}
 
-{% block content %}
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{{ event.get_absolute_url }}">Back to the
+      event</a></p>
+{% endblock %}
+
+{% block heading %}
+  <h1>Check-in: {{ event.title }}</h1>
+{% endblock %}
+
+{% block rail %}{% event_rail event %}{% endblock %}
+
+{% block main %}
   <div class="door">
-    <h1>Check-in: {{ event.title }}</h1>
     <p class="live-status" data-live-status hidden
        data-live="/ws/events/{{ event.pk }}/"
        aria-live="polite"></p>
@@ -93,7 +104,5 @@
       {% endfor %}
     </ul>
     {% endpartialdef %}
-    <p><a href="{{ event.get_absolute_url }}">Back to the
-      event</a></p>
   </div>
 {% endblock %}

@@ -1,0 +1,27 @@
+{% load otahque_icons %}
+{# My events: the rarer actions for one event, in a menu  #}
+{# that opens without JavaScript (<details>).             #}
+<details class="row-menu">
+  <summary>{% icon "ellipsis-horizontal" %}<span
+    class="sr-only">More actions</span></summary>
+  <div class="row-menu-panel">
+    <a href="{{ event.get_absolute_url }}">
+      {% icon "arrow-right-start-on-rectangle" %}
+      View page</a>
+    <a href="{% url 'events:copy' event.pk %}">
+      {% icon "document-duplicate" %} Copy</a>
+    {% if event.status == 'draft' %}
+      <a class="danger"
+         href="{% url 'events:delete' event.pk %}">
+        {% icon "trash" %} Delete</a>
+    {% endif %}
+    {# Chapter 49: where a program finds this event. #}
+    {% url 'api:my_event-detail' event.pk as api %}
+    <p class="api-address">
+      <code id="api-{{ event.pk }}">{{ api }}</code></p>
+    <button type="button" class="needs-js"
+            data-copy="api-{{ event.pk }}"
+            data-copied="API address copied.">
+      {% icon "link" %} Copy API address</button>
+  </div>
+</details>

@@ -1,0 +1,19 @@
+{# The site administrator's pages. #}
+{% load otahque_nav %}
+<nav class="editor-rail" aria-label="Administration">
+  <h2>Administration</h2>
+  <ul>
+    {% if perms.events.manage_organizers %}
+      {% is_here 'events:organizer_events' as here %}
+      <li><a href="{% url 'events:organizer_events' %}"
+        {% if here %}aria-current="page"{% endif %}>
+        Organizer access</a></li>
+    {% endif %}
+    {% if perms.integrations.manage_webhooks %}
+      {% is_here 'integrations:endpoints' as here %}
+      <li><a href="{% url 'integrations:endpoints' %}"
+        {% if here %}aria-current="page"{% endif %}>
+        Webhooks</a></li>
+    {% endif %}
+  </ul>
+</nav>

@@ -1,49 +1,70 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
+{% load otahque_icons %}
 
 {% block title %}My registrations | Otahque{% endblock %}
 
-{% block content %}
-  <h1>My registrations</h1>
+{% block heading %}<h1>My registrations</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Your places, the code to show at the
+    door, and the events you are waiting for.</p>
+{% endblock %}
+
+{% block main %}
+  {# The filter sits above the list, as on Events. #}
+  <form method="get" class="toolbar place-filter">
+    {% include "includes/show.html" %}
+    <button type="submit" class="btn btn-sm">
+      {% icon "funnel" %} Filter</button>
+  </form>
   {% if waiting %}
     {# Chapter 46: events this member is waiting for. #}
     {% load humanize %}
     <h2 class="list-heading">Waiting for a place</h2>
-    <ul class="event-cards">
+    <ul class="sheet ledger-rows place-list">
       {% for entry in waiting %}
-        <li class="event-card">
-          <a href="{{ entry.event.get_absolute_url }}">
-            {{ entry.event.title }}</a>
+        <li class="place-row">
+          {% with event=entry.event %}
+            {% include "events/date_tile.html" %}
+          {% endwith %}
+          <div class="place-text">
+            <a class="cell-title"
+               href="{{ entry.event.get_absolute_url }}"
+              >{{ entry.event.title }}</a>
+          </div>
           <span class="badge badge-info turn-badge">
             {{ entry.position|ordinal }} in line</span>
         </li>
       {% endfor %}
     </ul>
   {% endif %}
-  <form method="get" class="filters">
-    {% include "includes/show.html" %}
-    <button type="submit" class="btn btn-sm">Filter</button>
-  </form>
   {% regroup page_obj by earlier as groups %}
   {% for group in groups %}
     {% if group.grouper %}
-      <h2 class="list-heading mt-8">Earlier and cancelled</h2>
+      <h2 class="list-heading">Earlier and cancelled</h2>
     {% else %}
       <h2 class="list-heading">Upcoming</h2>
     {% endif %}
-    <ul class="event-cards">
+    <ul class="sheet ledger-rows place-list
+               {% if group.grouper %}event-past{% endif %}">
       {% for place in group.list %}
         {% include "registrations/row.html" %}
       {% endfor %}
     </ul>
   {% empty %}
-    <p class="event-card">
+    <div class="empty-state">
+      {% icon "ticket" "icon icon-lg" %}
       {% if form.parts %}
-        No places match these filters.
+        <p class="empty-state-title">
+          No places match these filters.</p>
+        <a class="btn" href="{% url 'registrations:mine' %}"
+          >Clear filters</a>
       {% else %}
-        No places yet.
-        <a href="{% url 'events:list' %}">Find an event</a>.
+        <p class="empty-state-title">No places yet.</p>
+        <a class="btn btn-primary"
+           href="{% url 'events:list' %}">Find an event</a>
       {% endif %}
-    </p>
+    </div>
   {% endfor %}
   {% include "includes/pagination.html" %}
 {% endblock %}

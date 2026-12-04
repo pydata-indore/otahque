@@ -1,18 +1,31 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
+{% load otahque_event %}
 
 {% block title %}Delete {{ event.title }} |
   Otahque{% endblock %}
 
-{% block content %}
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{{ event.get_absolute_url }}">Keep it</a></p>
+{% endblock %}
+
+{% block heading %}
   <h1>Delete {{ event.title }}?</h1>
-  <p>This draft and its organizer list will be removed. It
-     cannot be undone.</p>
+  {% include "events/status_pill.html" %}
+{% endblock %}
+
+{% block rail %}{% event_rail event %}{% endblock %}
+
+{% block main %}
   <form method="post" class="danger-zone">
     {% csrf_token %}
-    <button type="submit" class="btn btn-error">
-      Delete draft</button>
+    <p>This draft and its organizer list will be removed. It
+      cannot be undone.</p>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-error">
+        Delete draft</button>
+      <a class="btn" href="{{ event.get_absolute_url }}">
+        Keep it</a>
+    </div>
   </form>
-  <p>
-    <a href="{{ event.get_absolute_url }}">Keep it</a>
-  </p>
 {% endblock %}

@@ -1,12 +1,21 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 {% load tz %}
 
 {% block title %}Your profile | Otahque{% endblock %}
 
-{% block content %}
-  <h1>Your profile</h1>
-  <p>Signed in as {{ user.email }}. Your display name is
-     public on the pages of events you organize.</p>
+{% block heading %}<h1>Your profile</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Signed in as {{ user.email }}. Your
+    display name is public on the pages of events you
+    organize.</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/account_rail.html" %}
+{% endblock %}
+
+{% block main %}
   {% get_current_timezone as zone %}
   <p class="text-sm">Event times are shown to you in
      {{ zone }}: your profile's zone if you chose one,
@@ -38,16 +47,18 @@
       <a href="#id_phone" class="btn btn-sm">Fill them in</a>
     </aside>
   {% endif %}
-  <form method="post" class="card space-y-4 border
-        border-base-300 bg-base-100 p-6">
+  <form method="post" class="sheet">
     {% csrf_token %}
-    <div class="form-grid">{{ form }}</div>
-    <div class="form-actions">
+    <div class="band">
+      <div class="form-grid">{{ form }}</div>
+    </div>
+    <div class="band band-foot form-actions">
       <button type="submit" class="btn btn-primary">
         Save profile</button>
     </div>
   </form>
-  <h2 class="mt-8">Account security</h2>
+  <section class="sheet band" aria-labelledby="security">
+  <h2 id="security">Account security</h2>
   <ul class="space-y-2">
     <li>
       {% if user.has_usable_password %}
@@ -78,4 +89,5 @@
       <li><a href="{% url 'tokens' %}">API tokens</a></li>
     {% endif %}
   </ul>
+  </section>
 {% endblock %}

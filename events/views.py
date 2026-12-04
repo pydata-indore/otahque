@@ -1,4 +1,5 @@
 """The events app's views: a function or a class per page."""
+from collections import namedtuple
 from functools import wraps
 
 from allauth.account.decorators import (
@@ -13,7 +14,9 @@ from django.core.exceptions import (
     PermissionDenied, ValidationError,
 )
 from django.db import models, transaction
-from django.http import Http404, HttpResponseBadRequest
+from django.http import (
+    Http404, HttpResponseBadRequest, QueryDict,
+)
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
@@ -109,14 +112,69 @@ def list_filters(request):
             for key, value in choice.items():
                 if session.get(key) != value:
                     session[key] = value
-        else:
-            # A malformed link shows every event, as PartsForm
-            # says, and saves nothing.
-            return sent
-    return EventFilterForm({
-        'show': session.get('event_parts', []),
-        'places': '1' if session.get('places_only') else '0',
-    })
+        # A malformed link shows every event, as PartsForm
+        # says, and saves nothing. The search and format
+        # are never saved: they live in the address only.
+        return sent
+    data = request.GET.copy()
+    data.setlist('show', session.get('event_parts', []))
+    data['places'] = '1' if session.get('places_only') else '0'
+    return EventFilterForm(data)
+
+
+Chip = namedtuple('Chip', 'label address')
+Tab = namedtuple('Tab', 'label address current')
+CountTab = namedtuple('CountTab', 'label address current count')
+
+
+def list_address(form, **changes):
+    """Return the event list's address with changes made."""
+    values = form.values() | changes
+    query = QueryDict(mutable=True)
+    query.setlist('show', values['show'])
+    query['places'] = values['places']
+    for name in ('q', 'format'):
+        if values[name]:
+            query[name] = values[name]
+    return '?' + query.urlencode()
+
+
+def when_tabs(form):
+    """Return the list's tabs: All, On now, Upcoming, Past.
+
+    A tab is current when it names exactly what is shown;
+    an older link that ticks two parts marks none.
+    """
+    parts = form.parts()
+    choices = form.fields['show'].choices
+    every = len(parts) in (0, len(choices))
+    tabs = [Tab('All', list_address(form, show=[]), every)]
+    for value, label in choices:
+        tabs.append(Tab(label, list_address(form, show=[value]),
+                        parts == [value]))
+    return tabs
+
+
+def filter_chips(form):
+    """Return a chip for each filter, linking to its removal."""
+    chips = []
+    parts = form.parts()
+    labels = dict(form.fields['show'].choices)
+    if 0 < len(parts) < len(labels):
+        chips.append(Chip(
+            ', '.join(labels[part] for part in parts),
+            list_address(form, show=[])))
+    if form.chosen_format():
+        chips.append(Chip(
+            Event.Format(form.chosen_format()).label,
+            list_address(form, format='')))
+    if form.places_only():
+        chips.append(Chip('Has places left',
+                          list_address(form, places='0')))
+    if form.search():
+        chips.append(Chip(f'“{form.search()}”',
+                          list_address(form, q='')))
+    return chips
 
 
 @method_decorator(login_not_required, name='dispatch')
@@ -161,15 +219,25 @@ class EventListView(ListView):
         if self.form.places_only():
             events = events.filter(ends_at__gt=self.now,
                                    places_left__gt=0)
+        if self.form.search():
+            events = events.matching(self.form.search())
+        if self.form.chosen_format():
+            events = events.filter(
+                format=self.form.chosen_format())
         return events.in_list_order(self.now)
 
     def get_context_data(self, **kwargs):
-        """Add the filter form and the time it is now."""
+        """Add the filters, tabs, chips, and the time now."""
         context = super().get_context_data(**kwargs)
         return context | {
             'form': self.form,
             'now': self.now,
             'page_numbers': page_numbers(context['page_obj']),
+            'tabs': when_tabs(self.form),
+            'chips': filter_chips(self.form),
+            'clear_address': list_address(
+                self.form, show=[], places='0', q='',
+                format=''),
         }
 
 
@@ -208,12 +276,22 @@ class EventDetailView(DetailView):
         return event
 
     def get_context_data(self, **kwargs):
-        """Add the time, links, pictures, news, and panel."""
+        """Add the time, links, pictures, news, and panel.
+
+        An editor of a draft is told how much is left
+        before it can be published.
+        """
         now = timezone.now()
         user = self.request.user
+        event = self.object
+        can_edit = event.can_be_edited_by(user)
+        left = None
+        if can_edit and event.status == Event.Status.DRAFT:
+            left = len(event.readiness_problems())
         return super().get_context_data(**kwargs) | {
             'now': now,
-            'can_edit': self.object.can_be_edited_by(user),
+            'can_edit': can_edit,
+            'left': left,
             'photos': self.object.photos.all(),
             'announcements': self.object.announcements.filter(
                 public=True)[:5],
@@ -282,6 +360,35 @@ class EventCreateView(CreateView):
         event.save_draft(self.request.user)
         messages.success(self.request, 'Draft saved.')
         return redirect(event)
+
+    def get_context_data(self, **kwargs):
+        """Add the editor's sections and checklist."""
+        context = super().get_context_data(**kwargs)
+        return context | editor(context['form'])
+
+
+def editor(form, event=None):
+    """Return the editor's sections and publish checklist.
+
+    The checklist reads the event as saved, not as typed,
+    so it never calls a check met before it is saved. A
+    new event has nothing saved: every check is still to
+    do, and no section is marked for it.
+    """
+    saved = None
+    if event is not None:
+        saved = Event.objects.get(pk=event.pk)
+    checks = (saved or Event()).readiness()
+    needed = set()
+    if saved is not None and saved.status == 'draft':
+        needed = {c.field for c in checks if not c.met}
+    met = sum(check.met for check in checks)
+    return {
+        'sections': form.sections(needed),
+        'checks': checks,
+        'met': met,
+        'left': len(checks) - met,
+    }
 
 
 def event_to_manage(request, event_id, action):
@@ -402,6 +509,8 @@ class EventUpdateView(ManageEventMixin, UpdateView):
                                      instance=self.object))
         if shown is None:
             messages.success(request, 'Changes saved.')
+            if request.POST.get('then') == 'publish':
+                return self.publish(request)
             return redirect(self.object)
         form, questions = shown
         if not form.is_bound:
@@ -414,17 +523,33 @@ class EventUpdateView(ManageEventMixin, UpdateView):
             form=form, questions=questions,
         ))
 
+    def publish(self, request):
+        """Publish once saved, or come back to say why not.
+
+        Save and publish saves first, so nothing typed is
+        lost; publish_by() then checks again under the lock
+        (Chapter 33), as the Publish button does.
+        """
+        try:
+            self.object.publish_by(request.user)
+        except ValidationError as error:
+            refuse(request, error)
+            return redirect('events:edit', self.object.pk)
+        messages.success(request, 'Published.')
+        return redirect(self.object)
+
     def get_context_data(self, **kwargs):
         """Add the title, places taken, and the questions."""
         questions = kwargs.setdefault(
             'questions', QuestionFormSet(instance=self.object)
         )
-        return super().get_context_data(**kwargs) | {
+        context = super().get_context_data(**kwargs)
+        return context | {
             'title': self.title,
             'taken': self.object.places_taken(),
             'more_questions': (questions.total_form_count()
                                < questions.max_num),
-        }
+        } | editor(context['form'], self.object)
 
 
 @require_GET
@@ -478,20 +603,50 @@ class MyEventsView(PermissionRequiredMixin, ListView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
-        """Return this member's events in the ticked parts."""
-        return Event.objects.organized_by(
+        """Return this member's events in the ticked parts.
+
+        taken is the places held, for the Registered column.
+        """
+        events = Event.objects.organized_by(
             self.request.user
-        ).organized_parts(
-            self.form.parts(), self.now
-        ).with_places()
+        ).organized_parts(self.form.parts(), self.now)
+        if self.form.search():
+            events = events.matching(self.form.search())
+        return events.with_places().annotate(
+            taken=models.F('capacity')
+            - models.F('places_left'))
 
     def get_context_data(self, **kwargs):
-        """Add the filter form."""
+        """Add the filter form and the tabs with counts."""
         context = super().get_context_data(**kwargs)
         return context | {
             'form': self.form,
             'page_numbers': page_numbers(context['page_obj']),
+            'tabs': self.status_tabs(),
         }
+
+    def status_tabs(self):
+        """Return All and a tab per part, each with its count.
+
+        The counts ignore the search, so a tab says how many
+        events it holds, not how many match.
+        """
+        counts = Event.objects.organized_by(
+            self.request.user).part_counts(self.now)
+        parts = self.form.parts()
+        choices = self.form.fields['show'].choices
+        query = QueryDict(mutable=True)
+        if self.form.search():
+            query['q'] = self.form.search()
+        tabs = [CountTab('All', '?' + query.urlencode(),
+                         len(parts) in (0, len(choices)),
+                         counts['all'])]
+        for value, label in choices:
+            query['show'] = value
+            tabs.append(CountTab(
+                label, '?' + query.urlencode(),
+                parts == [value], counts[value]))
+        return tabs
 
 
 def refuse(request, error):

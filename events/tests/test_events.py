@@ -62,9 +62,9 @@ class RoutingTests(TestCase):
     def test_home(self):
         response = self.client.get('/')
         self.assertContains(
-            response, 'A home for the communities that'
+            response, 'Find a community event and save'
         )
-        self.assertContains(response, 'Browse all events')
+        self.assertContains(response, 'Browse all')
         self.assertEqual(reverse('events:home'), '/')
         self.assertIs(resolve('/').func, views.home)
 
@@ -106,27 +106,21 @@ class HomePageTests(TestCase):
     def test_home_explains_the_project_and_its_workflow(self):
         response = self.client.get('/')
 
+        # 5 Dec 2026 redesign: a plain statement and a
+        # search replace the slogan, the numbered steps, and
+        # the mission panel (docs/design/audit-2026-12-05).
         self.assertContains(
-            response,
-            'A home for the communities that',
+            response, 'Find a community event and save'
         )
         self.assertContains(
-            response, 'bring people together.'
+            response, 'action="/events/"'
         )
-        self.assertContains(
-            response, 'Built for volunteer teams'
-        )
-        self.assertContains(
-            response, 'One connected workflow'
-        )
-        self.assertContains(
-            response, 'Welcome registrations'
-        )
-        self.assertContains(
-            response, 'Make event day run smoothly'
-        )
-        self.assertContains(response, 'data-home-scene')
-        self.assertContains(response, 'otahque/home.js')
+        self.assertContains(response, 'name="q"')
+        self.assertContains(response, 'For organizers')
+        self.assertNotContains(response, 'class="kicker')
+        # The home page has no 3D scene.
+        self.assertNotContains(response, 'data-home-scene')
+        self.assertNotContains(response, 'otahque/home.js')
 
     def test_home_shows_three_soonest_public_events(self):
         now = timezone.now()
@@ -1141,8 +1135,9 @@ class FormMarkupTests(TestCase):
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
         # Chapter 44: the reminders field makes 15; Chapter
-        # 46's check-in window makes 17, with two selects.
-        for text, count in (('class="fieldset"', 17),
+        # 46's check-in window makes 17, with two selects;
+        # the format's radio buttons make 18.
+        for text, count in (('class="fieldset"', 18),
                             ('class="input w-full"', 8),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 3)):

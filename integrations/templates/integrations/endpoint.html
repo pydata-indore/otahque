@@ -1,15 +1,29 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}{{ endpoint }}: webhooks | Otahque{% endblock %}
 
-{% block content %}
-  <p><a href="{% url 'integrations:endpoints' %}">
-    All webhooks</a></p>
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{% url 'integrations:endpoints' %}">
+      All webhooks</a></p>
+{% endblock %}
+
+{% block heading %}
   <h1 class="token-head">{{ endpoint }}
     {% with status=endpoint.active|yesno:"on,off" %}
       {% include "includes/status_badge.html" %}
     {% endwith %}</h1>
-  <p class="break-all">{{ endpoint.url }}</p>
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta break-all">{{ endpoint.url }}</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/admin_rail.html" %}
+{% endblock %}
+
+{% block main %}
   {% if endpoint.stopped_because %}
     <p class="notice-card">
       Off: {{ endpoint.stopped_because }}</p>

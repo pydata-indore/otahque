@@ -19,7 +19,7 @@ from .representation import absolute
 # The fields a client may set, on a new draft or an edit.
 WRITABLE = [
     'title', 'description', 'starts_at', 'ends_at',
-    'timezone', 'location', 'capacity',
+    'timezone', 'location', 'format', 'capacity',
     'registration_opens_at', 'registration_closes_at',
     'cancellation_deadline',
 ]
@@ -93,7 +93,8 @@ class EventSerializer(serializers.ModelSerializer):
         model = Event
         fields = [
             'id', 'title', 'description', 'starts_at',
-            'ends_at', 'timezone', 'location', 'status',
+            'ends_at', 'timezone', 'location', 'format',
+            'status',
             'capacity', 'places_left',
             'registration_opens_at',
             'registration_closes_at',

@@ -21,7 +21,8 @@ from .models import start_stamp
 log = logging.getLogger('otahque.email')
 
 # The event fields whose change members are told about.
-TOLD = ['starts_at', 'ends_at', 'timezone', 'location']
+TOLD = ['starts_at', 'ends_at', 'timezone', 'location',
+        'format']
 
 
 def after_commit(function, *args):
@@ -94,8 +95,9 @@ def place_cancelled(registration):
 
 
 def event_changed(event, fields):
-    """Queue an email to every holder: the time or place moved.
+    """Queue an email to every holder: the event changed.
 
+    When, where, or how they take part (the format) moved.
     Each saved version of the event is its own email, so a
     second change is told too.
     """
@@ -105,6 +107,10 @@ def event_changed(event, fields):
         'Your place is kept. If you can no longer come, '
         'cancel it on the event page.',
     ]
+    if 'format' in fields:
+        # In person, online, or hybrid: said in words.
+        way = event.get_format_display().lower()
+        lines.insert(1, f'It is now {way}.')
     for member in event.holders():
         tasks.queue(member, event, 'changed',
                     f'{event.pk}v{event.version}',

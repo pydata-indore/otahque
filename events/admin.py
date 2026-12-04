@@ -119,13 +119,14 @@ class EventAdmin(admin.ModelAdmin):
 
     list_display = ['title', 'status', 'start_utc',
                     'local_start', 'places', 'capacity']
-    list_filter = ['status', WhenFilter]
+    list_filter = ['status', 'format', WhenFilter]
     search_fields = ['title', 'location']
     ordering = ['-starts_at']
     date_hierarchy = 'starts_at'
     fields = ['title', 'description', 'status',
               'starts_at', 'ends_at',
               'timezone', 'local_start', 'location',
+              'format',
               'capacity', 'registration_opens_at',
               'registration_closes_at',
               'cancellation_deadline', 'phone_required',
