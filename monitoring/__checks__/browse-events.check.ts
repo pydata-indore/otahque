@@ -1,6 +1,6 @@
 // The scheduled check: event browsing on the preview.
 import * as path from 'path'
-import { BrowserCheck } from 'checkly/constructs'
+import { BrowserCheck, Frequency } from 'checkly/constructs'
 import { email } from './alerts'
 
 const url = process.env.PREVIEW_URL
@@ -32,5 +32,8 @@ if (process.env.TEMPORARY_FAILURE === '1') {
     ],
     alertChannels: [email],
     tags: ['temporary'],
+    // Every 2 minutes, so the alert test is over quickly. It
+    // lives only until the next deploy without the variable.
+    frequency: Frequency.EVERY_2M,
   })
 }
