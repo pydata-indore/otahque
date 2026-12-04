@@ -385,12 +385,22 @@ class PartsForm(forms.Form):
 
 
 class EventFilterForm(PartsForm):
-    """The event list's filters (Chapters 28 and 36)."""
+    """The event list's filters (Chapters 28 and 36).
+
+    q and format narrow the list too; like the parts, an
+    invalid value shows everything.
+    """
 
     places = forms.ChoiceField(
         choices=[('0', 'All events'),
                  ('1', 'Only events with places left')],
         required=False,
+    )
+    q = forms.CharField(label='Search', max_length=100,
+                        required=False)
+    format = forms.ChoiceField(
+        label='Format', required=False,
+        choices=[('', 'Any format'), *Event.Format.choices],
     )
 
     def __init__(self, *args, **kwargs):
@@ -402,14 +412,49 @@ class EventFilterForm(PartsForm):
             ('past', 'Past'),
         ]
 
+    def chosen(self, name):
+        """Return a valid filter's value, or '' if none."""
+        if self.is_bound and self.is_valid():
+            return self.cleaned_data[name]
+        return ''
+
     def places_only(self):
         """Return whether to show only events with places."""
-        return (self.is_bound and self.is_valid()
-                and self.cleaned_data['places'] == '1')
+        return self.chosen('places') == '1'
+
+    def search(self):
+        """Return the words to search for, or ''."""
+        return self.chosen('q')
+
+    def chosen_format(self):
+        """Return the format to show, or '' for any."""
+        return self.chosen('format')
+
+    def values(self):
+        """Return every filter's value, as an address sends it.
+
+        places is always given, so an address built from
+        these is read as a choice, not as "use the saved".
+        """
+        return {
+            'show': self.parts(),
+            'places': '1' if self.places_only() else '0',
+            'q': self.search(),
+            'format': self.chosen_format(),
+        }
 
 
 class MyEventsForm(PartsForm):
-    """My events' filters (Chapter 36)."""
+    """My events' filters (Chapter 36), and a search."""
+
+    q = forms.CharField(label='Search', max_length=100,
+                        required=False)
+
+    def search(self):
+        """Return the words to search for, or ''."""
+        if self.is_bound and self.is_valid():
+            return self.cleaned_data['q']
+        return ''
 
     def __init__(self, *args, **kwargs):
         """Name My events' parts."""

@@ -1,110 +1,71 @@
 {% extends "base.html" %}
+{% load otahque_icons %}
 
 {% block content %}
-  <div class="editor ledger home">
+  <div class="home">
     <section class="home-lead" aria-labelledby="home-title">
-      <p class="kicker home-kicker">
-        Community events, thoughtfully run
-      </p>
-      <h1 id="home-title">A home for the communities that
-        bring people together.</h1>
+      <h1 id="home-title">Find a community event and save
+        your place.</h1>
       <p class="home-lede">
-        Otahque helps volunteer teams share events, welcome
-        registrations, and coordinate the day itself.
+        Volunteer-run communities publish their meetups,
+        workshops, and picnics on Otahque. Register in a
+        minute; on the day, show your code at the door.
       </p>
-      <div class="home-actions">
+      <form class="home-search" method="get" role="search"
+            action="{% url 'events:list' %}">
+        <label class="search-field">
+          {% icon "magnifying-glass" %}
+          <span class="sr-only">Search events</span>
+          <input type="search" name="q" maxlength="100"
+                 placeholder="Search by title or place">
+        </label>
+        <button type="submit" class="btn btn-primary">
+          Search events</button>
+      </form>
+    </section>
+
+    <section class="home-section"
+             aria-labelledby="upcoming-title">
+      <div class="home-section-head">
+        <h2 id="upcoming-title">Coming up</h2>
+        <a href="{% url 'events:list' %}">See all events</a>
+      </div>
+      {% if events %}
+        <ul class="event-grid event-list">
+          {% for event in events %}
+            {% include "events/event_card.html" %}
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          {% icon "calendar" "icon icon-lg" %}
+          <p class="empty-state-title">
+            No upcoming events yet</p>
+          <p>Check back soon, or <a
+            href="{% url 'events:list' %}">Browse all
+            events</a>.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="home-organizers"
+             aria-labelledby="organizers-title">
+      <div>
+        <h2 id="organizers-title">For organizers</h2>
+        <p>Publish an event, take registrations with a
+          waitlist, and check people in at the door from a
+          phone.</p>
+      </div>
+      {% if perms.events.change_event %}
         <a class="btn btn-primary"
-           href="{% url 'events:list' %}">
-          Explore events
-        </a>
-        <a class="home-secondary-action"
-           href="{% url 'account_login' %}">
-          Organizer sign in
-        </a>
-      </div>
+           href="{% url 'events:manage' %}">My events</a>
+      {% elif user.is_authenticated %}
+        <a class="btn" href="{% url 'events:about' %}">
+          How organizer access works</a>
+      {% else %}
+        <a class="btn" href="{% url 'account_login' %}">
+          Sign in to organize</a>
+      {% endif %}
     </section>
-
-    <section class="step-strip"
-             aria-labelledby="workflow-title">
-      <h2 id="workflow-title" class="sr-only">
-        One connected workflow</h2>
-      <ol>
-        <li><strong>Share the event</strong>
-          <span>Give people one clear place to start.</span>
-        </li>
-        <li><strong>Welcome registrations</strong>
-          <span>See capacity and attendee details
-            together.</span></li>
-        <li><strong>Run the gathering</strong>
-          <span>Keep check-in and attendance in view.</span>
-        </li>
-      </ol>
-    </section>
-
-    <div class="editor-body">
-      <div class="editor-main">
-        <section class="sheet"
-                 aria-labelledby="upcoming-title">
-          <div class="band band-head">
-            <h2 id="upcoming-title">Coming up</h2>
-            <a href="{% url 'events:list' %}">
-              See all events</a>
-          </div>
-          {% if events %}
-            <ul class="ledger-rows media-rows event-list
-                       event-cards">
-              {% for event in events %}
-                <li class="event-row event-card">
-                  {% if event.cover %}
-                    <img class="card-cover"
-                         src="{{ event.cover.url }}"
-                         alt="" loading="lazy">
-                  {% endif %}
-                  <a class="event-title"
-                     href="{% url 'events:detail' event.id %}">
-                    {{ event.title }}
-                  </a>
-                  <span class="text-sm">
-                    {% include "events/when.html" %}
-                    <span class="block">
-                      {{ event.location }}</span>
-                  </span>
-                  <span class="event-badges">
-                    {% include "events/format.html" %}
-                    {% include "events/places.html" %}
-                  </span>
-                </li>
-              {% endfor %}
-            </ul>
-          {% else %}
-            <div class="band">
-              <h3>No upcoming events yet</h3>
-              <p>Check back soon, or browse all events.</p>
-              <p><a href="{% url 'events:list' %}">
-                Browse all events</a></p>
-            </div>
-          {% endif %}
-        </section>
-      </div>
-      <aside class="editor-aside"
-             aria-labelledby="project-title">
-        <section class="editor-panel publish-effects">
-          <p class="kicker">Our mission</p>
-          <h2 id="project-title">Built for volunteer teams</h2>
-          <p>Otahque brings the practical work around
-            recurring community events into one calm,
-            reliable workspace.</p>
-          <h3>Make events easy to find</h3>
-          <p>Publish clear event details so members know what
-            is happening and how to take part.</p>
-          <h3>Keep the details together</h3>
-          <p>Manage event plans, registration questions,
-            capacity, and attendee updates in one place.</p>
-          <h3>Make event day run smoothly</h3>
-          <p>Help volunteers check people in and keep track
-            of attendance as the community gathers.</p>
-        </section>
-      </aside>
-    </div>
   </div>
 {% endblock %}

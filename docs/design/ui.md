@@ -1,15 +1,18 @@
 # Otahque UI design
 
-How Otahque's pages look and behave, and why. Decided
-on 3 December 2026 after three directions were compared
-(`design-preview/hackathon/`, with its `BRIEF.md`): the
-"Ledger" layout, with the "When you publish" box from
-the "Launch" direction, in the site's own rounded look.
+How Otahque's pages look and behave, and why. The layout
+was decided on 3 December 2026 after three directions
+were compared (`design-preview/hackathon/`, with its
+`BRIEF.md`): the "Ledger" frame, with the "When you
+publish" box from the "Launch" direction.
 
-Ledger is a layout, not a new look. Pages keep the
-rounded cards, soft shadows, and gradient hero the site
-already had; boxes are never made sharp.
-
+The look was redrawn on 5 December 2026 (audit:
+`docs/design/audit-2026-12-05.md`). The earlier blue
+theme, gradients, uppercase kickers, and 1.25rem
+corners read as a generic template. The new look takes
+its colours from what people hold at a community
+event: a lanyard green for action, a badge yellow for
+"now" and "you are here". The rest stays quiet.
 ## Principles
 
 1. Say what will happen before it happens: what blocks
@@ -31,55 +34,59 @@ already had; boxes are never made sharp.
 ### Colour
 
 The daisyUI theme `otahque` in `static/otahque/source.css`
-holds the named colours:
+holds the named colours; `:root` holds the design's own.
 
-| Token | Value | Use |
+| Name | Value | Use |
 |---|---|---|
-| `--color-primary` | `#0759ce` | Main actions, links |
-| `--color-neutral` | `#142b46` | Navigation, dark panels |
-| `--color-base-200` | `#f4f6f9` | Page background |
-| `--color-base-300` | `#d5dde8` | Strong borders |
-| `--color-success` | `#1d6b38` | Done, published |
-| `--color-error` | `#b42318` | Errors, danger |
-| `--color-warning` | `#fdf0d2` | Drafts, to do |
-| `--color-info` | `#dceafe` | Information |
+| Green (`--color-primary`, `--green`) | `#1e6b4f` | Main actions, links, the current tab |
+| Green dark (`--green-dark`) | `#174f3b` | Hover, text on soft green |
+| Green soft (`--green-soft`) | `#e6f0eb` | Date tiles, chips, avatars |
+| Yellow (`--yellow`) | `#f4c430` | Happening now; the nav's current page |
+| Yellow soft (`--yellow-soft`) | `#fdf3cf` | Notices, the personal-data warning |
+| Ink (`--ink`) | `#1d2a24` | Text, the dark help panel |
+| Page (`--color-base-200`) | `#f3f5f2` | Page background |
+| Line (`--line`) | `#dde2de` | Borders, rules between rows |
+| Line strong (`--line-strong`) | `#c3ccc6` | Field borders |
+| Muted (`--muted`) | `#56625c` | Second lines (4.5:1 on white) |
+| Red (`--color-error`) | `#b3261e` | Errors, delete |
 
-Beside them, a small fixed palette:
-
-| Value | Use |
-|---|---|
-| `#dbe4f0` | Card and field borders |
-| `#1b344e` | Card headings |
-| `#53677c` | Muted text (meets 4.5:1 on white) |
-| `#176c76` | Small uppercase labels (kickers) |
-| `#142b46` to `#1b827f` | Hero gradient |
-| `#0759ce` to `#087f91` | Registration button gradient |
-
-Format pills: in person blue (`#f2f7fc` on `#24405e`),
-online teal (`#eaf7f5` on `#12585a`), hybrid violet
-(`#f4effd` on `#4b3480`).
+No gradients. One green does every action; yellow is
+rare, so it is noticed.
 
 ### Shape and depth
 
-- `--radius-box` (1.25rem) for cards, panels, and the
-  editor's form sheet; 1.5rem for the event hero.
-- `--radius-field` (0.75rem) for inputs, choice tiles,
-  and rail links.
-- 9999px for pills: status, format, organizer links,
-  the registration button.
-- Shadows are soft and blue-grey: `0 8px 24px #182e460d`
-  for editor cards, `0 10px 28px #182e4610` for public
-  cards. Borders do the separating; shadows only lift.
+- `--radius-box` (0.75rem) for cards, sheets, tables.
+- `--radius-field` (0.5rem) for fields, buttons, tiles.
+- 9999px for pills: status, format, chips.
+- `--ring`: a one-pixel ring with a short shadow, so a
+  card reads as paper on the page, not as floating.
+  `--ring-hover` lifts a card that is a link.
+- No coloured left edges, no kickers above headings.
 
 ### Type
 
-- Page title: 1.375rem in the editor; up to 3.5rem
-  (`clamp`) in the event hero, weight 800.
-- Card headings: 1rem to 1.3rem, weight 700 to 800.
-- Field labels and group legends: 0.75rem, weight 600.
-- Kickers: 0.75rem to 0.78rem, uppercase, tracked.
-- Body: 0.9375rem in panels, 1.05rem for descriptions.
+- One family: Atkinson Hyperlegible Next, served from
+  the site (`static/otahque/fonts/`, OFL). It was made
+  for legibility, and its numbers do not confuse 0/O
+  or 1/l, which matters for codes and times.
+- Body 15px; nothing smaller than 13px.
+- Page title 1.625rem, weight 700; home headline up to
+  2.75rem (`clamp`).
+- Labels are sentence case at normal tracking.
 
+### Icons
+
+Heroicons 2.2.0, outline, MIT (`static/otahque/icons/`),
+drawn by `{% icon "name" %}` from
+`events/templatetags/otahque_icons.py`. Always
+`aria-hidden`; the words beside them carry the meaning.
+
+### The date tile
+
+The one bold element: month and day on soft green at
+the start of every event card and place row, yellow
+while the event is happening. It is `aria-hidden`; the
+time in words follows it.
 ### Size
 
 - Touch targets at least 2.75rem (44 px) high.
@@ -117,22 +124,24 @@ the main column.
 | Part | Component |
 |---|---|
 | Main column | `.sheet`: one white card, a `.band` a part |
-| Lists | `.ledger-rows`; `.media-rows` with pictures |
+| Lists | `.ledger-rows`; `.event-grid` of `event_card.html` |
+| Tables | `.table-card` with `.data-table stack-table` (rows become cards below 48rem) |
 | One event's pages | `{% event_rail event %}` |
 | Account pages | `includes/account_rail.html` |
 | Administrator | `includes/admin_rail.html` |
-| Lists with filters | `.filter-rail` in the rail's place |
-| What will happen | navy `.publish-effects` panel |
+| Lists with filters | `.toolbar` above the list: search, tabs, chips |
+| What will happen | ink `.publish-effects` panel |
 | Cannot be undone | `.danger-zone` |
 
 The event rail offers only pages the viewer may open;
 its rules are in `events/templatetags/otahque_event.py`,
 and change with the views' own rules.
 
-Pages that differ: the home page has a short gradient
-lead and a strip of three steps above the frame; the
-event page keeps its hero and facts strip (below);
-sign-in pages have no head, and show the navy panel to
+Pages that differ: the home page has a lead with a
+search, the next events as cards, and a band for
+organizers; the event page keeps its hero and facts
+strip (below);
+sign-in pages have no head, and show the ink panel to
 visitors or the account rail to members.
 
 ### The event editor (new and edit pages)
@@ -166,7 +175,8 @@ Template: `events/detail.html`.
 
 - Draft banner for its editors: how many things are
   left, or "Ready to publish.", and Back to the editor.
-- Hero: kicker, title, live status, organizers; the
+- Crumb back to All events. Hero: title, live status,
+  organizers; the
   cover beside them from 56rem, above them on phones.
 - Facts strip: Starts, Ends, Where (with the format
   pill), Places, as one row from 48rem.
@@ -174,7 +184,8 @@ Template: `events/detail.html`.
   56rem; with nothing to read, the panel takes the
   whole row, its action kept to a comfortable width.
 - On phones, "Go to registration" sticks to the foot
-  of the screen until the panel is reached.
+  of the screen, and steps aside while the panel is
+  on the screen.
 - Organizer tools: one card of pill links, then
   Publish or Cancel event.
 
@@ -187,7 +198,7 @@ Template: `events/detail.html`.
   shown.
 - Checklist (`publish_panel.html`): met items green;
   each to-do item links to its field.
-- Consequence box (`publish_panel.html`): navy; what
+- Consequence box (`publish_panel.html`): ink; what
   publishing does.
 - Danger zone (edit page, publish panel): red edge,
   last on the page.
@@ -197,7 +208,9 @@ Template: `events/detail.html`.
 - Choice tiles (radio groups in the editor): a row
   from 40rem, a column below.
 - Registration button (`registrations/panel.html`):
-  a full-width gradient pill, on `.btn-primary` only.
+  full width, solid green, on `.btn-primary` only.
+- Row menu (`row_menu.html`): rarer actions behind
+  a `<details>` button, so it opens without JavaScript.
 
 ## States every screen covers
 
@@ -232,6 +245,6 @@ left before it can be published." Say the consequence
 - Hackathon sections (tracks, schedule, prizes, rules,
   partners), community name, and application review
   are planned, not built.
-- On phones the site navigation wraps onto three or
-  four rows, and a rail's current chip can start out of
-  view.
+- A rail's current chip can start out of view on phones.
+- Attendee list and Organizer access are not yet
+  searched or paged (audit, "Deferred").

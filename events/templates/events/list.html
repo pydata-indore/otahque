@@ -1,4 +1,5 @@
 {% extends "ledger.html" %}
+{% load otahque_icons %}
 
 {% block title %}Events | Otahque{% endblock %}
 
@@ -9,97 +10,119 @@
     to see where it is and save your place.</p>
 {% endblock %}
 
-{% block rail %}
-  <div class="editor-rail filter-rail">
-    {# Chapter 45: htmx asks for the results alone and #}
-    {# swaps them in; without JavaScript the form loads #}
-    {# the page.                                        #}
-    <form method="get" class="filters"
-          hx-get="{% url 'events:list' %}"
-          hx-target="#results" hx-swap="outerHTML"
-          hx-push-url="true"
-          hx-indicator="#results, #filter-spinner"
-          hx-disabled-elt="find button">
-      {% include "includes/show.html" %}
-      <input type="hidden" name="places" value="0">
-      <label class="flex items-center gap-2">
-        <input type="checkbox" name="places" value="1"
-               class="checkbox checkbox-sm"
-               {% if form.places_only %}checked{% endif %}>
-        Only events with places left
-      </label>
-      <button type="submit" class="btn btn-sm">
-        <span id="filter-spinner" aria-hidden="true"
-              class="htmx-indicator loading loading-spinner
-                     loading-xs"></span>
-        Filter</button>
-    </form>
-  </div>
-{% endblock %}
-
 {% block main %}
+  {# Chapter 45: htmx asks for the results alone and swaps #}
+  {# them in; without JavaScript the form loads the page.  #}
+  {# The tabs and chips are plain links.                   #}
+  <form method="get" role="search" class="toolbar"
+        hx-get="{% url 'events:list' %}"
+        hx-target="#results" hx-swap="outerHTML"
+        hx-push-url="true"
+        hx-indicator="#results, #filter-spinner"
+        hx-disabled-elt="find button">
+    {% for part in form.parts %}
+      <input type="hidden" name="show" value="{{ part }}">
+    {% endfor %}
+    <label class="search-field">
+      {% icon "magnifying-glass" %}
+      <span class="sr-only">Search events</span>
+      <input type="search" name="q" maxlength="100"
+             value="{{ form.search }}"
+             placeholder="Search by title or place">
+    </label>
+    <label class="toolbar-field">
+      <span class="sr-only">Format</span>
+      <select name="format">
+        {% with chosen=form.chosen_format %}
+        {% for value, label in form.fields.format.choices %}
+          <option value="{{ value }}"
+            {% if value == chosen %}selected{% endif %}
+            >{{ label }}</option>
+        {% endfor %}
+        {% endwith %}
+      </select>
+    </label>
+    <input type="hidden" name="places" value="0">
+    <label class="toolbar-check">
+      <input type="checkbox" name="places" value="1"
+             class="checkbox checkbox-sm"
+             {% if form.places_only %}checked{% endif %}>
+      Has places left
+    </label>
+    <button type="submit" class="btn">
+      <span id="filter-spinner" aria-hidden="true"
+            class="htmx-indicator loading loading-spinner
+                   loading-xs"></span>
+      Search</button>
+  </form>
+
   {% partialdef results inline %}
   <div id="results" class="results">
-  {% if form.places_only %}
-    <p class="filter-note text-sm">
-      Showing only upcoming events with places left.
-      <a href="?places=0">Show all</a></p>
-  {% endif %}
-  {% regroup page_obj by over as groups %}
-  {% for group in groups %}
-    {% if group.grouper %}
-      <h2 class="list-heading mt-8">Past events</h2>
+    <div class="results-head">
+      <nav class="when-tabs" aria-label="When">
+        {% for tab in tabs %}
+          <a class="when-tab" href="{{ tab.address }}"
+             {% if tab.current %}aria-current="true"{% endif %}
+            >{{ tab.label }}</a>
+        {% endfor %}
+      </nav>
+      {% with one="event" many="events" %}
+        {% include "includes/result_count.html" %}
+      {% endwith %}
+    </div>
+    {% if chips %}
+      <ul class="chips" aria-label="Filters">
+        {% for chip in chips %}
+          <li><a class="chip" href="{{ chip.address }}">
+            {{ chip.label }}
+            {% icon "x-mark" %}
+            <span class="sr-only">Remove this filter</span>
+          </a></li>
+        {% endfor %}
+        <li><a class="chip-clear" href="{{ clear_address }}"
+          >Clear all</a></li>
+      </ul>
     {% endif %}
-    <ul class="sheet ledger-rows media-rows event-list
-               event-cards
-               {% if group.grouper %}event-past{% endif %}">
-      {% for event in group.list %}
-        {% partialdef event-row inline %}
-          <li class="event-row event-card">
-            {% if event.cover %}
-              <img class="card-cover" src="{{ event.cover.url }}"
-                   alt="" loading="lazy">
-            {% endif %}
-            <a class="event-title"
-               href="{% url 'events:detail' event.id %}">
-              {{ event.title }}
-            </a>
-            <span class="text-sm">
-              {% include "events/when.html" %}
-            </span>
-            <span class="event-badges">
-              {% include "events/format.html" %}
-              {% if event.starts_at <= now %}
-                {% if now < event.ends_at %}
-                  <span class="badge badge-primary">
-                    Happening now
-                  </span>
-                {% endif %}
-              {% endif %}
-              {% if now < event.ends_at %}
-                {% include "events/places.html" %}
-              {% endif %}
-            </span>
-          </li>
-        {% endpartialdef %}
-      {% endfor %}
-    </ul>
-  {% empty %}
-    <p class="event-empty event-card sheet band">
-      {% if form.parts or form.places_only %}
-        No events match these filters.
-      {% else %}
-        No upcoming events.
+    {% if form.places_only %}
+      <p class="filter-note">
+        Showing only upcoming events with places left.
+        <a href="?places=0">Show all</a></p>
+    {% endif %}
+    {% regroup page_obj by over as groups %}
+    {% for group in groups %}
+      {% if group.grouper %}
+        <h2 class="list-heading">Past events</h2>
       {% endif %}
-    </p>
-  {% endfor %}
-  {# The page links swap the results too, and scroll back #}
-  {# to their top.                                         #}
-  <div hx-boost="true" hx-target="#results"
-       hx-swap="outerHTML show:#results:top"
-       hx-indicator="#results">
-    {% include "includes/pagination.html" %}
-  </div>
+      <ul class="event-grid event-list
+                 {% if group.grouper %}event-past{% endif %}">
+        {% for event in group.list %}
+          {% partialdef event-row inline %}
+            {% include "events/event_card.html" %}
+          {% endpartialdef %}
+        {% endfor %}
+      </ul>
+    {% empty %}
+      <div class="empty-state">
+        {% icon "calendar" "icon icon-lg" %}
+        {% if chips %}
+          <p class="empty-state-title">
+            No events match these filters.</p>
+          <a class="btn" href="{{ clear_address }}"
+            >Clear filters</a>
+        {% else %}
+          <p class="empty-state-title">No upcoming events.</p>
+          <p>New events appear here when organizers
+            publish them.</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+    {# The page links swap the results too, and scroll #}
+    {# back to their top.                               #}
+    <div hx-boost="true" hx-target="#results"
+         hx-swap="outerHTML show:#results:top"
+         hx-indicator="#results">
+      {% include "includes/pagination.html" %}
+    </div>
   </div>
   {% endpartialdef %}
 {% endblock %}

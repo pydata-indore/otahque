@@ -2,8 +2,8 @@
 name: otahque-ui
 description: >-
   Build or restyle an Otahque page, template, or style in the
-  site's agreed design: the Ledger layout in the site's rounded,
-  Bootstrap-like look. Use when changing any template under
+  site's agreed design: the Ledger layout in the green-and-yellow
+  look of 5 December 2026. Use when changing any template under
   templates/ or an app's templates/, static/otahque/source.css,
   or a form's layout; when adding a field that pages show; and
   when asked to improve, polish, or check how a page looks.
@@ -17,9 +17,14 @@ what the page already does.
 
 ## Rules that are easy to miss
 
-- Keep the rounded look: `--radius-box` for cards,
-  `--radius-field` for fields and tiles, pills for tags.
-  Never make boxes sharp. Ledger changes layout only.
+- Keep the 5 December look (`docs/design/ui.md`):
+  `--radius-box` (0.75rem) for cards, `--radius-field`
+  (0.5rem) for fields and buttons, pills for tags; one
+  green for actions, yellow only for "now" and "you are
+  here". No gradients, kickers, or coloured left edges.
+- Draw icons with `{% icon "name" %}`; add a new one by
+  copying its Heroicons outline SVG into
+  `static/otahque/icons/`.
 - daisyUI sits in the `utilities` layer. A change to a
   `.btn` (or any daisyUI class) box goes in
   `@layer utilities`; in `components` it does nothing.

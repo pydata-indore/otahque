@@ -62,9 +62,9 @@ class RoutingTests(TestCase):
     def test_home(self):
         response = self.client.get('/')
         self.assertContains(
-            response, 'A home for the communities that'
+            response, 'Find a community event and save'
         )
-        self.assertContains(response, 'Browse all events')
+        self.assertContains(response, 'Browse all')
         self.assertEqual(reverse('events:home'), '/')
         self.assertIs(resolve('/').func, views.home)
 
@@ -106,26 +106,19 @@ class HomePageTests(TestCase):
     def test_home_explains_the_project_and_its_workflow(self):
         response = self.client.get('/')
 
+        # 5 Dec 2026 redesign: a plain statement and a
+        # search replace the slogan, the numbered steps, and
+        # the mission panel (docs/design/audit-2026-12-05).
         self.assertContains(
-            response,
-            'A home for the communities that',
+            response, 'Find a community event and save'
         )
         self.assertContains(
-            response, 'bring people together.'
+            response, 'action="/events/"'
         )
-        self.assertContains(
-            response, 'Built for volunteer teams'
-        )
-        self.assertContains(
-            response, 'One connected workflow'
-        )
-        self.assertContains(
-            response, 'Welcome registrations'
-        )
-        self.assertContains(
-            response, 'Make event day run smoothly'
-        )
-        # The Ledger home page has no 3D scene.
+        self.assertContains(response, 'name="q"')
+        self.assertContains(response, 'For organizers')
+        self.assertNotContains(response, 'class="kicker')
+        # The home page has no 3D scene.
         self.assertNotContains(response, 'data-home-scene')
         self.assertNotContains(response, 'otahque/home.js')
 
