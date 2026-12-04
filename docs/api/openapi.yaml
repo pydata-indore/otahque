@@ -594,6 +594,10 @@ components:
         location:
           type: string
           readOnly: true
+        format:
+          allOf:
+          - $ref: '#/components/schemas/FormatEnum'
+          readOnly: true
         status:
           allOf:
           - $ref: '#/components/schemas/StatusEnum'
@@ -651,6 +655,7 @@ components:
       - cover
       - description
       - ends_at
+      - format
       - id
       - location
       - organizers
@@ -688,6 +693,8 @@ components:
         location:
           type: string
           maxLength: 200
+        format:
+          $ref: '#/components/schemas/FormatEnum'
         capacity:
           type: integer
         registration_opens_at:
@@ -730,6 +737,16 @@ components:
       required:
       - detail
       - pointer
+    FormatEnum:
+      enum:
+      - in_person
+      - online
+      - hybrid
+      type: string
+      description: |-
+        * `in_person` - In person
+        * `online` - Online
+        * `hybrid` - Hybrid
     Invalid:
       type: object
       description: 'A 422 problem: invalid fields, each one pointed at.'
@@ -788,6 +805,10 @@ components:
         location:
           type: string
           readOnly: true
+        format:
+          allOf:
+          - $ref: '#/components/schemas/FormatEnum'
+          readOnly: true
         capacity:
           type: integer
           readOnly: true
@@ -824,6 +845,7 @@ components:
       - capacity
       - description
       - ends_at
+      - format
       - id
       - location
       - registration_closes_at
@@ -897,6 +919,8 @@ components:
         location:
           type: string
           maxLength: 200
+        format:
+          $ref: '#/components/schemas/FormatEnum'
         capacity:
           type: integer
         registration_opens_at:

@@ -37,10 +37,14 @@ NAMES = ['Aarav', 'Bea', 'Chen', 'Dara', 'Elif', 'Farah',
 TOPICS = ['Python clinic', 'Django evening', 'Testing workshop',
           'Data meetup', 'Community picnic',
           'Code review circle']
-PLACES = [('Leeds Central Library', 'Europe/London'),
-          ('Manchester Hub', 'Europe/London'),
-          ('Pune Tech Park', 'Asia/Kolkata'),
-          ('Online', 'UTC')]
+# Place, time zone, and format: all three formats shown.
+PLACES = [('Leeds Central Library', 'Europe/London',
+           Event.Format.IN_PERSON),
+          ('Manchester Hub', 'Europe/London',
+           Event.Format.IN_PERSON),
+          ('Pune Tech Park', 'Asia/Kolkata',
+           Event.Format.HYBRID),
+          ('Online', 'UTC', Event.Format.ONLINE)]
 # Members, events, and organizers for each size.
 SIZES = {'small': (20, 6, 2), 'large': (1000, 120, 10)}
 COVERS = {
@@ -109,7 +113,7 @@ class Command(BaseCommand):
             places = 0
             made_ids = []
             for n in range(events_wanted):
-                location, zone = PLACES[n % len(PLACES)]
+                location, zone, way = PLACES[n % len(PLACES)]
                 starts = today + timedelta(
                     days=chance.randint(5, 60))
                 event = Event.objects.create(
@@ -117,6 +121,7 @@ class Command(BaseCommand):
                     starts_at=starts,
                     ends_at=starts + timedelta(hours=2),
                     timezone=zone, location=location,
+                    format=way,
                     capacity=chance.choice([10, 20, 40]),
                     status=Event.Status.PUBLISHED,
                     registration_closes_at=starts,

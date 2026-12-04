@@ -106,7 +106,8 @@ class EventForm(UtcCleaning, forms.ModelForm):
     class Meta:
         model = Event
         fields = ['title', 'description', 'timezone',
-                  'starts_at', 'ends_at', 'location',
+                  'starts_at', 'ends_at', 'format',
+                  'location',
                   'capacity', 'registration_opens_at',
                   'registration_closes_at',
                   'cancellation_deadline', 'phone_required',
@@ -117,11 +118,18 @@ class EventForm(UtcCleaning, forms.ModelForm):
         help_texts = {
             'description': 'Needed before the event can be '
                            'published.',
-            'location': 'A venue address, or Online.',
+            'location': "The venue's address. For an online "
+                        'event, the platform, such as Zoom.',
         }
         widgets = {
             'description': forms.Textarea(attrs={'rows': 5}),
+            'format': forms.RadioSelect,
         } | {name: local_input() for name in TIMES}
+
+    def clean_format(self):
+        """Keep the saved format if none was chosen."""
+        return (self.cleaned_data['format']
+                or self.instance.format)
 
     def __init__(self, *args, **kwargs):
         """Show saved times; ask before a zone change."""
@@ -129,8 +137,10 @@ class EventForm(UtcCleaning, forms.ModelForm):
         self.saved_zone = self.instance.timezone
         self.shown = {}
         # Chapter 46: a form that leaves the check-in window
-        # out, such as an older test's, keeps what is saved.
-        for name in ('checkin_opens', 'checkin_closes'):
+        # out, such as an older test's, keeps what is saved;
+        # so does one that leaves the format out.
+        for name in ('checkin_opens', 'checkin_closes',
+                     'format'):
             self.fields[name].required = False
         if self.instance.pk:
             self.show_saved_times()

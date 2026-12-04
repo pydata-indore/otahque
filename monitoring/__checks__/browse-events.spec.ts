@@ -22,6 +22,8 @@ test('a visitor finds an event and reads when and where',
     // Such as "Wednesday 30 December 2026, 18:00 GMT".
     await expect(page.locator('dt:text-is("Starts") + dd'))
       .toHaveText(/\d{1,2} \w+ \d{4}, \d{2}:\d{2}/)
+    // The venue is followed by the format, such as
+    // "In person".
     await expect(page.locator('dt:text-is("Where") + dd'))
-      .toHaveText(VENUE)
+      .toContainText(VENUE)
   })

@@ -1141,8 +1141,9 @@ class FormMarkupTests(TestCase):
     def test_fields_use_otahque_styles_and_script(self):
         response = self.client.get(self.url)
         # Chapter 44: the reminders field makes 15; Chapter
-        # 46's check-in window makes 17, with two selects.
-        for text, count in (('class="fieldset"', 17),
+        # 46's check-in window makes 17, with two selects;
+        # the format's radio buttons make 18.
+        for text, count in (('class="fieldset"', 18),
                             ('class="input w-full"', 8),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 3)):
