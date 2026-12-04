@@ -88,6 +88,7 @@ def event_form(event, **changes):
         'ends_at_1': f'{event.ends_at:%H:%M}',
         'timezone': event.timezone,
         'location': event.location,
+        'format': event.format,
         'capacity': event.capacity,
         'questions-TOTAL_FORMS': 0,
         'questions-INITIAL_FORMS': 0,

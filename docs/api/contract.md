@@ -79,6 +79,7 @@ attack.
 | starts_at, ends_at | string | ISO 8601, UTC, ends in Z |
 | timezone | string | The venue's zone, as Asia/Kolkata |
 | location | string | |
+| format | string | in_person, online, or hybrid |
 | status | string | published or cancelled |
 | capacity | integer | |
 | places_left | integer | When read; never below 0 |
@@ -188,8 +189,9 @@ change it makes is recorded with its name.
 - An organizer's event shows `id`, `status`, `url`, and
   the fields it may change: `title`, `description`,
   `starts_at`, `ends_at`, `timezone`, `location`,
-  `capacity`, `registration_opens_at`,
-  `registration_closes_at`, `cancellation_deadline`.
+  `format` (in_person when not sent), `capacity`,
+  `registration_opens_at`, `registration_closes_at`,
+  `cancellation_deadline`.
 - It carries `ETag: "v{version}"`: every edit, publish,
   and cancel is a new version. A PATCH must send it back
   as `If-Match`: without it, 428 Precondition Required;

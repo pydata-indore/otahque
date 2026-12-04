@@ -34,6 +34,7 @@ erDiagram
         datetime ends_at "after starts_at, in UTC"
         text timezone "IANA name"
         text location
+        text format
         int capacity "more than 0"
         text status "draft, published, cancelled"
         datetime registration_opens_at "blank = on publication"
@@ -129,8 +130,10 @@ Chapter 42 adds, for review:
 ## Out of scope for this release
 
 - Category and tag: not first-release requirements.
-- Venue: the location is an attribute of the event;
-  an online event records Virtual as its location.
+- Venue: the location is an attribute of the event.
+  How people take part is its format: in person,
+  online, or hybrid (an online event's location names
+  the platform).
 - Attendance, check-in, and waitlists: Chapter 46.
 - Communities and tenancy: Chapters 67 and 68.
 - Audit records: Chapter 65.
