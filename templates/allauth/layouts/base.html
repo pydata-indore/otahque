@@ -4,35 +4,39 @@
   Otahque{% endblock %}
 
 {% block page %}
-  <div class="account-layout">
-    <section class="account-form-area">
-      {% block content %}{% endblock %}
-    </section>
-    <aside class="account-aside"
-           aria-labelledby="account-help">
-      <span class="account-aside-icon"
-            aria-hidden="true">✦</span>
-      <p class="account-aside-kicker">
-        Made for getting together
-      </p>
-      <h2 id="account-help">
-        Your community, all in one place
-      </h2>
-      <p>One account for every event: register, see your
-         places under My registrations, and, if you
-         organize, manage your events.</p>
-      <div class="account-benefit">
-        <span aria-hidden="true">01</span>
-        <p>Save your place at the events you care about.</p>
+  <div class="editor ledger
+              {% if not user.is_authenticated %}
+              ledger-narrow{% endif %}">
+    <div class="editor-body">
+      {% if user.is_authenticated %}
+        {% include "includes/account_rail.html" %}
+      {% endif %}
+      <div class="editor-main">
+        <section class="sheet band account-form-area">
+          {% block content %}{% endblock %}
+        </section>
       </div>
-      <div class="account-benefit">
-        <span aria-hidden="true">02</span>
-        <p>Keep your event details and registrations
-           together.</p>
-      </div>
-      <p>Two-factor sign-in asks for a code from an app on
-         your phone after your password. Turn it on from
-         your profile.</p>
-    </aside>
+      {% if not user.is_authenticated %}
+        <aside class="editor-aside"
+               aria-labelledby="account-help">
+          <section class="editor-panel publish-effects">
+            <h2 id="account-help">
+              Your community, all in one place</h2>
+            <p>One account for every event: register, see your
+              places under My registrations, and, if you
+              organize, manage your events.</p>
+            <ul>
+              <li>Save your place at the events you care
+                about.</li>
+              <li>Keep your event details and registrations
+                together.</li>
+            </ul>
+            <p>Two-factor sign-in asks for a code from an app
+              on your phone after your password. Turn it on
+              from your profile.</p>
+          </section>
+        </aside>
+      {% endif %}
+    </div>
   </div>
 {% endblock %}

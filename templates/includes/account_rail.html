@@ -1,0 +1,40 @@
+{# The account pages. Each marks itself as the current. #}
+{% load otahque_nav %}
+<nav class="editor-rail" aria-label="Your account">
+  <h2>Your account</h2>
+  <ul>
+    {% is_here 'accounts:profile' as here %}
+    <li><a href="{% url 'accounts:profile' %}"
+      {% if here %}aria-current="page"{% endif %}>
+      Profile</a></li>
+    {% is_here 'accounts:photo' as here %}
+    <li><a href="{% url 'accounts:photo' %}"
+      {% if here %}aria-current="page"{% endif %}>
+      Photo</a></li>
+    {% is_here 'account_email' as here %}
+    <li><a href="{% url 'account_email' %}"
+      {% if here %}aria-current="page"{% endif %}>
+      Email</a></li>
+    {% if user.has_usable_password %}
+      {% is_here 'account_change_password' as here %}
+      <li><a href="{% url 'account_change_password' %}"
+        {% if here %}aria-current="page"{% endif %}>
+        Password</a></li>
+    {% else %}
+      <li><a href="{% url 'account_set_password' %}">
+        Password</a></li>
+    {% endif %}
+    {% is_here 'mfa_index' as here %}
+    <li><a href="{% url 'mfa_index' %}"
+      {% if here %}aria-current="page"{% endif %}>
+      Two-factor</a></li>
+    <li><a href="{% url 'socialaccount_connections' %}">
+      Connections</a></li>
+    {% if perms.events.add_event %}
+      {% is_here 'tokens' as here %}
+      <li><a href="{% url 'tokens' %}"
+        {% if here %}aria-current="page"{% endif %}>
+        API tokens</a></li>
+    {% endif %}
+  </ul>
+</nav>

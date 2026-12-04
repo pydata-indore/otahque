@@ -1,42 +1,13 @@
+{# The event's fields, by section: EventForm.sections() #}
+{# names them once for this form and for the side rail. #}
 {{ form.non_field_errors }}
-<fieldset class="form-section">
-  <legend>About the event</legend>
-  <div class="form-grid">
-    {{ form.title.as_field_group }}
-    {{ form.format.as_field_group }}
-    {{ form.location.as_field_group }}
-    {{ form.capacity.as_field_group }}
-    {{ form.description.as_field_group }}
-  </div>
-</fieldset>
-<fieldset class="form-section">
-  <legend>When</legend>
-  <div class="form-grid">
-    {{ form.timezone.as_field_group }}
-    {% if "confirm_zone" in form.fields %}
-      {{ form.confirm_zone.as_field_group }}
-    {% endif %}
-    {{ form.starts_at.as_field_group }}
-    {{ form.ends_at.as_field_group }}
-  </div>
-</fieldset>
-<fieldset class="form-section">
-  <legend>Registration</legend>
-  <div class="form-grid">
-    {{ form.registration_opens_at.as_field_group }}
-    {{ form.registration_closes_at.as_field_group }}
-    {{ form.cancellation_deadline.as_field_group }}
-    {{ form.phone_required.as_field_group }}
-    {{ form.asks_company.as_field_group }}
-    {{ form.asks_college.as_field_group }}
-    {{ form.asks_website.as_field_group }}
-    {{ form.reminders.as_field_group }}
-  </div>
-</fieldset>
-<fieldset class="form-section">
-  <legend>Check-in</legend>
-  <div class="form-grid">
-    {{ form.checkin_opens.as_field_group }}
-    {{ form.checkin_closes.as_field_group }}
-  </div>
-</fieldset>
+{% for section in sections %}
+  <fieldset class="form-section" id="section-{{ section.key }}">
+    <legend>{{ section.legend }}</legend>
+    <div class="form-grid">
+      {% for field in section.fields %}
+        {{ field.as_field_group }}
+      {% endfor %}
+    </div>
+  </fieldset>
+{% endfor %}

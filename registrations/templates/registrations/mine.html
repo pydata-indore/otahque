@@ -1,14 +1,24 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}My registrations | Otahque{% endblock %}
 
-{% block content %}
-  <h1>My registrations</h1>
+{% block heading %}<h1>My registrations</h1>{% endblock %}
+
+{% block rail %}
+  <div class="editor-rail filter-rail">
+    <form method="get" class="filters">
+      {% include "includes/show.html" %}
+      <button type="submit" class="btn btn-sm">Filter</button>
+    </form>
+  </div>
+{% endblock %}
+
+{% block main %}
   {% if waiting %}
     {# Chapter 46: events this member is waiting for. #}
     {% load humanize %}
     <h2 class="list-heading">Waiting for a place</h2>
-    <ul class="event-cards">
+    <ul class="sheet ledger-rows place-rows event-cards">
       {% for entry in waiting %}
         <li class="event-card">
           <a href="{{ entry.event.get_absolute_url }}">
@@ -19,10 +29,6 @@
       {% endfor %}
     </ul>
   {% endif %}
-  <form method="get" class="filters">
-    {% include "includes/show.html" %}
-    <button type="submit" class="btn btn-sm">Filter</button>
-  </form>
   {% regroup page_obj by earlier as groups %}
   {% for group in groups %}
     {% if group.grouper %}
@@ -30,13 +36,13 @@
     {% else %}
       <h2 class="list-heading">Upcoming</h2>
     {% endif %}
-    <ul class="event-cards">
+    <ul class="sheet ledger-rows place-rows event-cards">
       {% for place in group.list %}
         {% include "registrations/row.html" %}
       {% endfor %}
     </ul>
   {% empty %}
-    <p class="event-card">
+    <p class="event-card sheet band">
       {% if form.parts %}
         No places match these filters.
       {% else %}

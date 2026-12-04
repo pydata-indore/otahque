@@ -125,8 +125,9 @@ class HomePageTests(TestCase):
         self.assertContains(
             response, 'Make event day run smoothly'
         )
-        self.assertContains(response, 'data-home-scene')
-        self.assertContains(response, 'otahque/home.js')
+        # The Ledger home page has no 3D scene.
+        self.assertNotContains(response, 'data-home-scene')
+        self.assertNotContains(response, 'otahque/home.js')
 
     def test_home_shows_three_soonest_public_events(self):
         now = timezone.now()

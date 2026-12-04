@@ -208,12 +208,22 @@ class EventDetailView(DetailView):
         return event
 
     def get_context_data(self, **kwargs):
-        """Add the time, links, pictures, news, and panel."""
+        """Add the time, links, pictures, news, and panel.
+
+        An editor of a draft is told how much is left
+        before it can be published.
+        """
         now = timezone.now()
         user = self.request.user
+        event = self.object
+        can_edit = event.can_be_edited_by(user)
+        left = None
+        if can_edit and event.status == Event.Status.DRAFT:
+            left = len(event.readiness_problems())
         return super().get_context_data(**kwargs) | {
             'now': now,
-            'can_edit': self.object.can_be_edited_by(user),
+            'can_edit': can_edit,
+            'left': left,
             'photos': self.object.photos.all(),
             'announcements': self.object.announcements.filter(
                 public=True)[:5],
@@ -282,6 +292,35 @@ class EventCreateView(CreateView):
         event.save_draft(self.request.user)
         messages.success(self.request, 'Draft saved.')
         return redirect(event)
+
+    def get_context_data(self, **kwargs):
+        """Add the editor's sections and checklist."""
+        context = super().get_context_data(**kwargs)
+        return context | editor(context['form'])
+
+
+def editor(form, event=None):
+    """Return the editor's sections and publish checklist.
+
+    The checklist reads the event as saved, not as typed,
+    so it never calls a check met before it is saved. A
+    new event has nothing saved: every check is still to
+    do, and no section is marked for it.
+    """
+    saved = None
+    if event is not None:
+        saved = Event.objects.get(pk=event.pk)
+    checks = (saved or Event()).readiness()
+    needed = set()
+    if saved is not None and saved.status == 'draft':
+        needed = {c.field for c in checks if not c.met}
+    met = sum(check.met for check in checks)
+    return {
+        'sections': form.sections(needed),
+        'checks': checks,
+        'met': met,
+        'left': len(checks) - met,
+    }
 
 
 def event_to_manage(request, event_id, action):
@@ -402,6 +441,8 @@ class EventUpdateView(ManageEventMixin, UpdateView):
                                      instance=self.object))
         if shown is None:
             messages.success(request, 'Changes saved.')
+            if request.POST.get('then') == 'publish':
+                return self.publish(request)
             return redirect(self.object)
         form, questions = shown
         if not form.is_bound:
@@ -414,17 +455,33 @@ class EventUpdateView(ManageEventMixin, UpdateView):
             form=form, questions=questions,
         ))
 
+    def publish(self, request):
+        """Publish once saved, or come back to say why not.
+
+        Save and publish saves first, so nothing typed is
+        lost; publish_by() then checks again under the lock
+        (Chapter 33), as the Publish button does.
+        """
+        try:
+            self.object.publish_by(request.user)
+        except ValidationError as error:
+            refuse(request, error)
+            return redirect('events:edit', self.object.pk)
+        messages.success(request, 'Published.')
+        return redirect(self.object)
+
     def get_context_data(self, **kwargs):
         """Add the title, places taken, and the questions."""
         questions = kwargs.setdefault(
             'questions', QuestionFormSet(instance=self.object)
         )
-        return super().get_context_data(**kwargs) | {
+        context = super().get_context_data(**kwargs)
+        return context | {
             'title': self.title,
             'taken': self.object.places_taken(),
             'more_questions': (questions.total_form_count()
                                < questions.max_num),
-        }
+        } | editor(context['form'], self.object)
 
 
 @require_GET

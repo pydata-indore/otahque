@@ -1,15 +1,33 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}For developers | Otahque{% endblock %}
 
-{% block content %}
-  <h1>For developers</h1>
-  <p>Show Otahque's events on your own
+{% block heading %}<h1>For developers</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Show Otahque's events on your own
     site, or in a calendar, from a program. Anyone may read
     published events; no account is needed.</p>
+{% endblock %}
 
-  <div class="dev-cards">
-    <section class="dev-card" aria-labelledby="dev-read">
+{% block rail %}
+  <nav class="editor-rail" aria-label="On this page">
+    <h2>On this page</h2>
+    <ul>
+      <li><a href="#dev-read">Read events</a></li>
+      <li><a href="#dev-filter">Only what you need</a></li>
+      <li><a href="#dev-limits">Limits</a></li>
+      <li><a href="#dev-rules">The rules we keep</a></li>
+      <li><a href="#dev-mine">Your own events</a></li>
+      <li><a href="#dev-problems">Problems</a></li>
+      <li><a href="#dev-contract">The contract</a></li>
+    </ul>
+  </nav>
+{% endblock %}
+
+{% block main %}
+  <div class="sheet">
+    <section class="band dev-band" aria-labelledby="dev-read">
       <h2 id="dev-read">Read events</h2>
       <dl class="dev-endpoints">
         <dt><code>GET /api/v1/events/</code></dt>
@@ -26,7 +44,7 @@
     </section>
 
     {# Chapter 51: filters, with an encoded offset. #}
-    <section class="dev-card" aria-labelledby="dev-filter">
+    <section class="band dev-band" aria-labelledby="dev-filter">
       <h2 id="dev-filter">Only what you need</h2>
       <dl class="dev-endpoints">
         <dt><code>starts_after</code>,
@@ -45,7 +63,7 @@
       {% endwith %}
     </section>
 
-    <section class="dev-card" aria-labelledby="dev-limits">
+    <section class="band dev-band" aria-labelledby="dev-limits">
       <h2 id="dev-limits">Limits</h2>
       <p>Each kind of caller may make a number of requests
         a minute: visitors 60, members 120, and each token
@@ -54,7 +72,7 @@
         says, then try again.</p>
     </section>
 
-    <section class="dev-card" aria-labelledby="dev-rules">
+    <section class="band dev-band" aria-labelledby="dev-rules">
       <h2 id="dev-rules">The rules we keep</h2>
       <ul>
         <li>Times are in UTC, ending in <code>Z</code>,
@@ -70,7 +88,7 @@
       </ul>
     </section>
 
-    <section class="dev-card" aria-labelledby="dev-mine">
+    <section class="band dev-band" aria-labelledby="dev-mine">
       <h2 id="dev-mine">Your own events</h2>
       <p>If you organize events, a program can create drafts
         and change your events at
@@ -89,7 +107,8 @@
       </ul>
     </section>
 
-    <section class="dev-card" aria-labelledby="dev-problems">
+    <section class="band dev-band"
+             aria-labelledby="dev-problems">
       <h2 id="dev-problems">Problems</h2>
       <dl class="dev-endpoints">
         <dt id="invalid">Invalid fields (422)</dt>
@@ -102,7 +121,8 @@
       </dl>
     </section>
 
-    <section class="dev-card" aria-labelledby="dev-contract">
+    <section class="band dev-band"
+             aria-labelledby="dev-contract">
       <h2 id="dev-contract">The contract</h2>
       <p>Every field, error, and header is described in
         OpenAPI 3.1, which tools and AI agents can read.</p>

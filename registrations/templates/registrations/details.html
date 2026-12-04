@@ -1,24 +1,44 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}Your details | Otahque{% endblock %}
 
-{% block content %}
-  <h1>{{ event.title }} asks for a few details</h1>
-  {% include "events/facts.html" %}
-  <p>Your phone number, company, college, and website are
-     kept on your profile, so you are asked only once. You
-     can change them there.</p>
-  {% include "registrations/sharing.html" %}
-  <form method="post" class="card max-w-xl space-y-4 border
-        border-base-300 bg-base-100 p-6">
-    {% csrf_token %}
-    {{ form }}
-    <button type="submit" class="btn btn-primary">
-      {% if joining %}Save and join the waitlist{% else %}
-      Save and register{% endif %}</button>
-  </form>
-  <p>
+{% block width %}ledger-narrow{% endblock %}
+
+{% block crumbs %}
+  <p class="editor-crumbs">
     <a href="{{ event.get_absolute_url }}">Back to the
-      event</a>
-  </p>
+      event</a></p>
+{% endblock %}
+
+{% block heading %}
+  <h1>{{ event.title }} asks for a few details</h1>
+{% endblock %}
+
+{% block main %}
+  <form method="post" class="sheet">
+    {% csrf_token %}
+    {% if form.fields %}
+      <div class="band">{{ form }}</div>
+    {% endif %}
+    <div class="band band-foot form-actions">
+      <button type="submit" class="btn btn-primary">
+        {% if joining %}Save and join the waitlist{% else %}
+        Save and register{% endif %}</button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block aside %}
+  <aside class="editor-aside" aria-label="About this event">
+    <section class="editor-panel">
+      {% include "events/facts.html" %}
+    </section>
+    <section class="editor-panel publish-effects">
+      <h2>Who sees it</h2>
+      <p>Your phone number, company, college, and website are
+        kept on your profile, so you are asked only once. You
+        can change them there.</p>
+      {% include "registrations/sharing.html" %}
+    </section>
+  </aside>
 {% endblock %}

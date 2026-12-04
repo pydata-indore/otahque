@@ -4,47 +4,74 @@
 {% block title %}{{ event.title }} | Otahque{% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'live/live.js' %}" defer></script>
+  {# A draft has no registrations to update, and its   #}
+  {# page must not say "Live" beside "Draft".          #}
+  {% if event.status != 'draft' %}
+    <script src="{% static 'live/live.js' %}" defer></script>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
   <article class="event-detail-shell">
-    {% if event.cover %}
-      {# Decorative: the title below says what it is. #}
-      <img class="event-cover" src="{{ event.cover.url }}"
-           alt="">
-    {% endif %}
     {% if event.status == 'draft' %}
-      <p class="event-status event-status-draft">
-        {{ event.get_status_display }}: only its organizers
-        and the administrator can see this page.</p>
+      {# Its editors also see what is left to publish. #}
+      <div class="event-status event-status-draft">
+        <p>{{ event.get_status_display }}: only its organizers
+          and the administrator can see this page.
+          {% if left %}{% with s=left|pluralize %}
+        {{ left }} thing{{ s }} left before it can be published.
+          {% endwith %}{% elif left == 0 %}Ready to publish.
+          {% endif %}</p>
+        {% if can_edit %}
+          <a class="btn btn-sm"
+             href="{% url 'events:edit' event.pk %}">
+            Back to the editor</a>
+        {% endif %}
+      </div>
     {% elif event.status == 'cancelled' %}
       <p class="event-status event-status-cancelled">
         <span class="badge badge-error">Cancelled</span>
         This event is off.</p>
     {% endif %}
-    <header class="event-detail-hero">
-      <p class="event-detail-kicker">Community gathering</p>
-      <h1>{{ event.title }}</h1>
-      {# Chapter 54: live.js connects here, and says how #}
-      {# the page is kept up to date.                     #}
-      <p class="live-status" data-live-status hidden
-         data-live="/ws/events/{{ event.pk }}/"
-         aria-live="polite"></p>
-      {% with people=event.organizer_people %}
-        {% if people %}
-          <div class="organized-by">
-            <span class="text-sm">Organized by</span>
-            <ul>
-              {% for person in people %}
-                <li>{% include "includes/avatar.html" %}
-                  {{ person.name }}</li>
-              {% endfor %}
-            </ul>
-          </div>
+    <header class="event-detail-hero
+                   {% if event.cover %}has-cover{% endif %}">
+      <div class="event-hero-text">
+        <p class="event-detail-kicker">Community gathering</p>
+        <h1>{{ event.title }}</h1>
+        {# Chapter 54: live.js connects here, and says how #}
+        {# the page is kept up to date.                     #}
+        {% if event.status != 'draft' %}
+          <p class="live-status" data-live-status hidden
+             data-live="/ws/events/{{ event.pk }}/"
+             aria-live="polite"></p>
         {% endif %}
-      {% endwith %}
+        {% with people=event.organizer_people %}
+          {% if people %}
+            <div class="organized-by">
+              <span class="text-sm">Organized by</span>
+              <ul>
+                {% for person in people %}
+                  <li>{% include "includes/avatar.html" %}
+                    {{ person.name }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        {% endwith %}
+      </div>
+      {% if event.cover %}
+        {# Decorative: the title beside it says what it is. #}
+        <img class="event-cover" src="{{ event.cover.url }}"
+             alt="">
+      {% endif %}
     </header>
+    {# When, where, and places, before anything else. #}
+    <section class="event-facts-strip"
+             aria-labelledby="event-facts-title">
+      <h2 id="event-facts-title" class="sr-only">
+        The details</h2>
+      {% include "events/facts.html" %}
+    </section>
     <div class="event-detail-grid">
       <div class="event-detail-content">
         {% if event.description %}
@@ -55,11 +82,6 @@
             <p>{{ event.description|linebreaksbr }}</p>
           </section>
         {% endif %}
-        <section class="event-facts-card"
-                 aria-labelledby="event-facts-title">
-          <h2 id="event-facts-title">The details</h2>
-          {% include "events/facts.html" %}
-        </section>
         {% if user.is_authenticated %}
           {# Filled by live.js when the organizers write to #}
           {# members holding places (Chapter 54).          #}
@@ -71,11 +93,23 @@
       </div>
       {% include "registrations/panel.html" %}
     </div>
+    {# Phones: the panel is below the description, so  #}
+    {# a bar at the foot of the screen leads down to it. #}
+    {% if event.status == 'published' and now < event.ends_at %}
+      <p class="register-jump">
+        <a class="btn btn-primary" href="#register">
+          Go to registration</a></p>
+    {% endif %}
     {% if can_edit %}
-      <div class="space-y-3 border-t border-base-300 pt-4">
-        <p class="flex flex-wrap items-center gap-4">
-          <a href="{% url 'events:edit' event.pk %}">
-            Edit event</a>
+      <section class="organizer-tools"
+               aria-labelledby="tools-title">
+        <h2 id="tools-title">Organizer tools</h2>
+        <p class="organizer-links">
+          {# A draft's banner already links the editor. #}
+          {% if event.status != 'draft' %}
+            <a href="{% url 'events:edit' event.pk %}">
+              Edit event</a>
+          {% endif %}
           <a href="{% url 'events:copy' event.pk %}">
             Copy as a new draft</a>
           <a href="{% url 'events:pictures' event.pk %}">
@@ -99,7 +133,7 @@
               Publish</button>
           </form>
         {% elif event.status == 'published' %}
-          <form method="post"
+          <form method="post" class="organizer-cancel"
                 action="{% url 'events:cancel' event.pk %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-outline">
@@ -108,7 +142,7 @@
               undone. Members keep their places.</span>
           </form>
         {% endif %}
-      </div>
+      </section>
     {% endif %}
   </article>
   <p class="event-back-link">

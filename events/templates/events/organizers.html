@@ -1,61 +1,64 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
+{% load otahque_event %}
 
 {% block title %}Organizers of {{ event.title }} |
   Otahque{% endblock %}
 
-{% block content %}
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{% url 'events:organizer_events' %}">
+      All events</a></p>
+{% endblock %}
+
+{% block heading %}
+  <h1>Organizers of {{ event.title }}</h1>
+  {% include "events/status_pill.html" %}
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">
+    Add or remove the people who help manage this event.</p>
+{% endblock %}
+
+{% block rail %}{% event_rail event %}{% endblock %}
+
+{% block main %}
   {% url 'events:remove_organizer' event.pk as remove_url %}
-  <div class="organizer-page">
-    <header class="page-head">
-      <div>
-        <p class="eyebrow">Event team</p>
-        <h1>Organizers of {{ event.title }}</h1>
-        <p class="page-intro">
-          Add or remove the people who help manage this event.
-        </p>
-      </div>
-      <a class="organizer-back"
-         href="{% url 'events:organizer_events' %}">
-        All events
-      </a>
-    </header>
-    <ul class="organizer-assignment-list">
-    {% for assignment in assignments %}
-      <li class="card border border-base-300 bg-base-100
-                 p-4">
-        <p class="font-semibold">
-          {{ assignment.member.display_name }}</p>
-        <p class="text-sm">{{ assignment.member.email }}</p>
-        {% if assignment.revoked_at %}
-          <p class="text-sm">Removed
-            {{ assignment.revoked_at|date:"j M Y, H:i" }}</p>
-        {% else %}
-          <form method="post" action="{{ remove_url }}">
-            {% csrf_token %}
-            <button type="submit" name="assignment"
-                    value="{{ assignment.pk }}"
-                    class="btn btn-outline btn-sm">
-              Remove</button>
-          </form>
-        {% endif %}
-      </li>
-    {% empty %}
-      <li class="card border border-base-300 bg-base-100
-                 p-4">This event has no organizers.</li>
-    {% endfor %}
+  <div class="sheet">
+    <ul class="ledger-rows">
+      {% for assignment in assignments %}
+        <li class="row-split">
+          <div>
+            <p class="font-semibold">
+              {{ assignment.member.display_name }}</p>
+            <p class="text-sm">{{ assignment.member.email }}</p>
+          </div>
+          {% if assignment.revoked_at %}
+            <p class="text-sm">Removed
+              {{ assignment.revoked_at|date:"j M Y, H:i" }}</p>
+          {% else %}
+            <form method="post" action="{{ remove_url }}">
+              {% csrf_token %}
+              <button type="submit" name="assignment"
+                      value="{{ assignment.pk }}"
+                      class="btn btn-outline btn-sm">
+                Remove</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>This event has no organizers.</li>
+      {% endfor %}
     </ul>
-    <section class="organizer-add"
+    <section class="band"
              aria-labelledby="add-organizer-title">
-      <div>
-        <p class="eyebrow">Step 2</p>
-        <h2 id="add-organizer-title">Add an organizer</h2>
-        <p>
-          Enter the email address on the member's active
-          account. They must already belong to the Organizers
-          group; a site administrator manages group membership.
-        </p>
-      </div>
-      <form method="post" class="organizer-add-form">
+      <h2 id="add-organizer-title">Add an organizer</h2>
+      <p class="text-sm">
+        Enter the email address on the member's active
+        account. They must already belong to the Organizers
+        group; a site administrator manages group membership.
+      </p>
+      <form method="post" class="space-y-4">
         {% csrf_token %}
         {{ form }}
         <button type="submit" class="btn btn-primary">
