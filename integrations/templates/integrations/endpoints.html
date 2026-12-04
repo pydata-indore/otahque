@@ -1,12 +1,20 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}Webhooks | Otahque{% endblock %}
 
-{% block content %}
-  <h1>Webhooks</h1>
-  <p>Partners' servers that Otahque tells when an event is
-    published, changed, or cancelled. Each message is
-    signed with the endpoint's secret.</p>
+{% block heading %}<h1>Webhooks</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Partners' servers that Otahque tells
+    when an event is published, changed, or cancelled. Each
+    message is signed with the endpoint's secret.</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/admin_rail.html" %}
+{% endblock %}
+
+{% block main %}
 
   {% if new %}
     <section class="token-card token-new" role="status"

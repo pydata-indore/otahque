@@ -1,32 +1,58 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
+{% load otahque_event %}
 
 {% block title %}Attendees of {{ event.title }} |
   Otahque{% endblock %}
 
-{% block content %}
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{{ event.get_absolute_url }}">Back to the
+      event</a></p>
+{% endblock %}
+
+{% block heading %}
   <h1>Attendees of {{ event.title }}</h1>
-  <p>{{ places|length }} of {{ event.capacity }} places
-     taken. Cancellations: {{ counts.cancelled }}, of
-     which late: {{ counts.late }}.</p>
+  {% include "events/status_pill.html" %}
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">
+    {{ places|length }} of {{ event.capacity }} places
+    taken. Cancellations: {{ counts.cancelled }}, of which
+    late: {{ counts.late }}.</p>
+{% endblock %}
+
+{% block actions %}
+  <div class="editor-actions">
+    {% if can_check_in %}
+      <a class="btn"
+         href="{% url 'registrations:door' event.pk %}">
+        Open check-in</a>
+    {% endif %}
+    {% if places %}
+      <a href="{% url 'registrations:download' event.pk %}"
+         class="btn btn-primary">Download CSV</a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block rail %}{% event_rail event %}{% endblock %}
+
+{% block main %}
   {# Chapter 46: who came. #}
   <p class="attendance-counts">
     <span class="badge badge-success">{{ attendance.came }}
       checked in</span>
     <span class="badge">{{ attendance.not_yet }} not
       yet</span>
-    {% if can_check_in %}
-      <a href="{% url 'registrations:door' event.pk %}">
-        Open check-in</a>
+    {% if places %}
+      {# Chapter 41: what the download holds. #}
+      <span class="text-sm table-actions">
+        {{ places|length }} row{{ places|length|pluralize }},
+        with the columns below</span>
     {% endif %}
   </p>
   {% if places %}
-    {# Chapter 41: the download, and what it holds. #}
-    <div class="table-actions">
-      <a href="{% url 'registrations:download' event.pk %}"
-         class="btn btn-primary">Download CSV</a>
-      <span>{{ places|length }} row{{ places|length|pluralize }},
-        with the columns below</span>
-    </div>
     <aside class="notice-card" aria-label="Personal data">
       <p><strong>This list holds personal data.</strong>
         Names, email addresses, phone numbers, and answers
@@ -89,10 +115,6 @@
       </table>
     </div>
   {% else %}
-    <p>Nobody has a place yet.</p>
+    <p class="sheet band">Nobody has a place yet.</p>
   {% endif %}
-  <p>
-    <a href="{{ event.get_absolute_url }}">Back to the
-      event</a>
-  </p>
 {% endblock %}

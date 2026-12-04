@@ -1,30 +1,44 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}About Otahque{% endblock %}
 
-{% block content %}
-  <article class="about-page">
-    <header class="about-hero">
-      <p class="about-kicker">A little more room to gather</p>
-      <h1>About Otahque</h1>
-      <p class="about-lede">
-        Otahque gives volunteer-led communities one clear place
-        to plan events, welcome members, and look after the day.
-      </p>
-      <a class="btn btn-primary" href="{% url 'events:list' %}">
-        Explore upcoming events
-      </a>
-    </header>
+{% block heading %}<h1>About Otahque</h1>{% endblock %}
 
-    <section class="about-section"
-             aria-labelledby="mission-title">
-      <div class="about-section-copy">
-        <p class="about-kicker">Our mission</p>
-        <h2 id="mission-title">
-          Make it easier for people to find their people.
-        </h2>
-      </div>
-      <p class="about-section-text">
+{% block meta %}
+  <p class="editor-meta">
+    Otahque gives volunteer-led communities one clear place
+    to plan events, welcome members, and look after the day.
+  </p>
+{% endblock %}
+
+{% block actions %}
+  <div class="editor-actions">
+    <a class="btn btn-primary" href="{% url 'events:list' %}">
+      Explore upcoming events
+    </a>
+  </div>
+{% endblock %}
+
+{% block rail %}
+  <nav class="editor-rail" aria-label="On this page">
+    <h2>On this page</h2>
+    <ul>
+      <li><a href="#mission-title">Our mission</a></li>
+      <li><a href="#how-title">How it works</a></li>
+      <li><a href="#organizer-title">Organizer access</a></li>
+      <li><a href="#next-title">Start here</a></li>
+    </ul>
+  </nav>
+{% endblock %}
+
+{% block main %}
+  <article class="sheet">
+    <section class="band" aria-labelledby="mission-title">
+      <p class="kicker">Our mission</p>
+      <h2 id="mission-title">
+        Make it easier for people to find their people.
+      </h2>
+      <p>
         Good communities grow through small, regular moments
         together. Otahque brings event details, registrations,
         and volunteer work into one steady workflow, so people
@@ -32,27 +46,21 @@
       </p>
     </section>
 
-    <section class="about-section about-how"
-             aria-labelledby="how-title">
-      <header class="about-section-heading">
-        <p class="about-kicker">How it works</p>
-        <h2 id="how-title">From first details to event day</h2>
-      </header>
-      <ol class="about-steps">
+    <section class="band" aria-labelledby="how-title">
+      <p class="kicker">How it works</p>
+      <h2 id="how-title">From first details to event day</h2>
+      <ol class="step-list">
         <li>
-          <span>01</span>
           <h3>Set up the event</h3>
           <p>Write the plan, choose a time and place, and set
             capacity and registration details.</p>
         </li>
         <li>
-          <span>02</span>
           <h3>Invite the community</h3>
           <p>Publish a clear event page where members can read
             the details and reserve a place.</p>
         </li>
         <li>
-          <span>03</span>
           <h3>Welcome people in</h3>
           <p>See who is coming, share updates, and use check-in
             and attendance tools on the day.</p>
@@ -60,45 +68,33 @@
       </ol>
     </section>
 
-    <section class="about-organizers"
-             aria-labelledby="organizer-title">
-      <div>
-        <p class="about-kicker">For volunteer teams</p>
-        <h2 id="organizer-title">How organizer access works</h2>
-        <p>
+    <section class="band" aria-labelledby="organizer-title">
+      <p class="kicker">For volunteer teams</p>
+      <h2 id="organizer-title">How organizer access works</h2>
+      <p>
         Organizer access has two parts: a site administrator
         approves who may create events, then assigns approved
         members to the events they will help manage.
-        </p>
-      </div>
-      <ol class="about-organizer-flow">
+      </p>
+      <ol class="step-list">
         <li>
-          <span class="about-flow-number">1</span>
-          <div>
-            <h3>Create a member account</h3>
-            <p>The person signs up with the email address they
-              will use on Otahque.</p>
-          </div>
+          <h3>Create a member account</h3>
+          <p>The person signs up with the email address they
+            will use on Otahque.</p>
         </li>
         <li>
-          <span class="about-flow-number">2</span>
-          <div>
-            <h3>Ask an administrator for access</h3>
-            <p>A site administrator adds the member to the
-              Organizers group in the admin site.</p>
-          </div>
+          <h3>Ask an administrator for access</h3>
+          <p>A site administrator adds the member to the
+            Organizers group in the admin site.</p>
         </li>
         <li>
-          <span class="about-flow-number">3</span>
-          <div>
-            <h3>Assign them to an event</h3>
-            <p>A site administrator opens Organizer access,
-              chooses an event, and adds the member by email.
-              The creator is already its first organizer.</p>
-          </div>
+          <h3>Assign them to an event</h3>
+          <p>A site administrator opens Organizer access,
+            chooses an event, and adds the member by email.
+            The creator is already its first organizer.</p>
         </li>
       </ol>
-      <p class="about-access-note">
+      <p class="text-sm">
         Organizers group membership allows a member to create
         events. The event assignment controls which existing
         event they can manage. An account must exist before it
@@ -108,20 +104,18 @@
       </p>
     </section>
 
-    <section class="about-next"
+    <section class="band band-foot"
              aria-labelledby="next-title">
-      <div>
-        <p class="about-kicker">Start here</p>
-        <h2 id="next-title">
-          Find an event or bring your team in.
-        </h2>
-      </div>
-      <div class="about-next-actions">
+      <p class="kicker">Start here</p>
+      <h2 id="next-title">
+        Find an event or bring your team in.
+      </h2>
+      <div class="form-actions">
         <a class="btn btn-primary"
            href="{% url 'events:list' %}">
           Browse events
         </a>
-        <a href="{% url 'account_login' %}">
+        <a class="btn" href="{% url 'account_login' %}">
           Organizer sign in
         </a>
       </div>

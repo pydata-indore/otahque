@@ -1,0 +1,14 @@
+{# One event's pages (the event_rail tag): the page shown #}
+{# is marked aria-current="page".                         #}
+<nav class="editor-rail" aria-label="This event">
+  <h2>This event</h2>
+  <ul>
+    <li><a href="{{ event.get_absolute_url }}">
+      View page</a></li>
+    {% for address, label, here in links %}
+      <li><a
+        href="{{ address }}"{% if here %} aria-current="page"
+        {% endif %}>{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>

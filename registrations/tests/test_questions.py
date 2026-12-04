@@ -300,13 +300,14 @@ class AttendeeTableTests(TestCase):
         path = url('attendees', self.event.pk)
         # Chapter 46: one more, for whether this member may
         # check people in; who came is read with the places.
-        with self.assertNumQueries(11):
+        # One more again for the rail of the event's pages.
+        with self.assertNumQueries(12):
             self.client.get(path)
         ask(self.event, 'Laptop?', Kind.YES_NO)
         member = verified('m9@example.org')
         Profile.objects.create(user=member, company='Firm 9')
         self.event.register(member, timezone.now(), {})
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             self.client.get(path)
 
     def test_another_organizer_is_refused(self):

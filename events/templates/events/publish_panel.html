@@ -1,0 +1,92 @@
+{# The editor's side panel. A draft lists every check    #}
+{# publishing makes (Event.readiness()) and what          #}
+{# publishing will do; a published event, its places.    #}
+{% if not event.pk or event.status == 'draft' %}
+  <section class="editor-panel" aria-labelledby="ready-title">
+    <h2 id="ready-title">Before you can publish
+      {% if event.pk %}
+        <span class="panel-count"
+          >{{ met }} of {{ checks|length }}</span>
+      {% endif %}</h2>
+    {% if event.pk %}
+      <p class="checklist-meter" aria-hidden="true">
+        {% for check in checks %}
+          <i{% if check.met %} class="on"{% endif %}></i>
+        {% endfor %}</p>
+    {% else %}
+      <p>Otahque checks these after the first save:</p>
+    {% endif %}
+    <ul class="checklist">
+      {% for check in checks %}
+        {% if not event.pk %}
+          <li class="check-new">{{ check.todo }}</li>
+        {% elif check.met %}
+          <li class="check-met"><span class="sr-only">Done:
+            </span>{{ check.done }}</li>
+        {% elif check.field == 'organizers' %}
+          <li class="check-todo"><span class="sr-only">To do:
+            </span>
+            {% if perms.events.manage_organizers %}
+              {% url 'events:organizers' event.pk as people %}
+              <a href="{{ people }}">{{ check.todo }}</a>
+            {% else %}{{ check.todo }}{% endif %}</li>
+        {% else %}
+          <li class="check-todo"><span class="sr-only">To do:
+            </span><a href="#id_{{ check.field }}">
+              {{ check.todo }}</a></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </section>
+  {% if event.pk %}
+    {# What publishing does, before it is done. #}
+    <section class="editor-panel publish-effects"
+             aria-labelledby="effects-title">
+      <h2 id="effects-title">When you publish</h2>
+      <ul>
+        <li>The event appears on the Events page, for
+          everyone.</li>
+        {% if event.registration_opens_at %}
+          {% with at=event.registration_opens_at %}
+            <li>Registration opens
+              {% include "events/when.html" %}</li>
+          {% endwith %}
+        {% else %}
+          <li>Registration opens at once.</li>
+        {% endif %}
+        <li>Cancelling it later cannot be undone.</li>
+      </ul>
+    </section>
+  {% endif %}
+{% elif event.status == 'published' %}
+  <section class="editor-panel" aria-labelledby="live-title">
+    <h2 id="live-title">Published</h2>
+    <dl class="panel-facts">
+      <dt>Places taken</dt>
+      <dd>{{ taken }} of {{ event.capacity }}</dd>
+      {% if event.registration_closes_at %}
+        {% with at=event.registration_closes_at %}
+          <dt>Registration closes</dt>
+          <dd>{% include "events/when.html" %}</dd>
+        {% endwith %}
+      {% endif %}
+    </dl>
+  </section>
+  <section class="editor-panel danger-zone"
+           aria-labelledby="cancel-title">
+    <h2 id="cancel-title">Cancel this event</h2>
+    <p>Cancelling cannot be undone. Members keep their
+      places and are told by email.</p>
+    <form method="post"
+          action="{% url 'events:cancel' event.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-error btn-outline">
+        Cancel event</button>
+    </form>
+  </section>
+{% else %}
+  <section class="editor-panel" aria-labelledby="off-title">
+    <h2 id="off-title">Cancelled</h2>
+    <p>This event is off. Members keep their places.</p>
+  </section>
+{% endif %}

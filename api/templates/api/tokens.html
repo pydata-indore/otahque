@@ -1,13 +1,21 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}API tokens | Otahque{% endblock %}
 
-{% block content %}
-  <h1>API tokens</h1>
-  <p>A token lets a program, such as a script or an AI
-    agent, use the API for you, without your password. It
-    can do only what its scopes allow, and never more than
-    you may do yourself.</p>
+{% block heading %}<h1>API tokens</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">A token lets a program, such as a
+    script or an AI agent, use the API for you, without your
+    password. It can do only what its scopes allow, and
+    never more than you may do yourself.</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/account_rail.html" %}
+{% endblock %}
+
+{% block main %}
 
   {% if new %}
     <section class="token-card token-new" role="status"

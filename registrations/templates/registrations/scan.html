@@ -1,13 +1,27 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}Check in {{ place.member.display_name }} |
   Otahque{% endblock %}
 
-{% block content %}
-  <div class="door">
-    <h1>{{ place.member.display_name }}</h1>
-    <p>{{ event.title }},
-      {% include "events/when.html" %}</p>
+{% block width %}ledger-narrow{% endblock %}
+
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{% url 'registrations:door' event.pk %}">
+      Back to check-in</a></p>
+{% endblock %}
+
+{% block heading %}
+  <h1>{{ place.member.display_name }}</h1>
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">{{ event.title }},
+    {% include "events/when.html" %}</p>
+{% endblock %}
+
+{% block main %}
+  <div class="door sheet band">
     {% if place.status == 'cancelled' %}
       <p class="alert alert-error">This place is cancelled.
         Do not check this person in.</p>
@@ -27,7 +41,5 @@
           Check in {{ place.member.display_name }}</button>
       </form>
     {% endif %}
-    <p><a href="{% url 'registrations:door' event.pk %}">
-      Back to check-in</a></p>
   </div>
 {% endblock %}

@@ -1,0 +1,38 @@
+{# The editor's side rail: a link to each section, marked #}
+{# in words when it has errors or publishing needs it.   #}
+<nav class="editor-rail" aria-label="Parts of this event">
+  <h2>On this page</h2>
+  <ul>
+    {% for section in sections %}
+      <li><a href="#section-{{ section.key }}">
+        {{ section.legend }}
+        {% if section.errors %}
+          <span class="rail-state rail-error">Has errors</span>
+        {% elif section.needed %}
+          <span class="rail-state rail-needed">To do</span>
+        {% endif %}</a></li>
+    {% endfor %}
+    {% if event.pk %}
+      <li><a href="#section-questions">Questions</a></li>
+    {% endif %}
+  </ul>
+  {% if event.pk %}
+    <h2>Also for this event</h2>
+    <ul>
+      <li><a href="{% url 'events:pictures' event.pk %}">
+        Cover and photos</a></li>
+      <li><a href="{% url 'events:announcements' event.pk %}">
+        Announcements</a></li>
+      {% if perms.events.manage_organizers %}
+        <li><a href="{% url 'events:organizers' event.pk %}">
+          Organizers</a></li>
+      {% endif %}
+      {% if event.status == 'published' %}
+        {% url 'registrations:attendees' event.pk as roll %}
+        <li><a href="{{ roll }}">Attendee list</a></li>
+        <li><a href="{% url 'registrations:door' event.pk %}">
+          Check-in</a></li>
+      {% endif %}
+    </ul>
+  {% endif %}
+</nav>

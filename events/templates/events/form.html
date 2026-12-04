@@ -4,18 +4,43 @@
 {% block title %}New event | Otahque{% endblock %}
 
 {% block content %}
-  <h1>New event</h1>
-  <p>Otahque saves it as a draft. Only its organizers and
-     the administrator can see it until it is published.</p>
-  <form method="post" class="card space-y-4 border
-        border-base-300 bg-base-100 p-6">
-    {% csrf_token %}
-    {% include "events/event_fields.html" %}
-    <div class="form-actions action-bar">
-      <button type="submit" class="btn btn-primary">
-        Save draft</button>
+  <div class="editor">
+    <header class="editor-head">
+      <div class="editor-heading">
+        {% if perms.events.change_event %}
+          <p class="editor-crumbs">
+            <a href="{% url 'events:manage' %}">My events</a></p>
+        {% endif %}
+        <div class="editor-title"><h1>New event</h1></div>
+        <p class="editor-meta">Otahque saves it as a draft.
+          Only its organizers and the administrator can see
+          it until it is published.</p>
+      </div>
+      <div class="editor-actions">
+        <button type="submit" form="event-form"
+                class="btn btn-primary">Save draft</button>
+      </div>
+    </header>
+    <div class="editor-body">
+      {% include "events/editor_rail.html" %}
+      <div class="editor-main">
+        {# The same summary as the edit page (Chapter 48). #}
+        {% include "includes/error_summary.html" %}
+        <form method="post" id="event-form"
+              class="editor-form">
+          {% csrf_token %}
+          {% include "events/event_fields.html" %}
+          <div class="form-actions action-bar">
+            <button type="submit" class="btn btn-primary">
+              Save draft</button>
+          </div>
+        </form>
+      </div>
+      <aside class="editor-aside" aria-label="Publishing">
+        {% include "events/publish_panel.html" %}
+      </aside>
     </div>
-  </form>
+  </div>
   <script src="{% static 'otahque/event-zone.js' %}"
           defer></script>
 {% endblock %}

@@ -1,26 +1,36 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}My events | Otahque{% endblock %}
 
-{% block content %}
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Organizer workspace</p>
-      <h1>My events</h1>
-      <p class="page-intro">Your drafts, published and cancelled
-        events, and what to do next with each.</p>
-    </div>
-    {% if perms.events.add_event %}
+{% block heading %}<h1>My events</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Your drafts, published and cancelled
+    events, and what to do next with each.</p>
+{% endblock %}
+
+{% block actions %}
+  {% if perms.events.add_event %}
+    <div class="editor-actions">
       <a class="btn btn-primary"
          href="{% url 'events:create' %}">
         <span aria-hidden="true">+</span> New event</a>
-    {% endif %}
-  </header>
-  <form method="get" class="filters">
-    {% include "includes/show.html" %}
-    <button type="submit" class="btn btn-sm">Filter</button>
-  </form>
-  <ul class="event-list event-cards manage-list">
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block rail %}
+  <div class="editor-rail filter-rail">
+    <form method="get" class="filters">
+      {% include "includes/show.html" %}
+      <button type="submit" class="btn btn-sm">Filter</button>
+    </form>
+  </div>
+{% endblock %}
+
+{% block main %}
+  <ul class="sheet ledger-rows event-list event-cards
+             manage-list">
     {% for event in page_obj %}
       <li class="event-row event-card manage-row">
         <div class="manage-event">
@@ -34,6 +44,14 @@
           {% include "events/status_pill.html" %}</p>
         <p class="manage-when text-sm">
           {% include "events/when.html" %}</p>
+        <p class="manage-actions">
+          <a href="{% url 'events:edit' event.pk %}">Edit</a>
+          <a href="{% url 'events:copy' event.pk %}">Copy</a>
+          {% if event.status == 'draft' %}
+            <a href="{% url 'events:delete' event.pk %}">
+              Delete</a>
+          {% endif %}
+        </p>
         {# Chapter 49: where a program finds this event. #}
         {% url 'api:my_event-detail' event.pk as api %}
         <p class="api-address">
@@ -42,14 +60,6 @@
                   needs-js" data-copy="api-{{ event.pk }}"
                   data-copied="API address copied.">
             Copy API address</button>
-        </p>
-        <p class="manage-actions">
-          <a href="{% url 'events:edit' event.pk %}">Edit</a>
-          <a href="{% url 'events:copy' event.pk %}">Copy</a>
-          {% if event.status == 'draft' %}
-            <a href="{% url 'events:delete' event.pk %}">
-              Delete</a>
-          {% endif %}
         </p>
       </li>
     {% empty %}

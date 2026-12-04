@@ -1,14 +1,27 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 
 {% block title %}Your photo | Otahque{% endblock %}
 
-{% block content %}
-  <h1>Your photo</h1>
-  <p>Your photo is shown beside your name on the pages of
-     events you organize, so anyone who can see those pages
-     can see it. Otherwise only you can.</p>
-  <section class="card space-y-4 border border-base-300
-                  bg-base-100 p-6">
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{% url 'accounts:profile' %}">
+      Back to your profile</a></p>
+{% endblock %}
+
+{% block heading %}<h1>Your photo</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Your photo is shown beside your name
+    on the pages of events you organize, so anyone who can see
+    those pages can see it. Otherwise only you can.</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/account_rail.html" %}
+{% endblock %}
+
+{% block main %}
+  <section class="sheet band">
     {% if profile.photo %}
       <img class="avatar avatar-large"
            src="{{ profile.photo.url }}"
@@ -34,6 +47,4 @@
       </form>
     {% endif %}
   </section>
-  <p><a href="{% url 'accounts:profile' %}">
-    Back to your profile</a></p>
 {% endblock %}

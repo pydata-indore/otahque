@@ -1,22 +1,39 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
+{% load otahque_event %}
 
 {% block title %}Copy {{ event.title }} |
   Otahque{% endblock %}
 
-{% block content %}
-  <h1>Copy {{ event.title }}</h1>
-  <p>Otahque saves a new draft with the same title,
-     description, place, time zone, capacity, and length.
-     Registrations and other organizers are not copied.</p>
-  <form method="post" class="card space-y-4 border
-        border-base-300 bg-base-100 p-6">
-    {% csrf_token %}
-    {{ form }}
-    <button type="submit" class="btn btn-primary">
-      Save copy as a draft</button>
-  </form>
-  <p>
+{% block crumbs %}
+  <p class="editor-crumbs">
     <a href="{{ event.get_absolute_url }}">
-      Back to the event</a>
-  </p>
+      Back to the event</a></p>
+{% endblock %}
+
+{% block heading %}<h1>Copy {{ event.title }}</h1>{% endblock %}
+
+{% block rail %}{% event_rail event %}{% endblock %}
+
+{% block main %}
+  <form method="post" class="sheet">
+    {% csrf_token %}
+    <div class="band">{{ form }}</div>
+    <div class="band band-foot form-actions">
+      <button type="submit" class="btn btn-primary">
+        Save copy as a draft</button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block aside %}
+  <aside class="editor-aside" aria-label="Copying">
+    <section class="editor-panel publish-effects"
+             aria-labelledby="copy-title">
+      <h2 id="copy-title">What is copied</h2>
+      <p>Otahque saves a new draft with the same title,
+        description, place, time zone, capacity, and length.
+        Registrations and other organizers are not
+        copied.</p>
+    </section>
+  </aside>
 {% endblock %}
