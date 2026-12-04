@@ -46,10 +46,14 @@ NAMES = ['Aarav', 'Bea', 'Chen', 'Dara', 'Elif', 'Farah',
 TOPICS = ['Python clinic', 'Django evening', 'Testing workshop',
           'Data meetup', 'Community picnic',
           'Code review circle']
-PLACES = [('Leeds Central Library', 'Europe/London'),
-          ('Manchester Hub', 'Europe/London'),
-          ('Pune Tech Park', 'Asia/Kolkata'),
-          ('Online', 'UTC')]
+# Place, time zone, and format: all three formats shown.
+PLACES = [('Leeds Central Library', 'Europe/London',
+           Event.Format.IN_PERSON),
+          ('Manchester Hub', 'Europe/London',
+           Event.Format.IN_PERSON),
+          ('Pune Tech Park', 'Asia/Kolkata',
+           Event.Format.HYBRID),
+          ('Online', 'UTC', Event.Format.ONLINE)]
 # Members, events, organizers, and the first and last day,
 # counted from today, that events start on, for each size.
 # small's events are all ahead, for the preview (#151);
@@ -128,7 +132,7 @@ class Command(BaseCommand):
             places = 0
             made_ids = []
             for n in range(events_wanted):
-                location, zone = PLACES[n % len(PLACES)]
+                location, zone, way = PLACES[n % len(PLACES)]
                 starts = today + timedelta(
                     days=chance.randint(first, last))
                 topic = TOPICS[n % len(TOPICS)]
@@ -141,6 +145,7 @@ class Command(BaseCommand):
                     starts_at=starts,
                     ends_at=starts + timedelta(hours=2),
                     timezone=zone, location=location,
+                    format=way,
                     capacity=chance.choice([10, 20, 40]),
                     registration_closes_at=starts,
                     cancellation_deadline=starts,

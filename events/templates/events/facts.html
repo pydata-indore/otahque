@@ -14,7 +14,8 @@
   </dd>
   {% endwith %}
   <dt>Where</dt>
-  <dd>{{ event.location }}</dd>
+  <dd>{{ event.location }}
+    {% include "events/format.html" %}</dd>
   {% endcache %}
   {% if now and now < event.ends_at %}
     {% if event.status != 'cancelled' %}

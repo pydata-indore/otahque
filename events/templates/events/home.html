@@ -118,6 +118,7 @@
             </span>
             <span class="home-event-location">
               {{ event.location }}
+              {% include "events/format.html" %}
             </span>
             <span class="event-badges">
               {% include "events/places.html" %}

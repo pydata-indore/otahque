@@ -365,6 +365,13 @@ class Event(models.Model):
         PUBLISHED = 'published', 'Published'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    class Format(models.TextChoices):
+        """How people take part: in the room, online, both."""
+
+        IN_PERSON = 'in_person', 'In person'
+        ONLINE = 'online', 'Online'
+        HYBRID = 'hybrid', 'Hybrid'
+
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     starts_at = models.DateTimeField()
@@ -373,6 +380,11 @@ class Event(models.Model):
         max_length=64, validators=[validate_timezone_name]
     )
     location = models.CharField(max_length=200)
+    format = models.CharField(
+        max_length=10,
+        choices=Format,
+        default=Format.IN_PERSON,
+    )
     capacity = models.PositiveIntegerField()
     status = models.CharField(
         max_length=20,
@@ -886,6 +898,7 @@ class Event(models.Model):
                 description=self.description,
                 timezone=self.timezone,
                 location=self.location,
+                format=self.format,
                 capacity=self.capacity,
                 phone_required=self.phone_required,
                 asks_company=self.asks_company,

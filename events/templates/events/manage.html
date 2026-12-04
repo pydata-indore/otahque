@@ -27,7 +27,8 @@
           <a class="event-title"
              href="{{ event.get_absolute_url }}">
             {{ event.title }}</a>
-          <span class="text-sm">{{ event.location }}</span>
+          <span class="text-sm">{{ event.location }}
+            {% include "events/format.html" %}</span>
         </div>
         <p class="manage-status">
           {% include "events/status_pill.html" %}</p>
