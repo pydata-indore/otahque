@@ -14,6 +14,17 @@ if (browserZone) {
     + '; path=/; max-age=31536000; samesite=lax';
 }
 
+// On narrow screens, Menu shows and hides the site's links;
+// the stylesheet hides them only once this script runs.
+const navToggle = document.querySelector('.nav-toggle');
+if (navToggle) {
+  navToggle.addEventListener('click', () => {
+    const open = navToggle.getAttribute('aria-expanded')
+      !== 'true';
+    navToggle.setAttribute('aria-expanded', String(open));
+  });
+}
+
 // Close a message. The server has already used it up;
 // this only hides it on the page in front of you.
 for (const button of
@@ -90,3 +101,14 @@ document.addEventListener('htmx:beforeSend', (event) => {
 document.addEventListener('htmx:afterRequest', (event) => {
   event.detail.target.removeAttribute('aria-busy');
 });
+
+// Phones: the "Go to registration" bar steps aside while
+// the registration panel itself is on the screen, so the
+// bar never covers the button it leads to.
+const jump = document.querySelector('.register-jump');
+const panel = document.getElementById('register');
+if (jump && panel && 'IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    jump.classList.toggle('is-away', entry.isIntersecting);
+  }).observe(panel);
+}

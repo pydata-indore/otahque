@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static otahque_icons %}
 
 {% block title %}{{ event.title }} | Otahque{% endblock %}
 
@@ -13,6 +13,8 @@
 
 {% block content %}
   <article class="event-detail-shell">
+    <p class="event-crumbs"><a href="{% url 'events:list' %}">
+      {% icon "arrow-left" %} All events</a></p>
     {% if event.status == 'draft' %}
       {# Its editors also see what is left to publish. #}
       <div class="event-status event-status-draft">
@@ -36,7 +38,6 @@
     <header class="event-detail-hero
                    {% if event.cover %}has-cover{% endif %}">
       <div class="event-hero-text">
-        <p class="event-detail-kicker">Community gathering</p>
         <h1>{{ event.title }}</h1>
         {# Chapter 54: live.js connects here, and says how #}
         {# the page is kept up to date.                     #}
@@ -77,7 +78,6 @@
         {% if event.description %}
           <section class="event-description"
                    aria-labelledby="event-about">
-            <p class="event-detail-kicker">Get to know it</p>
             <h2 id="event-about">About this event</h2>
             <p>{{ event.description|linebreaksbr }}</p>
           </section>
@@ -108,21 +108,24 @@
           {# A draft's banner already links the editor. #}
           {% if event.status != 'draft' %}
             <a href="{% url 'events:edit' event.pk %}">
-              Edit event</a>
+              {% icon "pencil-square" %} Edit event</a>
           {% endif %}
           <a href="{% url 'events:copy' event.pk %}">
+            {% icon "document-duplicate" %}
             Copy as a new draft</a>
           <a href="{% url 'events:pictures' event.pk %}">
+            {% icon "photo" %}
             Cover and photos</a>
           <a href="{% url 'events:announcements' event.pk %}">
+            {% icon "megaphone" %}
             Announcements</a>
           {% if event.status == 'published' %}
             <a href="{% url 'registrations:door' event.pk %}">
-              Check-in</a>
+              {% icon "qr-code" %} Check-in</a>
           {% endif %}
           {% if event.status == 'draft' %}
             <a href="{% url 'events:delete' event.pk %}">
-              Delete draft</a>
+              {% icon "trash" %} Delete draft</a>
           {% endif %}
         </p>
         {% if event.status == 'draft' %}
@@ -145,7 +148,4 @@
       </section>
     {% endif %}
   </article>
-  <p class="event-back-link">
-    <a href="{% url 'events:list' %}">All events</a>
-  </p>
 {% endblock %}

@@ -15,31 +15,48 @@
 {% endblock %}
 
 {% block main %}
-  <ul class="sheet ledger-rows event-list">
-    {% for event in events %}
-      <li class="event-row row-split">
-        <div>
-          <p>
-            <a class="font-semibold"
-               href="{% url 'events:organizers' event.pk %}">
-              {{ event.title }}</a></p>
-          <p class="text-sm">
-            {% for organizer in event.current_organizers %}
-              {% if not forloop.first %}·{% endif %}
-              {{ organizer.member.display_name }}
-            {% empty %}
-              No current organizer
-            {% endfor %}
-          </p>
-        </div>
-        {% include "events/status_pill.html" %}
-      </li>
-    {% empty %}
-      <li class="event-empty">There are no events yet.</li>
-    {% endfor %}
-  </ul>
+  {% if events %}
+    <div class="table-card">
+      <table class="data-table stack-table">
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">Organizers</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td>
+                <a class="cell-title"
+                   href="{% url 'events:organizers' event.pk %}"
+                  >{{ event.title }}</a>
+                <span class="cell-sub">
+                  {{ event.starts_at|date:"j M Y" }}</span>
+              </td>
+              <td data-label="Organizers" class="name-list">
+                {% for organizer in event.current_organizers %}
+                  <span
+                    >{{ organizer.member.display_name }}</span>
+                {% empty %}
+                  <span class="muted">No current organizer</span>
+                {% endfor %}
+              </td>
+              <td data-label="Status">
+                {% include "events/status_pill.html" %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-state-title">
+        There are no events yet.</p>
+    </div>
+  {% endif %}
 {% endblock %}
-
 {% block aside %}
   <aside class="editor-aside"
          aria-labelledby="organizer-guide-title">

@@ -1,4 +1,7 @@
-/* Otahque styles: Tailwind compiles this into site.css */
+/* Otahque styles: Tailwind compiles this into site.css.
+   The design is described in docs/design/ui.md: calm work
+   pages, one green for action, badge yellow for "now" and
+   "you are here", and Atkinson Hyperlegible Next for type. */
 @import "tailwindcss" source(none);
 @source "../../templates";
 @source "../../events/templates";
@@ -16,33 +19,88 @@
   default: true;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #f4f6f9;
-  --color-base-300: #d5dde8;
-  --color-base-content: #1b2735;
-  --color-primary: #0759ce;
+  --color-base-200: #f3f5f2;
+  --color-base-300: #dde2de;
+  --color-base-content: #1d2a24;
+  --color-primary: #1e6b4f;
   --color-primary-content: #ffffff;
-  --color-neutral: #142b46;
+  --color-secondary: #e6f0eb;
+  --color-secondary-content: #174f3b;
+  --color-accent: #f4c430;
+  --color-accent-content: #1d2a24;
+  --color-neutral: #1d2a24;
   --color-neutral-content: #ffffff;
-  --color-success: #1d6b38;
+  --color-success: #1f7a4d;
   --color-success-content: #ffffff;
-  --color-error: #b42318;
+  --color-error: #b3261e;
   --color-error-content: #ffffff;
-  --color-warning: #fdf0d2;
-  --color-warning-content: #5b3a00;
+  --color-warning: #fbefc4;
+  --color-warning-content: #5c4200;
   /* Information: "already cancelled" (Chapter 34). */
-  --color-info: #dceafe;
-  --color-info-content: #0b3a7a;
-  --radius-box: 1.25rem;
-  --radius-field: 0.75rem;
+  --color-info: #e6f0eb;
+  --color-info-content: #174f3b;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-field: 0.25rem;
   --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* One family, served from the site (fonts/README.md). */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/atkinson-next-latin.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif,
+    system-ui, "Segoe UI", sans-serif;
+}
+
+/* The design's own values, beside daisyUI's theme. */
+:root {
+  --ink: #1d2a24;
+  --muted: #56625c;
+  --line: #dde2de;
+  --line-strong: #c3ccc6;
+  --green: #1e6b4f;
+  --green-dark: #174f3b;
+  --green-soft: #e6f0eb;
+  --yellow: #f4c430;
+  --yellow-soft: #fdf3cf;
+  --red-soft: #fbeae8;
+  --surface-sunk: #f7f8f6;
+  --ring: 0 0 0 1px rgb(29 42 36 / 0.08),
+          0 1px 2px -1px rgb(29 42 36 / 0.08),
+          0 2px 4px 0 rgb(29 42 36 / 0.04);
+  --ring-hover: 0 0 0 1px rgb(29 42 36 / 0.12),
+                0 2px 4px -1px rgb(29 42 36 / 0.1),
+                0 6px 12px 0 rgb(29 42 36 / 0.06);
 }
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* A rule parts two things; it should not shout. */
+  hr {
+    border-color: var(--line);
+  }
+
   body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     background-color: var(--color-base-200);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.55;
   }
 
   .site-main {
@@ -50,53 +108,211 @@
   }
 
   h1 {
-    font-size: 1.5rem;
+    font-size: 1.625rem;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: 1.0625rem;
+    font-weight: 700;
   }
 
   a {
-    color: var(--color-primary);
+    color: var(--green);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--green-dark);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primary);
+    outline: 2px solid var(--green);
     outline-offset: 2px;
+  }
+
+  time, td, .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
+  /* The site's top bar: white, one line under it. */
+  .site-nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-height: 4rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--color-base-100);
+    color: var(--ink);
+  }
+
   .site-nav a {
     color: inherit;
-    font-weight: 600;
     text-decoration: none;
   }
 
-  .site-nav > a,
-  .site-nav > span > a {
-    padding: 0.6rem 0.9rem;
-    border-radius: 9999px;
-    transition: background-color 160ms ease,
-                transform 160ms ease;
-  }
-
-  .site-nav > a:hover,
-  .site-nav > span > a:hover {
-    background-color: #ffffff20;
-    transform: translateY(-1px);
-  }
-
   .site-nav .site-brand {
-    margin-right: 0.5rem;
-    color: #a9caff;
-    font-size: 1.15rem;
-    font-weight: 800;
-    letter-spacing: -0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 1rem;
+    font-size: 1.125rem;
+    font-weight: 700;
   }
 
-  .site-nav :focus-visible {
-    outline-color: currentColor;
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.375rem;
+    background-color: var(--green);
+    color: #ffffff;
+    font-size: 0.9375rem;
+    font-weight: 800;
+  }
+
+  .nav-links {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .nav-links > a,
+  .nav-end > a {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-field);
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .nav-links > a:hover,
+  .nav-end > a:hover {
+    background-color: var(--surface-sunk);
+    color: var(--ink);
+  }
+
+  /* You are here: ink text on a badge-yellow line. */
+  .site-nav [aria-current="page"] {
+    color: var(--ink);
+    box-shadow: inset 0 -3px 0 var(--yellow);
+  }
+
+  .nav-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-left: auto;
+  }
+
+  .nav-member {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .site-nav .avatar-initials {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.75rem;
+  }
+
+  .nav-sign-out {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .nav-sign-out:hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .site-nav .nav-cta {
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius-field);
+    background-color: var(--green);
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .site-nav .nav-cta:hover {
+    background-color: var(--green-dark);
+    color: #ffffff;
+  }
+
+  .site-nav .nav-cta[aria-current="page"] {
+    box-shadow: inset 0 -3px 0 var(--yellow);
+  }
+
+  .nav-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    margin-left: auto;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+    font-weight: 600;
+  }
+
+  /* Below 64rem, with the script, the links fold under a
+     Menu button; without it they wrap as before. */
+  @media (width < 64rem) {
+    html.js .nav-toggle {
+      display: inline-flex;
+    }
+
+    html.js .nav-links {
+      display: none;
+      flex-basis: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0.5rem 0;
+    }
+
+    html.js .nav-toggle[aria-expanded="true"] + .nav-links {
+      display: flex;
+    }
+
+    html.js .nav-links > a,
+    html.js .nav-end > a {
+      padding: 0.75rem;
+    }
+
+    html.js .nav-end {
+      flex-direction: column;
+      align-items: stretch;
+      margin: 0.5rem 0 0;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--line);
+    }
+
+    html.js .site-nav [aria-current="page"] {
+      box-shadow: inset 3px 0 0 var(--yellow);
+    }
   }
 
   /* Off the screen until a keyboard user reaches it with
@@ -108,20 +324,53 @@
     z-index: 50;
     padding: 0.5rem 1rem;
     border-radius: var(--radius-field);
-    background-color: var(--color-primary);
-    color: var(--color-primary-content);
+    background-color: var(--green);
+    color: #ffffff;
     font-weight: 600;
   }
 
   .skip-link:focus {
     top: 0.75rem;
-    outline-color: var(--color-base-content);
+    outline-color: var(--ink);
   }
 
   /* The skip link moves focus to main; no ring is needed
      on the page area itself. */
   main:focus {
     outline: none;
+  }
+
+  /* Help and references (Chapter 39): a footer on every
+     page, with the reference that finds the request. */
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: auto;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .site-footer code {
+    overflow-wrap: anywhere;
+  }
+
+  .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+
+  .icon-lg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .muted {
+    color: var(--muted);
   }
 
   /* A form's fields in two columns on wider screens; long
@@ -142,7 +391,6 @@
     }
   }
 
-  /* A form's buttons side by side, at their natural width. */
   /* Labelled facts, such as an event's time and place
      (Chapter 35): one column on phones, label and value
      side by side from 40rem. */
@@ -150,195 +398,890 @@
     display: grid;
     gap: 0.25rem 1.5rem;
   }
+
   .facts dt {
-    padding-top: 0.125rem;
-    font-size: 0.875rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
     font-weight: 600;
   }
+
   .facts dd {
     margin: 0 0 0.75rem;
   }
+
   @media (width >= 40rem) {
     .facts {
-      grid-template-columns: max-content 1fr;
+      grid-template-columns: max-content minmax(0, 1fr);
     }
+
     .facts dd {
       margin: 0;
     }
   }
-  /* Event cards (Chapter 36): one column on phones, two
-     from 40rem, three from 64rem. Ended events fade. */
-  .event-cards {
-    display: grid;
-    gap: 0.75rem;
-  }
-  @media (width >= 40rem) {
-    .event-cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (width >= 64rem) {
-    .event-cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .event-card {
+
+  /* The page head (templates/ledger.html): crumbs, the
+     title, one line about the page, and its actions. */
+  .editor-head {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1rem;
-    border: 1px solid #dbe4f0;
-    border-top: 4px solid #11a9a1;
-    border-radius: var(--radius-box);
-    background: linear-gradient(145deg, #ffffff, #f0fbfa);
-    box-shadow: 0 10px 28px #182e4610;
-    transition: transform 180ms ease,
-                box-shadow 180ms ease;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
   }
-  .event-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 16px 34px #182e461a;
+
+  .editor-crumbs {
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
   }
-  .event-card:nth-child(3n + 2) {
-    border-top-color: #7b61d1;
-    background: linear-gradient(145deg, #ffffff, #f5f1ff);
+
+  .editor-crumbs a {
+    color: var(--muted);
   }
-  .event-card:nth-child(3n) {
-    border-top-color: #f29a42;
-    background: linear-gradient(145deg, #ffffff, #fff6e9);
-  }
-  .event-title {
-    font-size: 1.0625rem;
-    font-weight: 600;
-  }
-  .event-detail-shell {
-    display: grid;
-    gap: clamp(1rem, 2vw, 1.75rem);
-  }
-  .event-detail-shell .event-cover {
-    width: 100%;
-    max-height: 28rem;
-    aspect-ratio: 2.4 / 1;
-    border-radius: 1.5rem;
-    object-fit: cover;
-  }
-  .event-detail-hero {
-    display: grid;
-    gap: 0.75rem;
-    overflow: hidden;
-    padding: clamp(1.5rem, 5vw, 3.5rem);
-    border: 1px solid #ffffff24;
-    border-radius: 1.5rem;
-    background:
-      radial-gradient(circle at 92% 8%, #6edbc544, transparent 30%),
-      linear-gradient(120deg, #142b46, #175b70 72%, #1b827f);
-    box-shadow: 0 18px 44px #142b4622;
-    color: #ffffff;
-  }
-  .event-detail-hero h1 {
-    max-width: 22ch;
-    font-size: clamp(2rem, 4.5vw, 3.5rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1.08;
-  }
-  .event-detail-kicker {
-    color: #8ce3d4;
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-  .event-detail-hero .organized-by {
-    color: #d6e8f7;
-  }
-  .event-detail-hero .avatar-initials {
-    border-color: #ffffff55;
-  }
-  .event-detail-grid {
-    display: grid;
-    align-items: start;
-    gap: 1rem;
-  }
-  .event-detail-content {
-    display: grid;
-    min-width: 0;
-    gap: 1rem;
-  }
-  .event-description,
-  .event-facts-card {
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border: 1px solid #dbe4f0;
-    border-radius: 1.25rem;
-    background: #ffffff;
-    box-shadow: 0 10px 28px #182e4610;
-  }
-  .event-description h2,
-  .event-facts-card h2 {
-    margin: 0.35rem 0 1rem;
-    color: #1b344e;
-    font-size: 1.3rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-  .event-description > p:last-child {
-    max-width: 75ch;
-    color: #3c5065;
-    font-size: 1.05rem;
-    line-height: 1.75;
-  }
-  .event-facts-card .facts dt {
-    color: #176c76;
-    font-weight: 800;
-  }
-  .event-facts-card .facts dd {
-    color: #24394f;
-  }
-  .event-status {
-    padding: 0.85rem 1.1rem;
-    border-radius: 1rem;
-    font-weight: 600;
-  }
-  .event-status-draft {
-    border: 1px solid #cf9d3f;
-    background: #fff5d9;
-    color: #624500;
-  }
-  .event-status-cancelled {
+
+  .editor-title {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    background: #fff0ef;
-    color: #7b211b;
+    gap: 0.375rem 0.75rem;
   }
-  .event-back-link a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0.5rem 1rem;
-    border-radius: 9999px;
-    background: #e4eef9;
-    font-weight: 700;
-    text-decoration: none;
+
+  .editor-title h1 {
+    overflow-wrap: anywhere;
   }
-  .event-back-link a:hover {
-    background: #d3e5f8;
+
+  .editor-meta {
+    margin-top: 0.25rem;
+    max-width: 65ch;
+    color: var(--muted);
   }
-  .event-badges {
+
+  .editor-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
   }
-  .event-past .event-card {
-    opacity: 0.6;
+
+  .btn-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 9999px;
+    background-color: rgb(255 255 255 / 0.2);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
   }
-  .list-heading {
-    font-size: 1.125rem;
+
+  /* The frame: a rail, the main column, and a side panel.
+     minmax(0, 1fr): a wide row scrolls inside the page
+     rather than widening it. */
+  .editor-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .editor-rail,
+  .editor-aside {
+    min-width: 0;
+  }
+
+  .editor-main {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .editor-aside {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+
+  .ledger-narrow {
+    width: 100%;
+    max-width: 64rem;
+    margin-inline: auto;
+  }
+
+  /* The rail: one link a section or page. */
+  .editor-rail h2 {
+    margin: 0 0 0.25rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
-  /* A list's filters in one row that wraps on phones. */
+  .editor-rail ul {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .editor-rail a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-field);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .editor-rail a:hover {
+    background-color: var(--color-base-100);
+  }
+
+  .editor-rail a[aria-current="page"] {
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+
+  .rail-state {
+    margin-left: auto;
+    padding: 0 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .rail-error {
+    background-color: var(--red-soft);
+    color: var(--color-error);
+  }
+
+  .rail-needed {
+    background-color: var(--yellow-soft);
+    color: #5c4200;
+  }
+
+  @media (width >= 64rem) {
+    .editor-body {
+      grid-template-columns: 13rem minmax(0, 1fr) 18.5rem;
+      align-items: start;
+    }
+
+    .editor-body:not(:has(> .editor-aside)) {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .editor-body:not(:has(> .editor-rail)) {
+      grid-template-columns: minmax(0, 1fr) 18.5rem;
+    }
+
+    .editor-body:not(:has(> .editor-rail)):not(
+        :has(> .editor-aside)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor-rail,
+    .editor-aside {
+      position: sticky;
+      top: 1rem;
+    }
+
+    /* The editor keeps its head and actions in view. */
+    .editor:not(.ledger) .editor-head {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding-block: 0.75rem;
+      background-color: var(--color-base-200);
+    }
+
+    .editor:not(.ledger) .editor-rail,
+    .editor:not(.ledger) .editor-aside {
+      top: 6.5rem;
+    }
+  }
+
+  /* Phones and tablets: the rail is a row of chips, and
+     the side panel follows what it is about. */
+  @media (width < 64rem) {
+    .editor-rail {
+      order: -2;
+    }
+
+    .editor-aside {
+      order: 1;
+    }
+
+    /* In the editor the checklist comes before the form,
+       unless there are errors to correct first or the
+       panel holds Cancel event. */
+    .editor:not(.ledger) .editor-aside {
+      order: -1;
+    }
+
+    .editor:not(.ledger) .editor-body:has(.error-summary)
+    .editor-aside,
+    .editor:not(.ledger) .editor-aside:has(.danger-zone) {
+      order: 1;
+    }
+
+    .editor-rail h2,
+    .editor-rail ul + h2,
+    .editor-rail ul + h2 + ul {
+      display: none;
+    }
+
+    .editor-rail ul {
+      display: flex;
+      gap: 0.375rem;
+      margin: 0;
+      padding-bottom: 0.25rem;
+      overflow-x: auto;
+    }
+
+    .editor-rail a {
+      border: 1px solid var(--line);
+      background-color: var(--color-base-100);
+      white-space: nowrap;
+    }
+  }
+
+  /* A sheet: one white surface; a band for each part. */
+  .sheet,
+  .editor-form,
+  .editor-panel,
+  .table-card {
+    min-width: 0;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1.25rem;
+  }
+
+  .sheet > * + .band,
+  .sheet > .band + * {
+    border-top: 1px solid var(--line);
+  }
+
+  .band h2,
+  .sheet .band > h2 {
+    font-size: 1.0625rem;
+    scroll-margin-top: 1rem;
+  }
+
+  .band-foot {
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+    background-color: var(--surface-sunk);
+  }
+
+  .sheet > .band-foot.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    padding-block: 0.875rem;
+  }
+
+  .band-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  /* Was a tracked uppercase label; now a quiet line. */
+  .kicker {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* Rows in a sheet, parted by a line. */
+  .ledger-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ledger-rows > li {
+    min-width: 0;
+    padding: 0.875rem 1.25rem;
+  }
+
+  .ledger-rows > li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .sheet > .ledger-rows:first-child {
+    overflow: hidden;
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+  }
+
+  .sheet > .ledger-rows:last-child {
+    overflow: hidden;
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+  }
+
+  .sheet.ledger-rows {
+    overflow: hidden;
+  }
+
+  .row-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  /* A member's places: the date, the event and its state,
+     then what they can do with the place now. */
+  .place-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .place-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+  }
+
+  .place-text .cell-title,
+  .place-text .cell-sub {
+    flex-basis: 100%;
+  }
+
+  .place-actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .place-row > .badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  @media (width >= 48rem) {
+    .place-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .place-actions,
+    .place-row > .badge {
+      grid-column: auto;
+      justify-content: flex-end;
+    }
+  }
+
+  .event-past .place-row {
+    color: var(--muted);
+  }
+
+  .event-past .date-tile {
+    background-color: var(--surface-sunk);
+    color: var(--muted);
+  }
+
+  /* Names in a cell, parted by commas the eye reads. */
+  .name-list > span + span::before {
+    content: ", ";
+  }
+
+  .place-filter {
+    margin-bottom: 0.5rem;
+  }
+
+  .place-filter + .list-heading {
+    margin-top: 1.25rem;
+  }
+
+  .place-filter legend {
+    float: left;
+    margin-right: 0.25rem;
+  }
+
+  /* The editor's panels and what publishing does. */
+  .editor-panel {
+    padding: 1.125rem 1.25rem;
+  }
+
+  .editor-panel h2 {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.625rem;
+    font-size: 0.9375rem;
+  }
+
+  .editor-panel h3 {
+    margin-top: 0.875rem;
+    font-size: 0.9375rem;
+  }
+
+  .editor-panel p {
+    color: var(--muted);
+  }
+
+  .editor-panel p + p,
+  .editor-panel ul + p,
+  .editor-panel ol + p {
+    margin-top: 0.625rem;
+  }
+
+  .panel-count {
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .checklist-meter {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 3px;
+    margin-bottom: 0.75rem;
+  }
+
+  .checklist-meter i {
+    height: 5px;
+    border-radius: 2px;
+    background-color: var(--line);
+  }
+
+  .checklist-meter i.on {
+    background-color: var(--green);
+  }
+
+  .checklist {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .checklist li {
+    position: relative;
+    padding-left: 1.625rem;
+  }
+
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .check-met {
+    color: var(--muted);
+  }
+
+  .check-met::before {
+    content: "\2713";
+    background-color: var(--green);
+  }
+
+  .check-todo::before {
+    border: 2px solid var(--color-error);
+  }
+
+  .check-todo a {
+    font-weight: 600;
+  }
+
+  .check-new::before {
+    border: 1.5px dashed var(--line-strong);
+  }
+
+  /* What publishing will do (Direction C): the one dark
+     panel, because it states a consequence. */
+  .publish-effects {
+    background-color: var(--ink);
+    box-shadow: none;
+    color: #ffffff;
+  }
+
+  .editor-panel.publish-effects p,
+  .publish-effects ul,
+  .publish-effects ol {
+    color: #d5ddd8;
+  }
+
+  .publish-effects ul,
+  .publish-effects ol {
+    display: grid;
+    gap: 0.3rem;
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  .publish-effects ol {
+    list-style: decimal;
+  }
+
+  .publish-effects h3 {
+    color: #ffffff;
+  }
+
+  .publish-effects a {
+    color: var(--yellow);
+  }
+
+  .publish-effects .your-time {
+    color: #b9c4be;
+  }
+
+  .panel-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.3rem 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel-facts dt {
+    color: var(--muted);
+  }
+
+  /* What cannot be undone: last, and marked in red. */
+  .danger-zone {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid #e8b4ae;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+
+  .danger-zone h2 {
+    font-size: 0.9375rem;
+  }
+
+  /* Editing pages (Chapter 37): a form in labelled groups
+     and one action bar below them. */
+  .form-section {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .form-section:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .form-section legend {
+    margin-bottom: 0.5rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .action-bar {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .editor-form .form-section,
+  .editor-form .form-section:first-of-type {
+    padding: 1.25rem;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 7rem;
+  }
+
+  .editor-form .form-section:first-of-type {
+    border-top: 0;
+  }
+
+  /* A floated legend sits inside the padding, as a
+     heading does, rather than on the border. */
+  .editor-form .form-section > legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0.5rem;
+    font-size: 1.0625rem;
+  }
+
+  .editor-form .form-section > legend + * {
+    clear: both;
+  }
+
+  .editor-form .action-bar {
+    padding: 0.875rem 1.25rem;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+    background-color: var(--surface-sunk);
+  }
+
+  @media (width < 64rem) {
+    .editor-form .form-section,
+    .editor-form .form-section:first-of-type {
+      padding: 1rem;
+    }
+  }
+
+  /* Questions (Chapter 38): each one a group in the form. */
+  .question-cards {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .question-card {
+    padding: 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--surface-sunk);
+  }
+
+  .table-card {
+    overflow-x: auto;
+  }
+
+  .table-card:focus-visible {
+    outline: 2px solid var(--green);
+  }
+
+  /* A group of checkboxes or radio buttons (Chapter 50),
+     each choice a row with room to tap. */
+  .choice-list > div {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .choice-list label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-100);
+  }
+
+  .choice-list label:has(:checked) {
+    border-color: var(--green);
+    background-color: var(--green-soft);
+  }
+
+  /* The format's tiles, and the place after them, take
+     the whole row: addresses run long. */
+  .editor-form .form-grid > .fieldset:has(
+      input[type="radio"]),
+  .editor-form .form-grid > .fieldset:has(#id_location) {
+    grid-column: 1 / -1;
+  }
+
+  .editor-form .choice-list:has(input[type="radio"]) > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .editor-form .choice-list:has(input[type="radio"])
+  > div > div {
+    flex: 1 1 100%;
+  }
+
+  @media (width >= 40rem) {
+    .editor-form .choice-list:has(input[type="radio"])
+    > div > div {
+      flex-basis: 8rem;
+    }
+  }
+
+  .editor-form .choice-list label:has(
+      input[type="radio"]:checked) {
+    font-weight: 600;
+  }
+
+  .choice-list label:has(input:focus-visible) {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+  }
+
+  #id_reminders {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  #id_reminders label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* The list toolbar: search, format, and places; then
+     the tabs, the count, and a chip for each filter. */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .search-field {
+    position: relative;
+    display: flex;
+    flex: 1 1 16rem;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .search-field .icon {
+    position: absolute;
+    left: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .search-field input,
+  .toolbar-field select {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-100);
+    font-size: 1rem;
+  }
+
+  .search-field input {
+    padding-left: 2.375rem;
+  }
+
+  .search-field input:focus,
+  .toolbar-field select:focus {
+    border-color: var(--green);
+    outline: 2px solid var(--green);
+    outline-offset: 0;
+  }
+
+  .toolbar-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    white-space: nowrap;
+  }
+
+  .results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .when-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-box);
+    background-color: #e8ece8;
+  }
+
+  .when-tab {
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--radius-field);
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .when-tab:hover {
+    color: var(--ink);
+  }
+
+  .when-tab[aria-current="true"] {
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+    color: var(--ink);
+  }
+
+  .result-count {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2rem;
+    padding: 0.125rem 0.5rem 0.125rem 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .chip:hover {
+    background-color: #d6e7de;
+  }
+
+  .chip .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .chip-clear {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .filter-note {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  /* A list's filters in one row that wraps on phones
+     (My events and other lists). */
   .filters,
   .filter-parts {
     display: flex;
@@ -346,198 +1289,931 @@
     align-items: center;
     gap: 0.5rem 1rem;
   }
-  .filters {
-    margin-bottom: 1.5rem;
-    padding: 1rem 1.25rem;
-    border: 1px solid #dbe4f0;
-    border-radius: 1.25rem;
-    background: #ffffff;
-    box-shadow: 0 8px 24px #182e460d;
-  }
-  /* Search (Chapter 56): the field takes a whole row on
-     phones and up to 28rem beside the filters on wider
-     screens; matches are marked in the titles. */
-  .search-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    flex: 1 1 100%;
-  }
-  .search-field .input {
-    width: 100%;
-    max-width: 28rem;
-    min-height: 2.75rem;
-    font-size: 1rem;
-  }
-  .event-title mark {
-    padding: 0 0.125rem;
-    border-radius: 0.25rem;
-    background-color: var(--color-warning);
-    color: var(--color-warning-content);
-  }
-  .result-count {
-    margin-bottom: 1rem;
-  }
-  .close-matches {
-    margin-top: 1.5rem;
-    padding: 1rem 1.25rem;
-    border: 1px dashed var(--color-base-300);
+
+  /* Nothing to show: say why, and what to do. */
+  .empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 2.5rem 1.25rem;
     border-radius: var(--radius-box);
     background-color: var(--color-base-100);
-  }
-  .close-matches ul {
-    margin-top: 0.5rem;
-    padding-left: 1.25rem;
-    list-style: disc;
+    box-shadow: var(--ring);
+    color: var(--muted);
+    text-align: center;
   }
 
-  /* Page links: at least 2.75rem (44 px) tall to tap. */
+  .empty-state .icon-lg {
+    color: var(--line-strong);
+  }
+
+  .empty-state-title {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  /* Page links: at least 2.75rem (44 px) to tap. */
   .pagination-list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.375rem;
     margin-top: 1.5rem;
   }
+
   .pagination-list .btn {
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
-  /* Editing pages (Chapter 37): a form in labelled
-     groups, one action bar below them, and a marked area
-     for what cannot be undone. */
-  .form-section {
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-base-300);
-  }
-  .form-section:first-of-type {
-    padding-top: 0;
-    border-top: 0;
-  }
-  .form-section legend {
-    margin-bottom: 0.5rem;
-    font-size: 1.0625rem;
-    font-weight: 600;
-  }
-  .action-bar {
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-base-300);
-  }
-  .danger-zone {
+
+  /* Event cards (Chapter 36): one column on phones, two
+     from 40rem, three from 72rem. The date tile is the
+     one bold mark; it turns yellow while the event is on. */
+  .event-grid {
     display: grid;
-    gap: 0.75rem;
-    justify-items: start;
-    margin-top: 2rem;
-    padding: 1rem 1.25rem;
-    border: 2px solid var(--color-error);
-    border-radius: var(--radius-box);
-  }
-  .danger-zone h2 {
-    font-size: 1.0625rem;
-    font-weight: 600;
+    gap: 1rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
   }
 
-  /* Questions (Chapter 38): each one a card; the
-     attendee table scrolls sideways inside its own card,
-     not the page. */
-  .question-cards {
-    display: grid;
-    gap: 0.75rem;
+  @media (width >= 40rem) {
+    .event-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
-  .question-card {
-    padding: 1rem;
-    border: 1px solid var(--color-base-300);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-200);
+
+  @media (width >= 72rem) {
+    .event-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
-  .table-card {
-    overflow-x: auto;
-    border: 1px solid var(--color-base-300);
+
+  .event-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
     border-radius: var(--radius-box);
     background-color: var(--color-base-100);
-  }
-  .table-card:focus-visible {
-    outline: 2px solid var(--color-primary);
+    box-shadow: var(--ring);
+    transition: box-shadow 160ms ease;
   }
 
-  /* Help and references (Chapter 39): a footer on every
-     page, and one card for the error pages, with the
-     reference large enough to read from a screenshot. */
-  .site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    margin-top: auto;
-    padding: 1.25rem clamp(1rem, 3vw, 3rem);
-    border-top: 1px solid #ffffff20;
-    background: #142b46;
-    color: #eaf2fc;
-    font-size: 0.875rem;
+  .event-card:hover {
+    box-shadow: var(--ring-hover);
   }
-  .site-footer a {
-    color: #9dc7ff;
+
+  .event-card-cover {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+    outline: 1px solid rgb(0 0 0 / 0.06);
+    outline-offset: -1px;
+  }
+
+  .event-card-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.875rem;
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .date-tile {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    width: 3.25rem;
+    height: 3.5rem;
+    border-radius: var(--radius-field);
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+    line-height: 1;
+  }
+
+  .date-tile-month {
+    font-size: 0.8125rem;
     font-weight: 700;
   }
-  .site-footer code {
-    color: #ffffff;
+
+  .date-tile-day {
+    margin-top: 0.125rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
   }
-  .problem-card {
+
+  .event-card:has(.badge-now) .date-tile {
+    background-color: var(--yellow);
+    color: var(--ink);
+  }
+
+  .event-card-text {
     display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  /* The title's link covers the card, so the whole card
+     opens the event; the text stays selectable. */
+  .event-card-title {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .event-card-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .event-card-title:hover {
+    color: var(--green);
+  }
+
+  .event-card-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.25rem 0.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* The icon stays beside the first line of a long time. */
+  .event-card-line .icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+  }
+
+  .event-card-when {
+    flex-wrap: nowrap;
+  }
+
+  .event-card-line > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .event-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: auto;
+    padding: 0.5rem 1rem 1rem 5.125rem;
+  }
+
+  .event-past .event-card {
+    opacity: 0.7;
+  }
+
+  .event-past .event-card-cover {
+    filter: grayscale(1);
+  }
+
+  .list-heading {
+    margin-top: 2rem;
+    font-size: 1.0625rem;
+  }
+
+  .your-time {
+    color: var(--muted);
+  }
+
+  /* Places left, as a bar and in words. */
+  .places {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .event-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Status and format pills: words first, colour second. */
+  .status-pill,
+  .event-format {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .event-format {
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+  }
+
+  .status-published {
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+  }
+
+  .status-draft {
+    background-color: var(--yellow-soft);
+    color: #5c4200;
+  }
+
+  .status-cancelled {
+    background-color: #eceeec;
+    color: var(--muted);
+  }
+
+  .facts .event-format {
+    margin-left: 0.375rem;
+  }
+
+  .badge-now {
+    border: 0;
+    background-color: var(--yellow);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* Tables (Chapter 52): a row a line; on a phone, a card
+     per row, each cell led by its column's name. */
+  .stack-table,
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .stack-table th,
+  .stack-table td,
+  .data-table th,
+  .data-table td {
+    padding: 0.625rem 0.875rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .stack-table th,
+  .data-table th {
+    background-color: var(--surface-sunk);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .stack-table tbody tr:last-child td,
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .data-table tbody tr:hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .data-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table th a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .data-table th a:hover,
+  .data-table th a[aria-current] {
+    color: var(--ink);
+  }
+
+  .cell-title {
+    color: var(--ink);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .cell-sub {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.75rem;
+  }
+
+  @media (width < 40rem) {
+    .stack-table thead {
+      display: none;
+    }
+
+    .stack-table tr {
+      display: grid;
+      gap: 0.25rem;
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .stack-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .stack-table td {
+      padding: 0;
+      border: 0;
+    }
+
+    .stack-table td[data-label]::before {
+      content: attr(data-label) ": ";
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stack-table .row-actions {
+      justify-content: flex-start;
+    }
+  }
+
+  .badge-status {
+    font-weight: 600;
+  }
+
+  /* A small menu of row actions (a <details>, so it works
+     without JavaScript). */
+  .row-menu {
+    position: relative;
+  }
+
+  .row-menu > summary {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-field);
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .row-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .row-menu > summary:hover,
+  .row-menu[open] > summary {
+    background-color: var(--surface-sunk);
+    color: var(--ink);
+  }
+
+  .row-menu-panel {
+    position: absolute;
+    right: 0;
+    z-index: 30;
+    display: grid;
+    min-width: 13rem;
+    margin-top: 0.25rem;
+    padding: 0.375rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring-hover);
+  }
+
+  .row-menu-panel :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-field);
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .row-menu-panel :is(a, button):hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .row-menu-panel .danger {
+    color: var(--color-error);
+  }
+
+  /* Status tabs with counts (My events). */
+  .count {
+    margin-left: 0.375rem;
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The event page: title and organizers beside the
+     cover, the facts as one strip, the description and
+     the registration panel, then the organizer tools. */
+  .event-detail-shell {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .event-detail-hero {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .event-hero-text {
+    display: grid;
+    align-content: center;
     gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .event-detail-hero h1 {
+    max-width: 24ch;
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .event-detail-hero .event-cover {
+    order: -1;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-box);
+    object-fit: cover;
+    outline: 1px solid rgb(0 0 0 / 0.06);
+    outline-offset: -1px;
+  }
+
+  @media (width >= 56rem) {
+    .event-detail-hero.has-cover {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+      align-items: center;
+      gap: 2.5rem;
+    }
+
+    .event-detail-hero .event-cover {
+      order: 0;
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  .event-crumbs {
+    font-size: 0.8125rem;
+  }
+
+  .event-crumbs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--muted);
+  }
+
+  .event-crumbs .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .event-status {
+    padding: 0.875rem 1.125rem;
+    border-radius: var(--radius-box);
+    font-weight: 600;
+  }
+
+  .event-status-draft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem 1rem;
+    background-color: var(--yellow-soft);
+    color: #5c4200;
+  }
+
+  .event-status-cancelled {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: var(--red-soft);
+    color: #7a1d17;
+  }
+
+  .event-facts-strip {
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .event-facts-strip .facts dd {
+    font-weight: 600;
+  }
+
+  .event-facts-strip .your-time {
+    font-weight: 400;
+  }
+
+  @media (width >= 48rem) {
+    .event-facts-strip .facts {
+      grid-template-columns: none;
+      grid-template-rows: auto 1fr;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0.25rem 0;
+    }
+
+    .event-facts-strip .facts dt,
+    .event-facts-strip .facts dd {
+      padding-inline: 1.25rem;
+    }
+
+    .event-facts-strip .facts dt:first-of-type,
+    .event-facts-strip .facts dd:first-of-type {
+      padding-left: 0;
+    }
+
+    .event-facts-strip .facts dt + dd ~ dt,
+    .event-facts-strip .facts dt + dd ~ dd {
+      border-left: 1px solid var(--line);
+    }
+  }
+
+  .event-detail-grid {
+    display: grid;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .event-detail-content {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+  }
+
+  .event-description,
+  .event-facts-card {
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .event-description h2,
+  .event-facts-card h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+  }
+
+  .event-description > p:last-child {
+    max-width: 70ch;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .organized-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    color: var(--muted);
+  }
+
+  .organized-by ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .organized-by li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink);
+  }
+
+  .live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .live-status::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--color-success);
+  }
+
+  .live-status[data-mode="poll"]::before {
+    background-color: var(--yellow);
+  }
+
+  /* The registration panel: plain white; its main action
+     is the page's one green button. */
+  .registration-panel {
+    min-height: 9rem;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .registration-panel h2 {
+    font-size: 1.125rem;
+  }
+
+  @media (width >= 56rem) {
+    .event-detail-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+    }
+
+    .registration-panel {
+      position: sticky;
+      top: 1.5rem;
+    }
+
+    .register-jump {
+      display: none;
+    }
+
+    /* Nothing to read beside it (no description, news,
+       or photos): the panel takes the row, not a side. */
+    .event-detail-grid:not(:has(
+        .event-detail-content > :not([hidden]))) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Nothing beside the panel: its one action keeps a
+     comfortable width. */
+  .event-detail-grid:not(:has(
+      .event-detail-content > :not([hidden])))
+  .registration-panel :is(.btn, form) {
+    max-width: 22rem;
+  }
+
+  /* Phones: a bar at the foot of the screen leads to
+     the registration panel; it stops where it stands. */
+  .register-jump {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 10;
+  }
+
+  .register-jump.is-away {
+    visibility: hidden;
+  }
+
+  /* Organizer tools: one bar of links with icons. */
+  .organizer-tools {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .organizer-tools h2 {
+    font-size: 1.0625rem;
+  }
+
+  .organizer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .organizer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .organizer-links a:hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .organizer-cancel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .event-back-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--muted);
+  }
+
+  /* The home page: what Otahque is, a search, what is
+     coming up, and a line for organizers. */
+  .home-lead {
+    display: grid;
+    gap: 1rem;
+    max-width: 46rem;
+    padding: clamp(1rem, 4vw, 3rem) 0 0.5rem;
+  }
+
+  .home-lead h1 {
+    font-size: clamp(2rem, 4.5vw, 2.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .home-lede {
+    max-width: 60ch;
+    color: var(--muted);
+    font-size: 1.0625rem;
+  }
+
+  .home-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    max-width: 36rem;
+  }
+
+  .home-search .search-field input {
+    min-height: 3rem;
+  }
+
+  .home-search .btn {
+    min-height: 3rem;
+  }
+
+  .home-section {
+    margin-top: 2.5rem;
+  }
+
+  .home-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .home-organizers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-box);
+    background-color: var(--green-soft);
+  }
+
+  .home-organizers h2 {
+    font-size: 1.125rem;
+  }
+
+  .home-organizers p {
+    max-width: 60ch;
+    color: var(--green-dark);
+  }
+
+  /* Notices: a soft fill says what kind; no edge stripe. */
+  .notice-card,
+  .live-banner,
+  .finish-card,
+  .problem-card,
+  .error-summary {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.875rem 1.125rem;
+    border-radius: var(--radius-box);
+  }
+
+  .notice-card,
+  .live-banner {
+    background-color: var(--yellow-soft);
+    color: #4a3600;
+  }
+
+  .finish-card {
+    justify-items: start;
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+  }
+
+  .finish-card h2 {
+    font-size: 1.0625rem;
+  }
+
+  .notice-plain {
+    margin: 0;
+  }
+
+  .problem-card {
     justify-items: start;
     max-width: 40rem;
     padding: 1.5rem;
-    border: 1px solid var(--color-base-300);
-    border-left: 6px solid var(--color-warning);
-    border-radius: var(--radius-box);
     background-color: var(--color-base-100);
+    box-shadow: var(--ring);
   }
+
   .problem-card h1 {
     font-size: 1.5rem;
-    font-weight: 700;
   }
+
   .reference code {
     display: inline-block;
     padding: 0.25rem 0.5rem;
     border-radius: var(--radius-field);
-    background-color: var(--color-base-200);
+    background-color: var(--surface-sunk);
     font-size: 1rem;
     overflow-wrap: anywhere;
   }
 
-  /* Finish your profile (Chapter 40): a card above the
-     form, while a fact events may ask for is empty. */
-  .finish-card {
-    display: grid;
-    gap: 0.5rem;
-    justify-items: start;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--color-base-300);
-    border-left: 6px solid var(--color-info);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-  }
-  .finish-card h2 {
-    font-size: 1.0625rem;
-    font-weight: 600;
+  /* Chapter 48: the errors, listed at the top, each a
+     link to its field. */
+  .error-summary {
+    border: 1px solid #e8b4ae;
+    background-color: var(--red-soft);
+    color: #7a1d17;
   }
 
-  /* The attendee download (Chapter 41): an action bar
-     above the table, and a notice about personal data. */
+  .error-summary h2 {
+    font-size: 1.0625rem;
+  }
+
+  .error-summary ul {
+    display: grid;
+    gap: 0.25rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .error-summary a {
+    color: var(--color-error);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .live-changed {
+      animation: live-changed 1.5s ease-out;
+    }
+  }
+
+  @keyframes live-changed {
+    from {
+      background-color: var(--yellow-soft);
+    }
+  }
+
+  /* The attendee download (Chapter 41). */
   .table-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1rem;
   }
-  .notice-card {
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--color-base-300);
-    border-left: 6px solid var(--color-warning);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-    font-size: 0.9375rem;
+
+  .attendance-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .attendance-counts .table-actions {
+    margin: 0 0 0 auto;
   }
 
   /* Pictures (Chapter 42): covers, round photos with
@@ -548,20 +2224,14 @@
     object-fit: cover;
     border-radius: var(--radius-box);
   }
-  .card-cover {
-    width: calc(100% + 2rem);
-    max-width: none;
-    height: 8rem;
-    margin: -1rem -1rem 0;
-    object-fit: cover;
-    border-radius: var(--radius-box) var(--radius-box) 0 0;
-  }
+
   .cover-preview {
     width: 100%;
     max-height: 12rem;
     object-fit: cover;
     border-radius: var(--radius-box);
   }
+
   .avatar {
     display: inline-grid;
     place-items: center;
@@ -571,67 +2241,55 @@
     border-radius: 9999px;
     object-fit: cover;
   }
+
   .avatar-initials {
-    background-color: var(--color-primary);
-    color: var(--color-primary-content);
-    font-size: 0.875rem;
-    font-weight: 600;
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 0.8125rem;
+    font-weight: 700;
   }
+
   .avatar-large {
     width: 4.5rem;
     height: 4.5rem;
     font-size: 1.375rem;
   }
-  .organized-by {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-  }
-  .organized-by ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-  }
-  .organized-by li {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
+
   .photo-card {
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--color-base-300);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
   }
+
   .photo-card h2 {
     font-size: 1.0625rem;
-    font-weight: 600;
   }
+
   .gallery-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill,
                                   minmax(7rem, 1fr));
     gap: 0.5rem;
   }
+
   .gallery-grid img {
     width: 100%;
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: var(--radius-field);
   }
+
   .gallery-thumb {
     display: block;
     width: 100%;
     cursor: zoom-in;
   }
+
   .gallery-item {
     display: grid;
     gap: 0.25rem;
   }
+
   .gallery-viewer {
     /* Preflight sets every margin to 0; a popover centres
        itself with margin: auto. */
@@ -641,41 +2299,39 @@
     border-radius: var(--radius-box);
     background-color: var(--color-base-100);
   }
+
   .gallery-viewer::backdrop {
     background-color: rgb(0 0 0 / 0.7);
   }
+
   .gallery-viewer img {
     max-height: 75vh;
     margin-inline: auto;
   }
+
   .gallery-viewer p {
     margin-block: 0.5rem;
   }
 
-  /* Announcements (Chapter 43): a card per message. */
+  /* Announcements (Chapter 43): one row per message. */
   .announcement-card {
     display: grid;
     gap: 0.25rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--color-base-300);
-    border-left: 6px solid var(--color-primary);
+    padding: 0.875rem 1.125rem;
     border-radius: var(--radius-box);
     background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .ledger .announcement-card {
+    border-radius: 0;
+    box-shadow: none;
   }
 
   /* Delivery counts and reminder choices (Chapter 44). */
   .delivery-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  #id_reminders {
-    display: grid;
-    gap: 0.5rem;
-  }
-  #id_reminders label {
-    display: flex;
-    align-items: center;
     gap: 0.5rem;
   }
 
@@ -686,43 +2342,21 @@
   }
 
   /* Parts htmx swaps in (Chapter 45) fade in, and the
-     panel keeps its height, so the page does not jump.
-     The cancel dialog is a card with a red edge. */
-  .registration-panel {
-    min-height: 9rem;
-    padding: 1.5rem;
-    border-color: #b7dfdd;
-    border-radius: 1.25rem;
-    background:
-      radial-gradient(circle at 95% 0, #b9eee650, transparent 40%),
-      linear-gradient(145deg, #f4fbff, #e9f7f5);
-    box-shadow: 0 12px 30px #142b4612;
-  }
-  .registration-panel h2 {
-    color: #1b344e;
-    font-size: 1.2rem;
-    font-weight: 800;
-  }
+     panel keeps its height, so the page does not jump. */
   .results,
   .registration-panel,
   .question-card {
     transition: opacity 200ms ease-out;
   }
+
   .results.htmx-added,
   .registration-panel.htmx-added,
   .question-card.htmx-added {
     opacity: 0;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .results,
-    .registration-panel,
-    .question-card {
-      transition: none;
-    }
-  }
+
   .modal-box {
-    border: 1px solid var(--color-base-300);
-    border-top: 6px solid var(--color-error);
+    border-radius: var(--radius-box);
   }
 
   /* Chapter 46: a turn on the waitlist. */
@@ -738,12 +2372,17 @@
     gap: 0.5rem;
     max-width: 24rem;
     padding: 1.25rem;
-    border: 1px solid var(--color-base-300);
-    border-top: 6px solid var(--color-primary);
     border-radius: var(--radius-box);
     background-color: var(--color-base-100);
+    box-shadow: var(--ring);
     text-align: center;
   }
+
+  .ledger .qr-card {
+    justify-self: center;
+    width: 100%;
+  }
+
   .qr-code svg {
     width: min(18rem, 70vw);
     height: auto;
@@ -754,53 +2393,521 @@
   .door {
     display: grid;
     gap: 1rem;
-    max-width: 40rem;
   }
+
   .door-count {
     position: sticky;
     top: 0;
     z-index: 1;
     padding: 0.75rem 1rem;
     border-radius: var(--radius-box);
-    background-color: var(--color-neutral);
-    color: var(--color-neutral-content);
+    background-color: var(--ink);
+    color: #ffffff;
     font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
   }
+
   .door-search {
     display: flex;
     gap: 0.5rem;
   }
+
   .door-list {
     display: grid;
     gap: 0.5rem;
   }
+
   .door-row {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem 1rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--color-base-300);
     border-radius: var(--radius-box);
     background-color: var(--color-base-100);
+    box-shadow: var(--ring);
   }
+
   .door-name {
     font-size: 1.125rem;
-    font-weight: 600;
+    font-weight: 700;
+    overflow-wrap: anywhere;
   }
+
   .door-row form {
     grid-column: 1 / -1;
   }
+
   .door-row .btn-lg {
     width: 100%;
   }
 
-  /* Chapter 46: who came, on the attendee list. */
-  .attendance-counts {
+  .dev-endpoints dt {
+    margin-top: 0.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .dev-band ul {
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  /* Chapter 51: a command with a Copy button, for any page
+     (templates/includes/copy.html). */
+  .code-copy {
+    position: relative;
+    border-radius: var(--radius-field);
+    background-color: var(--ink);
+    color: #ffffff;
+  }
+
+  .code-copy pre {
+    padding: 0.75rem 4.5rem 0.75rem 0.75rem;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .code-copy button {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    color: inherit;
+  }
+
+  /* Chapter 49: an event's API address. */
+  .api-address {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .api-address code,
+  .copy-field code {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-field);
+    background-color: var(--surface-sunk);
+    overflow-wrap: anywhere;
+  }
+
+  /* Chapter 50: API tokens; a new token in a card of its
+     own. */
+  .token-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .token-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .token-card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .token-card h2 {
+    font-size: 1.125rem;
+  }
+
+  .token-new {
+    margin-bottom: 1.5rem;
+    background-color: var(--green-soft);
+    box-shadow: none;
+  }
+
+  .token-head,
+  .scope-badges,
+  .copy-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Chapter 53: Send test, and the card with its answer;
+     the status is in words. */
+  .test-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .test-card {
+    margin-bottom: 1.5rem;
+  }
+
+  .test-card.test-sent {
+    background-color: var(--green-soft);
+    box-shadow: none;
+  }
+
+  .test-card.test-failed {
+    background-color: var(--red-soft);
+    box-shadow: none;
+  }
+
+  .test-card h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .test-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+  }
+
+  .test-facts dt {
+    font-weight: 600;
+  }
+
+  .test-facts dd {
+    overflow-wrap: anywhere;
+  }
+
+  .ledger .editor-main > .test-form,
+  .ledger .editor-main > .action-bar {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 0;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  /* Sign-in and account pages: one form, centred. */
+  .account-form-area {
+    min-width: 0;
+  }
+
+  .account-form {
+    gap: 1.25rem;
+  }
+
+  .account-form h1 {
+    margin-bottom: 0.25rem;
+  }
+
+  .step-list {
+    display: grid;
+    gap: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: decimal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .event-card,
+    .results,
+    .registration-panel,
+    .question-card {
+      transition: none;
+    }
+  }
+}
+
+/* daisyUI styles buttons and form fields inside the
+   utilities layer, so rules that change their own box
+   sit there too. */
+@layer utilities {
+  /* The bar and the footer start where the page's content
+     starts (main: 86rem wide, gutters px-4, sm:px-6,
+     lg:px-8), so every left edge lines up. Here, not in
+     components, so daisyUI's .navbar padding gives way. */
+  .site-nav,
+  .site-footer {
+    --gutter: 1rem;
+    padding-inline: max(var(--gutter),
+      calc((100% - 86rem) / 2 + var(--gutter)));
+  }
+
+  @media (width >= 40rem) {
+    .site-nav,
+    .site-footer {
+      --gutter: 1.5rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .site-nav,
+    .site-footer {
+      --gutter: 2rem;
+    }
+  }
+
+  .btn {
+    min-height: 2.5rem;
+    height: auto;
+    padding-inline: 1rem;
+    border-color: var(--line-strong);
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-100);
+    box-shadow: none;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .btn:hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .btn-sm {
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-lg {
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+
+  .btn-primary {
+    border-color: var(--green);
+    background-color: var(--green);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    border-color: var(--green-dark);
+    background-color: var(--green-dark);
+  }
+
+  .btn-ghost {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  .btn-error {
+    border-color: var(--color-error);
+    background-color: var(--color-error);
+    color: #ffffff;
+  }
+
+  .btn-error:hover {
+    background-color: #8f1e18;
+  }
+
+  .btn-outline.btn-error,
+  .danger-zone .btn:not(.btn-error) {
+    border-color: #e8b4ae;
+    background-color: var(--color-base-100);
+    color: var(--color-error);
+  }
+
+  .btn:disabled,
+  .btn[disabled] {
+    opacity: 0.6;
+  }
+
+  /* The panel's main action, and the phone bar that leads
+     to it: full width, the one green button. */
+  .registration-panel .btn-primary,
+  .register-jump .btn {
+    width: 100%;
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+
+  .register-jump .btn {
+    border-color: var(--green);
+    background-color: var(--green);
+    box-shadow: 0 6px 16px rgb(29 42 36 / 0.2);
+    color: #ffffff;
+  }
+
+  .pagination-list .btn[aria-current="page"] {
+    border-color: var(--green);
+    background-color: var(--green);
+    color: #ffffff;
+  }
+
+  .alert {
+    border: 0;
+    border-radius: var(--radius-box);
+    box-shadow: none;
+  }
+
+  .alert-success,
+  .alert-info {
+    background-color: var(--green-soft);
+    color: var(--green-dark);
+  }
+
+  .alert-warning {
+    background-color: var(--yellow-soft);
+    color: #4a3600;
+  }
+
+  .alert-error {
+    background-color: var(--red-soft);
+    color: #7a1d17;
+  }
+
+  .badge {
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+
+  .badge-warning {
+    background-color: var(--yellow-soft);
+    color: #5c4200;
+  }
+
+  .progress {
+    height: 0.375rem;
+    background-color: var(--line);
+  }
+
+  .progress-primary::-webkit-progress-value {
+    background-color: var(--green);
+  }
+
+  .progress-primary::-moz-progress-bar {
+    background-color: var(--green);
+  }
+
+  /* Form fields: 40 px tall, a 15 px label above, help
+     in the muted colour. */
+  .input,
+  .select,
+  .textarea {
+    min-height: 2.5rem;
+    border-color: var(--line-strong);
+    border-radius: var(--radius-field);
+    font-size: 1rem;
+  }
+
+  .input:focus,
+  .input:focus-within,
+  .select:focus,
+  .select:focus-within,
+  .textarea:focus {
+    border-color: var(--green);
+    outline: 2px solid var(--green);
+    outline-offset: 0;
+  }
+
+  .fieldset {
+    gap: 0.375rem;
+  }
+
+  .fieldset-legend {
+    padding-block: 0.25rem 0;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .fieldset .label {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    white-space: normal;
+  }
+
+  .fieldset :is(.input, .select, .checkbox) {
+    --input-color: var(--line-strong);
+  }
+
+  .fieldset [aria-invalid="true"] {
+    --input-color: var(--color-error);
+  }
+
+  .checkbox,
+  .radio {
+    border-color: var(--line-strong);
+  }
+
+  .checkbox:checked,
+  .radio:checked {
+    border-color: var(--green);
+    background-color: var(--green);
+    color: #ffffff;
+  }
+
+  /* A checkbox field: the box, then its label, on one
+     line; no tile around it. */
+  .fieldset:has(> input[type="checkbox"]) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.375rem;
+  }
+
+  .fieldset:has(> input[type="checkbox"]) .fieldset-legend {
+    order: 2;
+    padding: 0;
+    font-weight: 500;
+  }
+
+  .fieldset > input[type="checkbox"] {
+    order: 1;
+  }
+
+  .fieldset:has(> input[type="checkbox"]) > :not(
+      input, .fieldset-legend) {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .errorlist {
+    color: var(--color-error);
+    font-size: 0.8125rem;
+  }
+
+  /* While htmx waits (Chapter 45): a spinner, after
+     daisyUI's .loading, and the old results dimmed. */
+  .htmx-indicator {
+    display: none;
+  }
+
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    display: inline-block;
+  }
+
+  .results.htmx-request {
+    opacity: 0.55;
+  }
+
+  /* Search (Chapter 56): matched words are marked in the
+     card titles; close matches follow an empty result. */
+  .event-card-title mark,
+  .event-title mark {
+    padding: 0 0.125rem;
+    border-radius: 0.25rem;
+    background-color: #f4c43066;
+    color: inherit;
+  }
+  .close-matches {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .close-matches ul {
+    margin-top: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: disc;
   }
 
   /* Chapter 55: tables of numbers. Any table may right-align
@@ -872,1850 +2979,5 @@
     .report-terms dl {
       grid-template-columns: max-content 1fr;
     }
-  }
-  .dev-endpoints dt {
-    margin-top: 0.5rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  /* Chapter 51: a command with a Copy button, for any page
-     (templates/includes/copy.html); it replaces the
-     developers page's .dev-example. */
-  .code-copy {
-    position: relative;
-    border-radius: var(--radius-field);
-    background-color: var(--color-neutral);
-    color: var(--color-neutral-content);
-  }
-  .code-copy pre {
-    padding: 0.75rem 4.5rem 0.75rem 0.75rem;
-    font-size: 0.875rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .code-copy button {
-    position: absolute;
-    top: 0.375rem;
-    right: 0.375rem;
-    color: inherit;
-  }
-
-  /* Chapter 48: the edit page's errors, listed at the top,
-     each a link to its field. */
-  .error-summary {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--color-base-300);
-    border-left: 6px solid var(--color-error);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-  }
-  .error-summary h2 {
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-  .error-summary ul {
-    display: grid;
-    gap: 0.25rem;
-    padding-left: 1.25rem;
-    list-style: disc;
-  }
-  .error-summary a {
-    color: var(--color-error);
-    text-decoration: underline;
-  }
-
-  /* Chapter 49: an event's API address on My events. */
-  .api-address {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.875rem;
-  }
-  .api-address code {
-    padding: 0.125rem 0.5rem;
-    border-radius: var(--radius-field);
-    background-color: var(--color-base-200);
-    overflow-wrap: anywhere;
-  }
-
-  /* Chapter 50: a group of checkboxes or radio buttons,
-     each choice a row with room to tap (form template). */
-  .choice-list > div {
-    display: grid;
-    gap: 0.5rem;
-  }
-  .choice-list label {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-base-300);
-    border-radius: var(--radius-field);
-    background-color: var(--color-base-100);
-  }
-  .choice-list label:has(:checked) {
-    border-color: var(--color-primary);
-  }
-
-  /* Chapter 50: API tokens; the form beside the list from
-     64rem, and a new token in a card of its own. */
-  .token-layout {
-    display: grid;
-    gap: 1.5rem;
-    align-items: start;
-  }
-  @media (width >= 64rem) {
-    .token-layout {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-  }
-  .token-list {
-    display: grid;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
-  }
-  .token-card {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1.25rem;
-    border: 1px solid var(--color-base-300);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-  }
-  .token-card h2 {
-    font-size: 1.25rem;
-    font-weight: 700;
-  }
-  .token-new {
-    margin-bottom: 1.5rem;
-    border-left: 6px solid var(--color-success);
-  }
-  .token-head,
-  .scope-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .copy-field {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .copy-field code {
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--radius-field);
-    background-color: var(--color-base-200);
-    overflow-wrap: anywhere;
-  }
-
-  /* Chapter 52: a table that becomes a card per row on a
-     phone, each cell led by its column's name (data-label);
-     for any page with a log or list in a table. */
-  .stack-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-  }
-  .stack-table th,
-  .stack-table td {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--color-base-300);
-    text-align: left;
-    vertical-align: top;
-  }
-  @media (width < 40rem) {
-    .stack-table thead {
-      display: none;
-    }
-    .stack-table tr {
-      display: grid;
-      gap: 0.25rem;
-      margin-bottom: 0.75rem;
-      padding: 0.75rem;
-      border: 1px solid var(--color-base-300);
-      border-radius: var(--radius-box);
-      background-color: var(--color-base-100);
-    }
-    .stack-table td {
-      padding: 0;
-      border: 0;
-    }
-    .stack-table td[data-label]::before {
-      content: attr(data-label) ": ";
-      font-weight: 600;
-    }
-  }
-  .badge-status {
-    font-weight: 600;
-  }
-
-  /* Chapter 53: Send test, and the card with its answer:
-     a coloured edge and the status in words. */
-  .test-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-  .test-card {
-    margin-bottom: 1.5rem;
-    border-left: 6px solid var(--color-base-300);
-  }
-  .test-card.test-sent {
-    border-left-color: var(--color-success);
-  }
-  .test-card.test-failed {
-    border-left-color: var(--color-error);
-  }
-  .test-card h2 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .test-facts {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 0.25rem 1rem;
-  }
-  .test-facts dt {
-    font-weight: 600;
-  }
-  .test-facts dd {
-    overflow-wrap: anywhere;
-  }
-
-  /* Chapter 54: how the page is kept up to date, the
-     holders' banner, and a change shown without a jump. */
-  .live-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.875rem;
-    color: color-mix(in oklab, var(--color-base-content)
-                     75%, transparent);
-  }
-  .live-status::before {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background-color: var(--color-success);
-  }
-  .live-status[data-mode="poll"]::before {
-    background-color: var(--color-warning);
-  }
-  .live-banner {
-    display: grid;
-    gap: 0.25rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--color-base-300);
-    border-left: 6px solid var(--color-warning);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .live-changed {
-      animation: live-changed 1.5s ease-out;
-    }
-  }
-  @keyframes live-changed {
-    from {
-      background-color: color-mix(in oklab,
-        var(--color-warning) 35%, transparent);
-    }
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .account-form-area {
-    min-width: 0;
-  }
-  .account-form {
-    gap: 1.25rem;
-  }
-  .account-form h1 {
-    margin-bottom: 0.25rem;
-    font-size: clamp(1.75rem, 3vw, 2.25rem);
-    letter-spacing: -0.035em;
-  }
-  .account-form .fieldset {
-    gap: 0.45rem;
-  }
-  .account-form .fieldset-legend {
-    color: #253a53;
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-  .account-form :is(.input, .select, .textarea) {
-    min-height: 3.1rem;
-    border-color: #cad6e5;
-    border-radius: 0.8rem;
-    background: #f8faff;
-  }
-  .account-form :is(.input, .select, .textarea):focus {
-    border-color: #0f8d98;
-    outline-color: #0f8d98;
-    background: #ffffff;
-  }
-  .account-form .btn-primary {
-    min-height: 3.1rem;
-    border: 0;
-    border-radius: 9999px;
-    background: linear-gradient(100deg, #0759ce, #087f91);
-    box-shadow: 0 8px 18px #0759ce2b;
-    font-weight: 800;
-  }
-  .account-form .btn-primary:hover {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-  }
-  @media (width >= 56rem) {
-    .account-form-area {
-      align-self: center;
-    }
-    .event-detail-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
-      gap: 1.5rem;
-    }
-    .registration-panel {
-      position: sticky;
-      top: 1.5rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .event-card,
-    .site-nav > a,
-    .site-nav > span > a,
-    .account-form .btn-primary {
-      transition: none;
-    }
-  }
-}
-
-/* daisyUI styles form fields inside the utilities layer,
-   so rules that change those fields sit there too. */
-@layer utilities {
-  .account-form .fieldset:has(> input[type="checkbox"]) {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .account-form .fieldset:has(> input[type="checkbox"])
-  .fieldset-legend {
-    order: 2;
-    padding: 0;
-  }
-  .account-form .fieldset > input[type="checkbox"] {
-    order: 1;
-    width: 1.2rem;
-    height: 1.2rem;
-    border-color: #93a7bd;
-    border-radius: 0.35rem;
-  }
-
-  /* While htmx waits (Chapter 45): a spinner, after
-     daisyUI's .loading, and the old results dimmed. */
-  .htmx-indicator {
-    display: none;
-  }
-  .htmx-request .htmx-indicator,
-  .htmx-request.htmx-indicator {
-    display: inline-block;
-  }
-  .results.htmx-request {
-    opacity: 0.55;
-  }
-
-  .fieldset :is(.input, .select, .checkbox) {
-    --input-color: #6b7686;
-  }
-
-  .fieldset [aria-invalid="true"] {
-    --input-color: var(--color-error);
-  }
-
-  .fieldset .label {
-    color: color-mix(in oklab, var(--color-base-content)
-                     78%, transparent);
-  }
-
-  .errorlist {
-    color: var(--color-error);
-    font-size: 0.875rem;
-  }
-}
-
-/* #132: the design preview's system (build/ui-improvements-
-   preview): a brand mark and the current page in the nav, a
-   page head, status pills that say their status in words,
-   and My events as rows. Contrast is at least 4.5:1. */
-@layer components {
-  .site-nav .site-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    color: #ffffff;
-  }
-
-  .brand-mark {
-    width: 1.8rem;
-    height: 1.8rem;
-    display: grid;
-    place-items: center;
-    border: 1px solid #ffffff66;
-    border-radius: 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 800;
-    letter-spacing: 0;
-  }
-
-  .site-nav > a,
-  .site-nav > span > a {
-    border-radius: 0.5rem;
-    color: #dbe5ef;
-  }
-
-  .site-nav [aria-current="page"] {
-    background-color: #ffffff1f;
-    color: #ffffff;
-  }
-
-  .nav-member {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .site-nav .avatar-initials {
-    width: 2rem;
-    height: 2rem;
-    border: 1px solid #ffffff59;
-    background-color: #294868;
-    color: #ffffff;
-    font-size: 0.75rem;
-  }
-
-  .nav-sign-out {
-    padding: 0.45rem 0.8rem;
-    border: 1px solid #ffffff40;
-    border-radius: 0.5rem;
-    font-weight: 600;
-  }
-
-  .nav-sign-out:hover {
-    background-color: #ffffff1f;
-  }
-
-  .site-nav .nav-cta {
-    background-color: var(--color-primary);
-    color: #ffffff;
-  }
-
-  .btn {
-    text-decoration: none;
-  }
-
-  .event-title {
-    color: var(--color-neutral);
-    text-decoration: none;
-  }
-
-  .event-title:hover {
-    text-decoration: underline;
-  }
-
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.15rem 0.7rem;
-    border: 1px solid;
-    border-radius: 9999px;
-    font-size: 0.8125rem;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-
-  .status-pill::before {
-    content: "";
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 9999px;
-    background-color: currentColor;
-  }
-
-  .status-published {
-    border-color: #cbe7d8;
-    background-color: #e8f5ee;
-    color: #176b4b;
-  }
-
-  .status-draft {
-    border-color: #f0dfb7;
-    background-color: #fff4db;
-    color: #84550a;
-  }
-
-  .status-cancelled {
-    border-color: #d5dde8;
-    background-color: #eef1f5;
-    color: #4f5d6e;
-  }
-
-  /* My events: one list of rows in a white panel, not
-     coloured cards, as the preview's table. */
-  .event-cards.manage-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    overflow: hidden;
-    border: 1px solid #dce3eb;
-    border-radius: 0.75rem;
-    background-color: #ffffff;
-    box-shadow: 0 2px 8px #142b450d;
-  }
-
-  .manage-list .manage-row,
-  .manage-list .event-empty {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1rem 1.25rem;
-    border: 0;
-    border-bottom: 1px solid #dce3eb;
-    border-radius: 0;
-    background: #ffffff;
-    box-shadow: none;
-    transform: none;
-  }
-
-  .manage-list .manage-row:last-child {
-    border-bottom: 0;
-  }
-
-  .manage-event {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    color: #5f6f82;
-  }
-
-  .manage-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    font-weight: 600;
-  }
-
-  .manage-actions a {
-    text-decoration: none;
-  }
-
-  .manage-actions a:hover {
-    text-decoration: underline;
-  }
-
-  @media (width >= 64rem) {
-    .manage-list .manage-row {
-      grid-template-columns:
-        minmax(0, 2fr) 8.5rem minmax(0, 1.6fr)
-        minmax(0, 1.6fr) auto;
-      align-items: center;
-    }
-  }
-}
-
-/* #132 review: what sits on a dark hero or a white card
-   keeps at least 4.5:1 contrast. */
-@layer components {
-  .event-detail-hero .live-status {
-    color: #dbe5ef;
-  }
-
-  /* The blue Sign up button, when it is the page: a white
-     ring shows it, as the lighter pill does for the rest. */
-  .site-nav .nav-cta[aria-current="page"] {
-    box-shadow: inset 0 0 0 2px #ffffff;
-  }
-
-  .event-description .event-detail-kicker {
-    color: #176b6b;
-  }
-}
-
-/* A shared surface system for the public and member pages. */
-@layer components {
-  .site-shell {
-    color: #182d43;
-    background:
-      radial-gradient(circle at 12% 0%, #e7eff8 0,
-                      transparent 28rem),
-      #f4f6f9;
-  }
-
-  .site-nav {
-    position: relative;
-    z-index: 10;
-    min-height: 4.5rem;
-    padding-inline: clamp(1rem, 3vw, 2.5rem);
-    border-bottom: 1px solid #ffffff24;
-    box-shadow: 0 8px 28px #0c20351a;
-  }
-
-  .site-main {
-    padding-top: clamp(1.5rem, 3vw, 2.75rem);
-  }
-
-  .btn {
-    min-height: 2.85rem;
-    border-radius: 0.8rem;
-    font-weight: 700;
-    transition: transform 160ms ease,
-                box-shadow 160ms ease,
-                background-color 160ms ease;
-  }
-
-  .btn-primary {
-    border-color: #0759ce;
-    background: linear-gradient(110deg, #0759ce, #087f91);
-    box-shadow: 0 8px 20px #0759ce26;
-  }
-
-  .btn-primary:hover {
-    border-color: #064cae;
-    background: linear-gradient(110deg, #064cae, #076c7b);
-    box-shadow: 0 11px 24px #0759ce35;
-    transform: translateY(-1px);
-  }
-
-  .card {
-    border-color: #dbe3ed;
-    border-radius: 1.1rem;
-    background-color: #ffffff;
-    box-shadow: 0 8px 24px #142b460c;
-  }
-
-  .event-card {
-    border: 1px solid #dbe3ed;
-    border-top: 3px solid #15949a;
-    border-radius: 1rem;
-    background: #ffffff;
-    box-shadow: 0 8px 24px #142b460c;
-  }
-
-  .event-card:nth-child(3n + 2),
-  .event-card:nth-child(3n) {
-    border-top-color: #15949a;
-    background: #ffffff;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .btn {
-      transition: none;
-    }
-  }
-}
-
-/* The event editor (Ledger, design-preview/hackathon): a
-   rail of sections, the form as one sheet, and a panel
-   with the publish checklist and what publishing does.
-   The site's own rounded cards and soft shadows. */
-@layer components {
-  .editor {
-    --editor-radius: var(--radius-box);
-    --editor-muted: #53677c;
-    --editor-line: #dbe4f0;
-    --editor-shadow: 0 8px 24px #182e460d;
-  }
-
-  .editor-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--editor-line);
-  }
-
-  .editor-crumbs {
-    font-size: 0.875rem;
-  }
-
-  .editor-crumbs a {
-    color: var(--editor-muted);
-  }
-
-  .editor-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.75rem;
-  }
-
-  .editor-title h1 {
-    font-size: 1.375rem;
-    overflow-wrap: anywhere;
-  }
-
-  .editor-meta {
-    margin-top: 0.15rem;
-    color: var(--editor-muted);
-    font-size: 0.875rem;
-  }
-
-  .editor-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .btn-count {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.3rem;
-    border-radius: 9999px;
-    background-color: #ffffff33;
-    font-size: 0.75rem;
-  }
-
-  /* minmax(0, 1fr): the chip row scrolls inside the page
-     rather than widening it. */
-  .editor-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-    margin-top: 1.25rem;
-  }
-
-  .editor-rail,
-  .editor-aside {
-    min-width: 0;
-  }
-
-  .editor-main {
-    display: grid;
-    align-content: start;
-    gap: 1rem;
-    min-width: 0;
-  }
-
-  /* The rail: one link a section, marked in words. */
-  .editor-rail h2 {
-    margin: 0 0 0.35rem 0.6rem;
-    color: var(--editor-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .editor-rail ul {
-    margin: 0 0 1.25rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .editor-rail a {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: var(--radius-field);
-    color: var(--color-base-content);
-    font-size: 0.9375rem;
-    text-decoration: none;
-  }
-
-  .editor-rail a:hover {
-    background-color: #e6ecf3;
-  }
-
-  .rail-state {
-    margin-left: auto;
-    padding: 0 0.45rem;
-    border: 1px solid;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .rail-error {
-    border-color: #f0b4ad;
-    background-color: #fdecea;
-    color: var(--color-error);
-  }
-
-  .rail-needed {
-    border-color: #f0dfb7;
-    background-color: #fff4db;
-    color: #84550a;
-  }
-
-  /* The form: one white sheet, a section a band. */
-  .editor-form {
-    border: 1px solid var(--editor-line);
-    border-radius: var(--editor-radius);
-    background-color: var(--color-base-100);
-    box-shadow: var(--editor-shadow);
-  }
-
-  .editor-form .form-section,
-  .editor-form .form-section:first-of-type {
-    padding: 1.1rem 1.25rem 1.25rem;
-    border-top: 1px solid var(--editor-line);
-    scroll-margin-top: 7rem;
-  }
-
-  .editor-form .form-section:first-of-type {
-    border-top: 0;
-  }
-
-  /* A floated legend sits inside the padding, as a
-     heading does, rather than on the border. */
-  .editor-form .form-section > legend {
-    float: left;
-    width: 100%;
-    margin-bottom: 0.6rem;
-    font-size: 1rem;
-    font-weight: 700;
-  }
-
-  .editor-form .form-section > legend + * {
-    clear: both;
-  }
-
-  .editor-form .form-grid > .fieldset:has(
-      > input[type="checkbox"]) {
-    grid-column: auto;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.6rem;
-    margin-top: 0.35rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--editor-line);
-    border-radius: var(--radius-field);
-  }
-
-  .editor-form .fieldset:has(> input[type="checkbox"])
-  .fieldset-legend {
-    order: 2;
-    padding: 0;
-    font-weight: 500;
-  }
-
-  .editor-form .fieldset > input[type="checkbox"] {
-    order: 1;
-  }
-
-  .editor-form .action-bar {
-    padding: 0.85rem 1.25rem;
-    border-top: 1px solid var(--editor-line);
-    border-radius: 0 0 var(--editor-radius)
-                   var(--editor-radius);
-    background-color: #f8fafc;
-  }
-
-  .editor-main > .danger-zone {
-    margin-top: 0;
-    border-width: 1px;
-    border-color: #e3a49d;
-    border-radius: var(--editor-radius);
-  }
-
-  /* The panel: checklist, what publishing does, status. */
-  .editor-aside {
-    display: grid;
-    align-content: start;
-    gap: 1rem;
-  }
-
-  .editor-panel {
-    padding: 1.1rem 1.2rem;
-    border: 1px solid var(--editor-line);
-    border-radius: var(--editor-radius);
-    background-color: var(--color-base-100);
-    box-shadow: var(--editor-shadow);
-    font-size: 0.9375rem;
-  }
-
-  .editor-panel h2 {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.6rem;
-    font-size: 0.9375rem;
-    font-weight: 700;
-  }
-
-  .editor-panel p {
-    color: var(--editor-muted);
-  }
-
-  .panel-count {
-    color: var(--editor-muted);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .checklist-meter {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    gap: 3px;
-    margin-bottom: 0.75rem;
-  }
-
-  .checklist-meter i {
-    height: 5px;
-    border-radius: 2px;
-    background-color: #e3e8ef;
-  }
-
-  .checklist-meter i.on {
-    background-color: var(--color-success);
-  }
-
-  .checklist {
-    display: grid;
-    gap: 0.4rem;
-    margin: 0.5rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .checklist li {
-    position: relative;
-    padding-left: 1.6rem;
-  }
-
-  .checklist li::before {
-    content: "";
-    position: absolute;
-    top: 0.2rem;
-    left: 0;
-    display: grid;
-    place-items: center;
-    width: 1rem;
-    height: 1rem;
-    border-radius: 9999px;
-    color: #ffffff;
-    font-size: 0.6875rem;
-    font-weight: 800;
-    line-height: 1;
-  }
-
-  .check-met {
-    color: var(--editor-muted);
-  }
-
-  .check-met::before {
-    content: "\2713";
-    background-color: var(--color-success);
-  }
-
-  .check-todo::before {
-    border: 2px solid var(--color-error);
-    background-color: var(--color-error);
-    box-shadow: inset 0 0 0 3px #ffffff;
-  }
-
-  .check-todo a {
-    font-weight: 600;
-  }
-
-  .check-new::before {
-    border: 1.5px dashed #b8c4d3;
-  }
-
-  /* What publishing will do (from Direction C). */
-  .publish-effects {
-    border-color: var(--color-neutral);
-    background-color: var(--color-neutral);
-    color: #ffffff;
-  }
-
-  .publish-effects ul {
-    display: grid;
-    gap: 0.3rem;
-    padding-left: 1.1rem;
-    color: #d6e0ec;
-    list-style: disc;
-  }
-
-  .publish-effects .your-time {
-    color: #b8c8dc;
-  }
-
-  .panel-facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.3rem 0.75rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .panel-facts dt {
-    color: var(--editor-muted);
-  }
-
-  .editor-panel.danger-zone {
-    margin-top: 0;
-    border-width: 1px;
-    border-color: #e3a49d;
-  }
-
-  /* Wide screens: rail, form, and panel side by side;
-     the head and the side columns stay in view. */
-  @media (width >= 64rem) {
-    .editor-head {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      padding-top: 0.75rem;
-      background-color: var(--color-base-200);
-    }
-
-    .editor-body {
-      grid-template-columns: 13.5rem minmax(0, 1fr) 18.5rem;
-      align-items: start;
-    }
-
-    .editor-rail,
-    .editor-aside {
-      position: sticky;
-      top: 7.5rem;
-    }
-  }
-
-  /* Phones and tablets: the sections as a row of chips,
-     then the checklist, then the form. */
-  @media (width < 64rem) {
-    .editor-rail {
-      order: -2;
-    }
-
-    .editor-aside {
-      order: -1;
-    }
-
-    /* Errors to correct come first; Cancel event, last. */
-    .editor-body:has(.error-summary) .editor-aside,
-    .editor-aside:has(.danger-zone) {
-      order: 1;
-    }
-
-    .editor-rail h2,
-    .editor-rail ul + h2,
-    .editor-rail ul + h2 + ul {
-      display: none;
-    }
-
-    .editor-rail ul {
-      display: flex;
-      gap: 0.4rem;
-      margin: 0;
-      padding-bottom: 0.25rem;
-      overflow-x: auto;
-    }
-
-    .editor-rail a {
-      border: 1px solid var(--editor-line);
-      background-color: var(--color-base-100);
-      white-space: nowrap;
-    }
-
-    .editor-form .form-section,
-    .editor-form .form-section:first-of-type {
-      padding: 1rem;
-    }
-  }
-}
-
-/* The event page in the Ledger layout (slice 2): the
-   cover beside the title, the facts as one strip, and
-   the organizer links as one card. The site's rounded
-   cards and soft shadows are kept. */
-@layer components {
-  .event-status-draft {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem 1rem;
-  }
-
-  .event-status-draft .btn {
-    border-color: #cf9d3f;
-    background-color: #ffffff;
-    color: #624500;
-  }
-
-  .event-hero-text {
-    display: grid;
-    align-content: center;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-
-  .event-detail-hero .event-cover {
-    order: -1;
-    width: 100%;
-    max-height: none;
-    aspect-ratio: 16 / 9;
-    border: 1px solid #ffffff2e;
-    border-radius: 1rem;
-    box-shadow: 0 14px 34px #04121f40;
-  }
-
-  .event-facts-strip {
-    padding: 1.1rem clamp(1.1rem, 3vw, 1.75rem);
-    border: 1px solid #dbe4f0;
-    border-radius: var(--radius-box);
-    background: #ffffff;
-    box-shadow: 0 10px 28px #182e4610;
-  }
-
-  .event-facts-strip .facts dt {
-    color: #176c76;
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .event-facts-strip .facts dd {
-    color: #1b344e;
-    font-weight: 600;
-  }
-
-  .event-facts-strip .your-time {
-    color: #53677c;
-    font-weight: 400;
-  }
-
-  /* Organizer tools: the links as soft pills. */
-  .organizer-tools {
-    display: grid;
-    gap: 0.9rem;
-    padding: clamp(1.1rem, 3vw, 1.5rem);
-    border: 1px solid #dbe4f0;
-    border-radius: var(--radius-box);
-    background: #f8fbfe;
-  }
-
-  .organizer-tools h2 {
-    color: #1b344e;
-    font-size: 1.05rem;
-    font-weight: 800;
-  }
-
-  .organizer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .organizer-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.5rem;
-    padding: 0.35rem 0.95rem;
-    border: 1px solid #cfdceb;
-    border-radius: 9999px;
-    background: #ffffff;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .organizer-links a:hover {
-    background: #e4eef9;
-  }
-
-  .organizer-cancel {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-  }
-
-  /* Phones: a bar at the foot of the screen leads to
-     the registration panel; it stops where it stands. */
-  .register-jump {
-    position: sticky;
-    bottom: 0.75rem;
-    z-index: 10;
-  }
-
-  @media (width >= 48rem) {
-    .event-facts-strip .facts {
-      grid-template-columns: none;
-      grid-template-rows: auto 1fr;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      gap: 0.3rem 0;
-    }
-
-    .event-facts-strip .facts dt,
-    .event-facts-strip .facts dd {
-      padding-inline: 1.25rem;
-    }
-
-    .event-facts-strip .facts dt:first-of-type,
-    .event-facts-strip .facts dd:first-of-type {
-      padding-left: 0;
-    }
-
-    .event-facts-strip .facts dt + dd ~ dt,
-    .event-facts-strip .facts dt + dd ~ dd {
-      border-left: 1px solid #dbe4f0;
-    }
-  }
-
-  @media (width >= 56rem) {
-    .event-detail-hero.has-cover {
-      grid-template-columns: minmax(0, 1.1fr)
-                             minmax(0, 0.9fr);
-      align-items: center;
-      gap: clamp(1.5rem, 3vw, 2.5rem);
-    }
-
-    .event-detail-hero .event-cover {
-      order: 0;
-      aspect-ratio: 4 / 3;
-    }
-
-    .register-jump {
-      display: none;
-    }
-
-    /* Nothing to read beside it (no description, news,
-       or photos): the panel takes the row, not a side. */
-    .event-detail-grid:not(:has(
-        .event-detail-content > :not([hidden]))) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-}
-
-/* The format (in person, online, hybrid): a row of
-   tiles in the editor, and a small pill wherever an
-   event's place is shown. */
-@layer components {
-  /* A group's legend is sized as every field label is. */
-  .editor-form .fieldset > legend.fieldset-legend {
-    font-size: 0.75rem;
-  }
-
-  /* The format's tiles, and the place after them, take
-     the whole row: addresses run long. */
-  .editor-form .form-grid > .fieldset:has(
-      input[type="radio"]),
-  .editor-form .form-grid > .fieldset:has(#id_location) {
-    grid-column: 1 / -1;
-  }
-
-  .editor-form .choice-list:has(input[type="radio"]) > div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .editor-form .choice-list:has(input[type="radio"])
-  > div > div {
-    flex: 1 1 100%;
-  }
-
-  @media (width >= 40rem) {
-    .editor-form .choice-list:has(input[type="radio"])
-    > div > div {
-      flex-basis: 8rem;
-    }
-  }
-
-  .editor-form .choice-list:has(input[type="radio"]) label {
-    min-height: 2.75rem;
-    padding: 0.5rem 0.9rem;
-    border: 1px solid var(--editor-line);
-    border-radius: var(--radius-field);
-    background-color: var(--color-base-100);
-    font-size: 0.9375rem;
-    cursor: pointer;
-  }
-
-  .editor-form .choice-list label:has(
-      input[type="radio"]:checked) {
-    border-color: var(--color-primary);
-    background-color: #eef4ff;
-    box-shadow: inset 0 0 0 1px var(--color-primary);
-    font-weight: 600;
-  }
-
-  .editor-form .choice-list label:has(
-      input[type="radio"]:focus-visible) {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  .event-format {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.1rem 0.6rem;
-    border: 1px solid #cfdceb;
-    border-radius: 9999px;
-    background-color: #f2f7fc;
-    color: #24405e;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .event-format-online {
-    border-color: #b7dfdd;
-    background-color: #eaf7f5;
-    color: #12585a;
-  }
-
-  .event-format-hybrid {
-    border-color: #d7c9f0;
-    background-color: #f4effd;
-    color: #4b3480;
-  }
-
-  .facts .event-format {
-    margin-left: 0.35rem;
-    vertical-align: 0.1em;
-  }
-}
-
-/* daisyUI's button rules sit in the utilities layer, so
-   a change to a .btn's own box must sit there too. */
-@layer utilities {
-  /* The panel's main action, and the phone bar that leads
-     to it, as one wide gradient pill. Only .btn-primary:
-     cancelling and leaving keep their own quieter look. */
-  .registration-panel .btn-primary,
-  .register-jump .btn {
-    width: 100%;
-    border: 0;
-    border-radius: 9999px;
-    background: linear-gradient(100deg, #0759ce, #087f91);
-    color: #ffffff;
-    font-weight: 800;
-  }
-
-  .registration-panel .btn-primary:hover,
-  .register-jump .btn:hover {
-    filter: brightness(1.08);
-  }
-
-  .registration-panel .btn-primary:disabled {
-    opacity: 0.7;
-  }
-
-  .register-jump .btn {
-    box-shadow: 0 10px 26px #0b2a4a40;
-  }
-}
-
-/* Ledger on every page (templates/ledger.html): the same
-   head, rail, sheets, and side panel as the event editor,
-   for the pages that read or list. */
-@layer components {
-  .editor.ledger {
-    --editor-muted: #53677c;
-    --editor-line: #dbe4f0;
-    --editor-shadow: 0 8px 24px #182e460d;
-    --editor-radius: var(--radius-box);
-  }
-
-  .ledger-narrow {
-    width: 100%;
-    max-width: 64rem;
-    margin-inline: auto;
-  }
-
-  .ledger .editor-main {
-    gap: 1rem;
-  }
-
-  .ledger .editor-rail a[aria-current="page"] {
-    border: 1px solid var(--editor-line);
-    background-color: var(--color-base-100);
-    box-shadow: inset 3px 0 0 var(--color-primary);
-    font-weight: 700;
-  }
-
-  /* A sheet: one white card; a band for each part. */
-  .sheet {
-    min-width: 0;
-    border: 1px solid var(--editor-line, #dbe4f0);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-    box-shadow: 0 8px 24px #182e460d;
-  }
-
-  .band {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-    min-width: 0;
-    padding: 1.1rem 1.25rem 1.25rem;
-  }
-
-  .sheet > * + .band,
-  .sheet > .band + * {
-    border-top: 1px solid #dbe4f0;
-  }
-
-  .band h2,
-  .sheet .band > h2 {
-    color: #1b344e;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    scroll-margin-top: 1rem;
-  }
-
-  .band h3 {
-    font-weight: 700;
-  }
-
-  .band-foot {
-    border-radius: 0 0 var(--radius-box) var(--radius-box);
-    background-color: #f8fafc;
-  }
-
-  .sheet > .band-foot.form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    padding-block: 0.85rem;
-  }
-
-  .band-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-
-  .kicker {
-    color: #176c76;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  /* Rows in a sheet, parted by a line. */
-  .ledger-rows,
-  .event-cards.ledger-rows {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .sheet.ledger-rows {
-    overflow: hidden;
-  }
-
-  .ledger-rows > li,
-  .event-cards.ledger-rows > .event-card,
-  .event-cards.ledger-rows > .event-card:hover {
-    min-width: 0;
-    padding: 0.9rem 1.25rem;
-    border: 0;
-    border-radius: 0;
-    background: var(--color-base-100);
-    box-shadow: none;
-    font-weight: 400;
-    transform: none;
-  }
-
-  .ledger-rows > li + li,
-  .event-cards.ledger-rows > .event-card + .event-card {
-    border-top: 1px solid #dbe4f0;
-  }
-
-  .event-cards.ledger-rows .event-title {
-    font-weight: 700;
-  }
-
-  .event-cards.ledger-rows > .event-card:has(a):hover {
-    background: #f8fafc;
-  }
-
-  .row-split {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-  }
-
-  /* An event row: its picture, then what and when. */
-  .event-cards.media-rows > .event-card {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    align-content: start;
-    gap: 0.15rem 1rem;
-  }
-
-  .media-rows > li > * {
-    grid-column: 2;
-  }
-
-  .media-rows > li > .card-cover {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    width: 4.5rem;
-    height: 4.5rem;
-    margin: 0;
-    border-radius: var(--radius-field);
-    object-fit: cover;
-  }
-
-  @media (width >= 40rem) {
-    .event-cards.media-rows > .event-card {
-      grid-template-columns: 8rem minmax(0, 1fr);
-    }
-
-    .media-rows > li > .card-cover {
-      width: 8rem;
-    }
-  }
-
-  .ledger-rows .event-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-  }
-
-  /* A member's places: the event, then its links. */
-  .event-cards.place-rows > .event-card {
-    display: flex;
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 0.35rem 1rem;
-  }
-
-  .place-rows > li > a:first-child {
-    font-weight: 700;
-  }
-
-  .place-rows > li > .block {
-    flex: 1 1 14rem;
-    color: #53677c;
-  }
-
-  /* Filters stand where the rail does. */
-  .filter-rail .filters {
-    margin: 0;
-  }
-
-  @media (width >= 64rem) {
-    .filter-rail .filters,
-    .filter-rail .filter-parts {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-
-    .ledger .editor-head {
-      position: static;
-      padding-top: 0;
-      background: none;
-    }
-
-    .ledger .editor-rail,
-    .ledger .editor-aside {
-      top: 1rem;
-    }
-
-    .ledger .editor-body:not(:has(> .editor-aside)) {
-      grid-template-columns: 13.5rem minmax(0, 1fr);
-    }
-
-    .ledger .editor-body:not(:has(> .editor-rail)) {
-      grid-template-columns: minmax(0, 1fr) 18.5rem;
-    }
-
-    .ledger .editor-body:not(:has(> .editor-rail)):not(
-        :has(> .editor-aside)) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .ledger .editor-body:has(.filter-rail) .manage-row {
-      grid-template-columns:
-        minmax(0, 2fr) 8rem minmax(0, 1.6fr) auto;
-    }
-
-    .ledger .manage-row .api-address {
-      grid-column: 1 / -1;
-    }
-  }
-
-  /* Below that, the side panel follows what it is about. */
-  @media (width < 64rem) {
-    .ledger .editor-aside {
-      order: 1;
-    }
-  }
-
-  .ledger .editor-panel h3 {
-    margin-top: 0.85rem;
-    color: #ffffff;
-    font-weight: 700;
-  }
-
-  .ledger .editor-panel .kicker {
-    color: #a8e7df;
-  }
-
-  .ledger .editor-panel p + p,
-  .ledger .editor-panel ul + p,
-  .ledger .editor-panel ol + p {
-    margin-top: 0.6rem;
-  }
-
-  .ledger .publish-effects p,
-  .ledger .publish-effects ol {
-    color: #d6e0ec;
-  }
-
-  .ledger .publish-effects ol {
-    padding-left: 1.1rem;
-    list-style: decimal;
-  }
-
-  .ledger .publish-effects a {
-    color: #9dc7ff;
-  }
-
-  .ledger .danger-zone {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-  }
-
-  /* Numbered steps in a band. */
-  .step-list {
-    display: grid;
-    gap: 0.75rem;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-  }
-
-  .step-list li {
-    position: relative;
-    padding-left: 2.75rem;
-    counter-increment: step;
-  }
-
-  .step-list li::before,
-  .step-strip li::before {
-    content: counter(step);
-    display: grid;
-    place-items: center;
-    width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 9999px;
-    background-color: #e8f1fd;
-    color: var(--color-primary);
-    font-weight: 800;
-  }
-
-  .step-list li::before {
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-
-  /* The home page: a short lead, the three steps as one
-     strip, then what is coming up. */
-  .home-lead {
-    display: grid;
-    gap: 0.75rem;
-    padding: clamp(1.5rem, 4vw, 2.5rem);
-    border-radius: 1.5rem;
-    background: linear-gradient(120deg, #142b46, #1b827f);
-    color: #ffffff;
-    box-shadow: 0 14px 34px #182e4620;
-  }
-
-  .home-lead h1 {
-    max-width: 30ch;
-    font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-    font-weight: 800;
-    line-height: 1.15;
-  }
-
-  .home-lead .home-kicker {
-    color: #a8e7df;
-  }
-
-  .home-lead .home-lede {
-    max-width: 60ch;
-    margin: 0;
-    color: #e2ecf7;
-    font-size: 1rem;
-  }
-
-  .home-lead .home-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-    margin: 0.35rem 0 0;
-  }
-
-  .home-lead .home-secondary-action {
-    color: #ffffff;
-    font-weight: 700;
-  }
-
-  .step-strip {
-    margin-top: 1rem;
-    border: 1px solid #dbe4f0;
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-    box-shadow: 0 10px 28px #182e4610;
-  }
-
-  .step-strip ol {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-  }
-
-  .step-strip li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 0.75rem;
-    padding: 0.9rem 1.25rem;
-    counter-increment: step;
-  }
-
-  .step-strip li + li {
-    border-top: 1px solid #dbe4f0;
-  }
-
-  .step-strip li::before {
-    grid-row: span 2;
-    align-self: center;
-  }
-
-  .step-strip span {
-    color: #53677c;
-    font-size: 0.9375rem;
-  }
-
-  @media (width >= 48rem) {
-    .step-strip ol {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .step-strip li + li {
-      border-top: 0;
-      border-left: 1px solid #dbe4f0;
-    }
-  }
-
-  .ledger .account-form-area {
-    align-self: auto;
-  }
-
-  .ledger .announcement-card {
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .ledger .qr-card {
-    justify-self: center;
-    width: 100%;
-  }
-
-  .ledger .attendance-counts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-  }
-
-  .ledger .attendance-counts .table-actions {
-    margin: 0 0 0 auto;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  .ledger .door {
-    margin: 0;
-    max-width: none;
-  }
-
-  .ledger .token-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ledger .problem-card {
-    max-width: none;
-  }
-
-  .notice-plain {
-    margin: 0;
-  }
-
-  /* Nothing beside the panel: its one action keeps a
-     comfortable width. */
-  .event-detail-grid:not(:has(
-      .event-detail-content > :not([hidden])))
-  .registration-panel :is(.btn, form) {
-    max-width: 22rem;
-  }
-
-  /* Rows at a sheet's edge keep its round corners. */
-  .sheet > .ledger-rows:first-child {
-    overflow: hidden;
-    border-radius: var(--radius-box) var(--radius-box) 0 0;
-  }
-
-  .sheet > .ledger-rows:last-child {
-    overflow: hidden;
-    border-radius: 0 0 var(--radius-box) var(--radius-box);
-  }
-
-  .dev-band ul {
-    padding-left: 1.1rem;
-    list-style: disc;
-  }
-
-  /* A webhook's controls, each row a card like the rest. */
-  .ledger .editor-main > .test-form,
-  .ledger .editor-main > .action-bar {
-    margin: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid #dbe4f0;
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
-    box-shadow: 0 8px 24px #182e460d;
   }
 }

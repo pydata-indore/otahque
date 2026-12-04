@@ -1,28 +1,46 @@
-<li class="event-card">
-  <a href="{{ place.event.get_absolute_url }}">
-    {{ place.event.title }}</a>
-  <span class="block text-sm">
-    {% include "events/when.html" with event=place.event %}
-  </span>
-  {% if place.event.status == 'cancelled' %}
-    <span class="badge badge-error">Event cancelled</span>
-  {% endif %}
-  {% if place.status == 'cancelled' and place.is_late %}
-    <span class="badge">Cancelled late</span>
-  {% elif place.status == 'cancelled' %}
-    <span class="badge">Cancelled</span>
-  {% elif now < place.event.starts_at %}
-    {# Chapter 46: the code to show at the door. #}
-    <a href="{% url 'registrations:code' place.pk %}">
-      Check-in code</a>
-    <a href="{% url 'registrations:cancel' place.pk %}">
-      Cancel my place</a>
-    {% if place.asks %}
-      <a href="{% url 'registrations:answers' place.pk %}">
-        Change my answers</a>
+{% load otahque_icons %}
+{# One of the member's places: the date, the event and   #}
+{# its state, then what they can do with the place now.  #}
+<li class="place-row">
+  {% with event=place.event %}
+    {% include "events/date_tile.html" %}
+  {% endwith %}
+  <div class="place-text">
+    <a class="cell-title"
+       href="{{ place.event.get_absolute_url }}"
+      >{{ place.event.title }}</a>
+    <span class="cell-sub">
+      {% include "events/when.html" with event=place.event %}
+    </span>
+    {% if place.event.status == 'cancelled' %}
+      <span class="badge badge-error">Event cancelled</span>
     {% endif %}
-  {% elif now < place.event.ends_at %}
-    <a href="{% url 'registrations:code' place.pk %}">
-      Check-in code</a>
+    {% if place.status == 'cancelled' and place.is_late %}
+      <span class="badge">Cancelled late</span>
+    {% elif place.status == 'cancelled' %}
+      <span class="badge">Cancelled</span>
+    {% endif %}
+  </div>
+  {% if place.status != 'cancelled' %}
+    {% if now < place.event.starts_at %}
+      <div class="place-actions">
+        {# Chapter 46: the code to show at the door. #}
+        <a class="btn btn-sm"
+           href="{% url 'registrations:code' place.pk %}">
+          {% icon "qr-code" %} Check-in code</a>
+        {% if place.asks %}
+          <a href="{% url 'registrations:answers' place.pk %}">
+            Change my answers</a>
+        {% endif %}
+        <a href="{% url 'registrations:cancel' place.pk %}">
+          Cancel my place</a>
+      </div>
+    {% elif now < place.event.ends_at %}
+      <div class="place-actions">
+        <a class="btn btn-sm btn-primary"
+           href="{% url 'registrations:code' place.pk %}">
+          {% icon "qr-code" %} Check-in code</a>
+      </div>
+    {% endif %}
   {% endif %}
 </li>
