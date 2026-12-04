@@ -1,0 +1,40 @@
+{% load otahque_icons search_marks %}
+{# One event in a list (the list and the home page). The #}
+{# date tile repeats the start for the eye only; the     #}
+{# time below says it in words, in the event's own zone. #}
+<li class="event-card">
+  {% if event.cover %}
+    <img class="event-card-cover" src="{{ event.cover.url }}"
+         alt="" loading="lazy">
+  {% endif %}
+  <div class="event-card-body">
+    {% include "events/date_tile.html" %}
+    <div class="event-card-text">
+      <a class="event-card-title"
+         href="{% url 'events:detail' event.id %}">
+        {# A search marks the words it matched (56). #}
+        {% if event.headline %}
+          {{ event.headline|marked }}
+        {% else %}
+          {{ event.title }}
+        {% endif %}</a>
+      <p class="event-card-line event-card-when">
+        {% icon "clock" %}
+        <span>{% include "events/when.html" %}</span></p>
+      <p class="event-card-line">
+        {% icon "map-pin" %}
+        <span>{{ event.location }}</span>
+        {% include "events/format.html" %}</p>
+    </div>
+  </div>
+  <div class="event-card-foot">
+    {% if event.starts_at <= now and now < event.ends_at %}
+      <span class="badge badge-now">Happening now</span>
+    {% endif %}
+    {% if now < event.ends_at %}
+      {% include "events/places.html" %}
+    {% else %}
+      <span class="muted">Ended</span>
+    {% endif %}
+  </div>
+</li>

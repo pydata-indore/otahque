@@ -205,6 +205,16 @@ class EventQuerySet(models.QuerySet):
             wanted |= models.Q(ends_at__lte=now)
         return self.filter(wanted)
 
+    def matching(self, words):
+        """Return events whose title or place holds words.
+
+        For My events' search box, which lists drafts too;
+        icontains ignores case. The public list ranks its
+        results with search() instead (Chapter 56).
+        """
+        return self.filter(models.Q(title__icontains=words)
+                           | models.Q(location__icontains=words))
+
     def in_list_order(self, now, ranked=False):
         """Order not-ended soonest first, then ended latest.
 
@@ -261,6 +271,25 @@ class EventQuerySet(models.QuerySet):
         if 'past' in parts:
             wanted |= ended
         return self.filter(wanted)
+
+    def part_counts(self, now):
+        """Return how many events each part holds, in one query.
+
+        The parts are counted as organized_parts() reads
+        them; 'all' is every event.
+        """
+        ended = models.Q(ends_at__lte=now)
+        counts = {
+            status: models.Count('id', distinct=True,
+                                 filter=models.Q(status=status)
+                                 & ~ended)
+            for status in ('draft', 'published', 'cancelled')
+        }
+        return self.aggregate(
+            all=models.Count('id', distinct=True),
+            past=models.Count('id', distinct=True, filter=ended),
+            **counts,
+        )
 
     def with_places(self):
         """Add places_left: capacity minus active places.

@@ -28,6 +28,7 @@ class CodeTests(TestCase):
 
     def test_the_code_page_shows_an_svg_without_style(self):
         page = self.client.get(url('code', self.place.pk))
+        self.assertContains(page, 'class="qr-code"')
         self.assertContains(page, '<svg')
         self.assertContains(page, 'Show this at the door.')
         self.assertNotContains(page, '<style')
@@ -44,7 +45,8 @@ class CodeTests(TestCase):
     def test_a_cancelled_place_has_no_code(self):
         self.place.cancel(timezone.now())
         page = self.client.get(url('code', self.place.pk))
-        self.assertNotContains(page, '<svg')
+        # The page's icons are SVG too; the code's box is not.
+        self.assertNotContains(page, 'class="qr-code"')
 
     def test_a_new_code_replaces_the_old_one(self):
         old = self.place.checkin_ref

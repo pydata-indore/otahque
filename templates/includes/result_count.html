@@ -1,0 +1,12 @@
+{# "Showing 1–12 of 37 events" above a paged list. Give it #}
+{# one and many: include with one="event" many="events". #}
+{% with total=page_obj.paginator.count %}
+{% with a=page_obj.start_index b=page_obj.end_index %}
+  {% if total == 1 %}
+    <p class="result-count">Showing 1 {{ one }}</p>
+  {% elif total %}
+    <p class="result-count"
+      >Showing {{ a }}–{{ b }} of {{ total }} {{ many }}</p>
+  {% endif %}
+{% endwith %}
+{% endwith %}

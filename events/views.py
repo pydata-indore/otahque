@@ -1,4 +1,5 @@
 """The events app's views: a function or a class per page."""
+from collections import namedtuple
 from functools import wraps
 
 from allauth.account.decorators import (
@@ -13,7 +14,9 @@ from django.core.exceptions import (
     PermissionDenied, ValidationError,
 )
 from django.db import models, transaction
-from django.http import Http404, HttpResponseBadRequest
+from django.http import (
+    Http404, HttpResponseBadRequest, QueryDict,
+)
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
@@ -109,14 +112,69 @@ def list_filters(request):
             for key, value in choice.items():
                 if session.get(key) != value:
                     session[key] = value
-        else:
-            # A malformed link shows every event, as PartsForm
-            # says, and saves nothing.
-            return sent
-    return EventFilterForm({
-        'show': session.get('event_parts', []),
-        'places': '1' if session.get('places_only') else '0',
-    })
+        # A malformed link shows every event, as PartsForm
+        # says, and saves nothing. The search and format
+        # are never saved: they live in the address only.
+        return sent
+    data = request.GET.copy()
+    data.setlist('show', session.get('event_parts', []))
+    data['places'] = '1' if session.get('places_only') else '0'
+    return EventFilterForm(data)
+
+
+Chip = namedtuple('Chip', 'label address')
+Tab = namedtuple('Tab', 'label address current')
+CountTab = namedtuple('CountTab', 'label address current count')
+
+
+def list_address(form, **changes):
+    """Return the event list's address with changes made."""
+    values = form.values() | changes
+    query = QueryDict(mutable=True)
+    query.setlist('show', values['show'])
+    query['places'] = values['places']
+    for name in ('q', 'format'):
+        if values[name]:
+            query[name] = values[name]
+    return '?' + query.urlencode()
+
+
+def when_tabs(form):
+    """Return the list's tabs: All, On now, Upcoming, Past.
+
+    A tab is current when it names exactly what is shown;
+    an older link that ticks two parts marks none.
+    """
+    parts = form.parts()
+    choices = form.fields['show'].choices
+    every = len(parts) in (0, len(choices))
+    tabs = [Tab('All', list_address(form, show=[]), every)]
+    for value, label in choices:
+        tabs.append(Tab(label, list_address(form, show=[value]),
+                        parts == [value]))
+    return tabs
+
+
+def filter_chips(form):
+    """Return a chip for each filter, linking to its removal."""
+    chips = []
+    parts = form.parts()
+    labels = dict(form.fields['show'].choices)
+    if 0 < len(parts) < len(labels):
+        chips.append(Chip(
+            ', '.join(labels[part] for part in parts),
+            list_address(form, show=[])))
+    if form.chosen_format():
+        chips.append(Chip(
+            Event.Format(form.chosen_format()).label,
+            list_address(form, format='')))
+    if form.places_only():
+        chips.append(Chip('Has places left',
+                          list_address(form, places='0')))
+    if form.search():
+        chips.append(Chip(f'“{form.search()}”',
+                          list_address(form, q='')))
+    return chips
 
 
 def search_words(request):
@@ -171,13 +229,17 @@ class EventListView(ListView):
         if self.form.places_only():
             events = events.filter(ends_at__gt=self.now,
                                    places_left__gt=0)
+        if self.form.chosen_format():
+            events = events.filter(
+                format=self.form.chosen_format())
+        # Chapter 56: ranked full text search, from ?q=.
         if self.words:
             events = events.search(self.words)
         return events.in_list_order(self.now,
                                     ranked=bool(self.words))
 
     def get_context_data(self, **kwargs):
-        """Add the filters, the time, and any close matches.
+        """Add the filters, tabs, chips, and the time now.
 
         Close matches are offered only when a search found
         nothing; they ignore the filters, as a hint.
@@ -193,6 +255,11 @@ class EventListView(ListView):
             'words': self.words,
             'close': close,
             'page_numbers': page_numbers(context['page_obj']),
+            'tabs': when_tabs(self.form),
+            'chips': filter_chips(self.form),
+            'clear_address': list_address(
+                self.form, show=[], places='0', q='',
+                format=''),
         }
 
 
@@ -558,20 +625,50 @@ class MyEventsView(PermissionRequiredMixin, ListView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
-        """Return this member's events in the ticked parts."""
-        return Event.objects.organized_by(
+        """Return this member's events in the ticked parts.
+
+        taken is the places held, for the Registered column.
+        """
+        events = Event.objects.organized_by(
             self.request.user
-        ).organized_parts(
-            self.form.parts(), self.now
-        ).with_places()
+        ).organized_parts(self.form.parts(), self.now)
+        if self.form.search():
+            events = events.matching(self.form.search())
+        return events.with_places().annotate(
+            taken=models.F('capacity')
+            - models.F('places_left'))
 
     def get_context_data(self, **kwargs):
-        """Add the filter form."""
+        """Add the filter form and the tabs with counts."""
         context = super().get_context_data(**kwargs)
         return context | {
             'form': self.form,
             'page_numbers': page_numbers(context['page_obj']),
+            'tabs': self.status_tabs(),
         }
+
+    def status_tabs(self):
+        """Return All and a tab per part, each with its count.
+
+        The counts ignore the search, so a tab says how many
+        events it holds, not how many match.
+        """
+        counts = Event.objects.organized_by(
+            self.request.user).part_counts(self.now)
+        parts = self.form.parts()
+        choices = self.form.fields['show'].choices
+        query = QueryDict(mutable=True)
+        if self.form.search():
+            query['q'] = self.form.search()
+        tabs = [CountTab('All', '?' + query.urlencode(),
+                         len(parts) in (0, len(choices)),
+                         counts['all'])]
+        for value, label in choices:
+            query['show'] = value
+            tabs.append(CountTab(
+                label, '?' + query.urlencode(),
+                parts == [value], counts[value]))
+        return tabs
 
 
 def refuse(request, error):
