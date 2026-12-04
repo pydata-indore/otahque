@@ -1,5 +1,6 @@
 """Models for Otahque's events."""
 import re
+from collections import namedtuple
 from datetime import timedelta
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -97,6 +98,11 @@ REASONS = {
 
 # Profile facts an event may ask for (Chapter 38).
 FACTS = ['company', 'college', 'website']
+
+# One check that publishing makes: whether it is met, what
+# the editor's checklist says when it is and when it is
+# not, and the field where an organizer puts it right.
+Check = namedtuple('Check', 'met done todo field')
 
 # The refusals an import ignores (Chapter 41, D41.3).
 WINDOW = ('not_open', 'closed')
@@ -683,25 +689,43 @@ class Event(models.Model):
             'registrations.view_registration'
         )
 
+    def readiness(self):
+        """Return each check that publishing makes, met or not.
+
+        The edit page lists them all as a checklist, so an
+        organizer sees what is missing before pressing
+        Publish. An unsaved event, on the new-event page,
+        has no start or organizer yet: those are not met.
+        """
+        start = self.starts_at
+        assigned = self.pk is not None and (
+            self.organizer_assignments.filter(
+                revoked_at__isnull=True).exists())
+        return [
+            Check(bool(self.description.strip()),
+                  'Description added', 'Add a description.',
+                  'description'),
+            Check(start is not None and start > timezone.now(),
+                  'Starts in the future',
+                  'Move the start to a time in the future.',
+                  'starts_at'),
+            Check(assigned, 'At least one organizer',
+                  'Assign at least one current organizer.',
+                  'organizers'),
+            Check(self.registration_closes_at is not None,
+                  'Registration closing time set',
+                  'Set when registration closes.',
+                  'registration_closes_at'),
+            Check(self.cancellation_deadline is not None,
+                  'Cancellation deadline set',
+                  'Set a cancellation deadline.',
+                  'cancellation_deadline'),
+        ]
+
     def readiness_problems(self):
         """List what stops this draft being published."""
-        problems = []
-        if not self.description.strip():
-            problems.append('Add a description.')
-        if self.starts_at <= timezone.now():
-            problems.append(
-                'Move the start to a time in the future.'
-            )
-        if not self.organizer_assignments.filter(
-                revoked_at__isnull=True).exists():
-            problems.append(
-                'Assign at least one current organizer.'
-            )
-        if self.registration_closes_at is None:
-            problems.append('Set when registration closes.')
-        if self.cancellation_deadline is None:
-            problems.append('Set a cancellation deadline.')
-        return problems
+        return [check.todo for check in self.readiness()
+                if not check.met]
 
     def publish(self):
         """Publish a draft, or raise ValidationError.

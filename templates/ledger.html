@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{# The Ledger frame (docs/design/ui.md): a page head, then #}
+{# a rail, the page's sheets, and a side panel. A page    #}
+{# fills only the parts it has; the grid fits what there  #}
+{# is. The head's h1 comes from the page.                 #}
+
+{% block content %}
+  <div class="editor ledger {% block width %}{% endblock %}">
+    <header class="editor-head">
+      <div class="editor-heading">
+        {% block crumbs %}{% endblock %}
+        <div class="editor-title">
+          {% block heading %}{% endblock %}
+        </div>
+        {% block meta %}{% endblock %}
+      </div>
+      {% block actions %}{% endblock %}
+    </header>
+    <div class="editor-body">
+      {% block rail %}{% endblock %}
+      <div class="editor-main">
+        {% block main %}{% endblock %}
+      </div>
+      {% block aside %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

@@ -3,14 +3,17 @@
 {# what to do, and the reference to quote. #}
 
 {% block content %}
-  <section class="problem-card" aria-labelledby="problem">
-    <h1 id="problem">{% block heading %}{% endblock %}</h1>
-    <p>{% block advice %}{% endblock %}</p>
-    <p>If you write to
-      <a href="mailto:{{ support_email }}">
-        {{ support_email }}</a>, quote this reference:</p>
-    <p class="reference"><code>{{ request_id }}</code></p>
-    <a href="{% url 'events:list' %}" class="btn btn-primary">
-      Go to the events</a>
-  </section>
+  <div class="editor ledger ledger-narrow">
+    <section class="problem-card sheet"
+             aria-labelledby="problem">
+      <h1 id="problem">{% block heading %}{% endblock %}</h1>
+      <p>{% block advice %}{% endblock %}</p>
+      <p>If you write to
+        <a href="mailto:{{ support_email }}">
+          {{ support_email }}</a>, quote this reference:</p>
+      <p class="reference"><code>{{ request_id }}</code></p>
+      <a href="{% url 'events:list' %}"
+         class="btn btn-primary">Go to the events</a>
+    </section>
+  </div>
 {% endblock %}

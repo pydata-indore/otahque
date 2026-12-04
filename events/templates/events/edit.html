@@ -3,42 +3,70 @@
 {% block title %}Edit {{ title }} | Otahque{% endblock %}
 
 {% block content %}
-  <h1>Edit {{ title }}</h1>
-  {% if taken %}
-    {# Chapter 43: say who hears about a change. #}
-    <p class="notice-card">Places taken: {{ taken }}.
-      {% if event.status == 'published' %}If you change the
-        time, the time zone, or the place,
-        the {{ taken }} member{{ taken|pluralize }} holding a
-        place {{ taken|pluralize:"is,are" }} told by email
-        when you save.{% endif %}
-    </p>
-  {% endif %}
-  {% include "includes/error_summary.html" with form=form %}
-  <form method="post" class="card space-y-4 border
-        border-base-300 bg-base-100 p-6">
-    {% csrf_token %}
-    <input type="hidden" name="version"
-           value="{{ form.instance.version }}">
-    {% include "events/event_fields.html" %}
-    {% include "events/questions.html" %}
-    <div class="form-actions action-bar">
-      <button type="submit" class="btn btn-primary">
-        Save changes</button>
+  <div class="editor">
+    <header class="editor-head">
+      <div class="editor-heading">
+        {% if perms.events.change_event %}
+          <p class="editor-crumbs">
+            <a href="{% url 'events:manage' %}">My events</a></p>
+        {% endif %}
+        <div class="editor-title">
+          <h1>Edit {{ title }}</h1>
+          {% include "events/status_pill.html" %}
+        </div>
+        {% if event.status == 'draft' %}
+          <p class="editor-meta">Only its organizers and the
+            administrator can see it.</p>
+        {% endif %}
+      </div>
+      <div class="editor-actions">
+        <a class="btn btn-ghost"
+           href="{{ event.get_absolute_url }}">
+          {% if event.status == 'draft' %}Preview page
+          {% else %}View page{% endif %}</a>
+        {% include "events/editor_buttons.html" %}
+      </div>
+    </header>
+    <div class="editor-body">
+      {% include "events/editor_rail.html" %}
+      <div class="editor-main">
+        {% if taken %}
+          {# Chapter 43: say who hears about a change. #}
+          <p class="notice-card">Places taken: {{ taken }}.
+            {% if event.status == 'published' %}If you change
+              the time, the time zone, the place, or the
+              format,
+            the {{ taken }} member{{ taken|pluralize }} holding a
+              place {{ taken|pluralize:"is,are" }} told by email
+              when you save.{% endif %}
+          </p>
+        {% endif %}
+        {% include "includes/error_summary.html" %}
+        <form method="post" id="event-form"
+              class="editor-form">
+          {% csrf_token %}
+          <input type="hidden" name="version"
+                 value="{{ form.instance.version }}">
+          {% include "events/event_fields.html" %}
+          {% include "events/questions.html" %}
+          <div class="form-actions action-bar">
+            {% include "events/editor_buttons.html" %}
+          </div>
+        </form>
+        {% if event.status == "draft" %}
+          <section class="danger-zone" aria-labelledby="danger">
+            <h2 id="danger">Delete this draft</h2>
+            <p>Deleting removes the draft and its organizer
+               list. It cannot be undone.</p>
+            <a class="btn btn-error btn-outline"
+               href="{% url 'events:delete' event.pk %}">
+              Delete draft</a>
+          </section>
+        {% endif %}
+      </div>
+      <aside class="editor-aside" aria-label="Publishing">
+        {% include "events/publish_panel.html" %}
+      </aside>
     </div>
-  </form>
-  <p>
-    <a href="{{ event.get_absolute_url }}">
-      Back to the event</a>
-  </p>
-  {% if event.status == "draft" %}
-    <section class="danger-zone" aria-labelledby="danger">
-      <h2 id="danger">Delete this draft</h2>
-      <p>Deleting removes the draft and its organizer list.
-         It cannot be undone.</p>
-      <a class="btn btn-error btn-outline"
-         href="{% url 'events:delete' event.pk %}">
-        Delete draft</a>
-    </section>
-  {% endif %}
+  </div>
 {% endblock %}

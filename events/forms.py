@@ -1,4 +1,5 @@
 """The events app's forms."""
+from collections import namedtuple
 from datetime import UTC
 from zoneinfo import (
     ZoneInfo, ZoneInfoNotFoundError, available_timezones,
@@ -23,6 +24,25 @@ BOX_FORMAT = '%Y-%m-%dT%H:%M'
 # Every time the event form reads in the event's zone.
 TIMES = ['starts_at', 'ends_at', 'registration_opens_at',
          'registration_closes_at', 'cancellation_deadline']
+
+# The editor's sections, in order: the anchor its link in
+# the side rail jumps to, its heading, and its fields.
+SECTIONS = [
+    ('about', 'About the event',
+     ['title', 'capacity', 'format', 'location',
+      'description']),
+    ('when', 'When',
+     ['timezone', 'confirm_zone', 'starts_at', 'ends_at']),
+    ('registration', 'Registration',
+     ['registration_opens_at', 'registration_closes_at',
+      'cancellation_deadline', 'phone_required',
+      'asks_company', 'asks_college', 'asks_website',
+      'reminders']),
+    ('checkin', 'Check-in',
+     ['checkin_opens', 'checkin_closes']),
+]
+Section = namedtuple(
+    'Section', 'key legend fields errors needed')
 
 
 def local_input():
@@ -173,6 +193,25 @@ class EventForm(UtcCleaning, forms.ModelForm):
             self.fields[name].help_text = (
                 'Saved: ' + reading(moment, self.saved_zone)
             )
+
+    def sections(self, needed=()):
+        """Return the editor's sections, each with its state.
+
+        needed holds the fields that publishing still
+        needs; a section holding one is marked in the rail,
+        as is a section with an error.
+        """
+        shown = []
+        for key, legend, names in SECTIONS:
+            names = [name for name in names
+                     if name in self.fields]
+            fields = [self[name] for name in names]
+            shown.append(Section(
+                key, legend, fields,
+                any(field.errors for field in fields),
+                any(name in needed for name in names),
+            ))
+        return shown
 
     def zone_changed(self):
         """Return whether an edit changes the saved zone."""

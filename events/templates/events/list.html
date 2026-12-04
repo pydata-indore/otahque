@@ -1,50 +1,58 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 {% load humanize search_marks %}
 
 {% block title %}Events | Otahque{% endblock %}
 
-{% block content %}
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Community events</p>
-      <h1>Events</h1>
-      <p class="page-intro">What is on, soonest first; open one
-        to see where it is and save your place.</p>
-    </div>
-  </header>
-  {# Chapter 45: htmx asks for the results alone and swaps #}
-  {# them in; without JavaScript the form loads the page. #}
-  <form method="get" class="filters"
-        hx-get="{% url 'events:list' %}" hx-target="#results"
-        hx-swap="outerHTML" hx-push-url="true"
-        hx-indicator="#results, #filter-spinner"
-        hx-disabled-elt="find button">
-    {# Chapter 56: typing searches after a pause; a newer #}
-    {# request replaces one still on its way.            #}
-    <div class="search-field">
-      <label for="q" class="font-semibold">Search events</label>
-      <input type="search" id="q" name="q" value="{{ words }}"
-             class="input" maxlength="100"
-             autocomplete="off" placeholder="python, -online"
-             hx-get="{% url 'events:list' %}"
-             hx-include="closest form"
-             hx-trigger="input changed delay:400ms, search"
-             hx-sync="closest form:replace">
-    </div>
-    {% include "includes/show.html" %}
-    <input type="hidden" name="places" value="0">
-    <label class="flex items-center gap-2">
-      <input type="checkbox" name="places" value="1"
-             class="checkbox checkbox-sm"
-             {% if form.places_only %}checked{% endif %}>
-      Only events with places left
-    </label>
-    <button type="submit" class="btn btn-sm">
-      <span id="filter-spinner" aria-hidden="true"
-            class="htmx-indicator loading loading-spinner
-                   loading-xs"></span>
-      Filter</button>
-  </form>
+{% block heading %}<h1>Events</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">What is on, soonest first; open one
+    to see where it is and save your place.</p>
+{% endblock %}
+
+{% block rail %}
+  <div class="editor-rail filter-rail">
+    {# Chapter 45: htmx asks for the results alone and #}
+    {# swaps them in; without JavaScript the form loads #}
+    {# the page.                                        #}
+    <form method="get" class="filters"
+          hx-get="{% url 'events:list' %}"
+          hx-target="#results" hx-swap="outerHTML"
+          hx-push-url="true"
+          hx-indicator="#results, #filter-spinner"
+          hx-disabled-elt="find button">
+      {# Chapter 56: typing searches after a pause; a #}
+      {# newer request replaces one still on its way. #}
+      <div class="search-field">
+        <label for="q" class="font-semibold">
+          Search events</label>
+        <input type="search" id="q" name="q"
+               value="{{ words }}" class="input"
+               maxlength="100" autocomplete="off"
+               placeholder="python, -online"
+               hx-get="{% url 'events:list' %}"
+               hx-include="closest form"
+               hx-trigger="input changed delay:400ms, search"
+               hx-sync="closest form:replace">
+      </div>
+      {% include "includes/show.html" %}
+      <input type="hidden" name="places" value="0">
+      <label class="flex items-center gap-2">
+        <input type="checkbox" name="places" value="1"
+               class="checkbox checkbox-sm"
+               {% if form.places_only %}checked{% endif %}>
+        Only events with places left
+      </label>
+      <button type="submit" class="btn btn-sm">
+        <span id="filter-spinner" aria-hidden="true"
+              class="htmx-indicator loading loading-spinner
+                     loading-xs"></span>
+        Filter</button>
+    </form>
+  </div>
+{% endblock %}
+
+{% block main %}
   {% partialdef results inline %}
   <div id="results" class="results">
   {% if words %}
@@ -74,7 +82,8 @@
     {% if group.grouper %}
       <h2 class="list-heading mt-8">Past events</h2>
     {% endif %}
-    <ul class="event-list event-cards
+    <ul class="sheet ledger-rows media-rows event-list
+               event-cards
                {% if group.grouper %}event-past{% endif %}">
       {% for event in group.list %}
         {% partialdef event-row inline %}
@@ -112,7 +121,7 @@
       {% endfor %}
     </ul>
   {% empty %}
-    <p class="event-empty event-card">
+    <p class="event-empty event-card sheet band">
       {% if words %}
         No events match &ldquo;{{ words }}&rdquo;.
         <a href="{% querystring q=None page=None %}"
