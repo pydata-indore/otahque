@@ -1,4 +1,11 @@
+{% load cache tz %}
 <dl class="facts">
+  {# Chapter 57: kept in the cache a day. The key names   #}
+  {# all it shows: every change of the event is a new    #}
+  {# version, and "Your time" depends on the viewer's    #}
+  {# time zone. Places change without one: not cached.   #}
+  {% get_current_timezone as zone %}
+  {% cache 86400 event-facts event.id event.version zone %}
   {% with format="l j F Y, H:i T" %}
   <dt>Starts</dt>
   <dd>{% include "events/when.html" %}</dd>
@@ -8,6 +15,7 @@
   {% endwith %}
   <dt>Where</dt>
   <dd>{{ event.location }}</dd>
+  {% endcache %}
   {% if now and now < event.ends_at %}
     {% if event.status != 'cancelled' %}
       <dt>Places</dt>

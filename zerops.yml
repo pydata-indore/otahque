@@ -55,6 +55,11 @@ zerops:
           zsc execOnce migrate-${ZEROPS_appVersionId} --
           /home/zerops/venv/bin/python manage.py migrate
           --no-input
+        # The cache tables (Chapter 57); existing ones stay.
+        - >-
+          zsc execOnce cache-${ZEROPS_appVersionId} --
+          /home/zerops/venv/bin/python manage.py
+          createcachetable
         - >-
           zsc execOnce groups-${ZEROPS_appVersionId} --
           /home/zerops/venv/bin/python manage.py ensure_groups

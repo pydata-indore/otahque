@@ -696,12 +696,16 @@ class PlacesLeftTests(TestCase):
         self.assertNotContains(response, 'of 5 places left')
         # The registration panel counts places again; the
         # gallery (Chapter 42) and the public announcements
-        # (Chapter 43) are read.
-        with self.assertNumQueries(5):
+        # (Chapter 43) are read. Chapter 57: the facts are
+        # not yet cached; one query looks, five keep them.
+        with self.assertNumQueries(11):
             response = self.client.get(
                 f'/events/{self.meetup.pk}/'
             )
         self.assertContains(response, '1 of 2 places left')
+        # The second time, one query finds them.
+        with self.assertNumQueries(6):
+            self.client.get(f'/events/{self.meetup.pk}/')
 
     def test_an_ended_event_shows_no_places(self):
         response = self.client.get(f'/events/{self.ended.pk}/')

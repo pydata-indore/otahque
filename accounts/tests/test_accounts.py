@@ -36,7 +36,7 @@ from django.contrib.messages.storage.fallback import (
 )
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail, signing
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import (
@@ -1224,8 +1224,17 @@ class TwoFactorSignInTests(TwoFactorCase):
             self.second_factor(first, code, at=later))
         self.assertFalse(
             self.second_factor(second, code, at=later))
-        cache.clear()  # what a second process would see
-        self.assertTrue(
+        # Chapter 57: the record is in PostgreSQL, so a
+        # second cache client, as another process has,
+        # finds it; 400 throttle counts, in their own
+        # table, cannot push it out.
+        other_process = caches.create_connection('default')
+        used = f'allauth.mfa.totp.used?user={sai.pk}'
+        self.assertEqual(
+            other_process.get(f'{used}&code={code}'), 'y')
+        for n in range(400):
+            caches['throttles'].set(f'throttle_x_{n}', [])
+        self.assertFalse(
             self.second_factor(third, code, at=later))
 
     def test_a_sign_in_code_still_asks_for_it(self):

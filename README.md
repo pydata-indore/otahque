@@ -62,6 +62,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Channels and real-time updates | 54 | Written during the hackathon; chapter drafted |
 | Advanced ORM and database expressions | 55 | Synced from the book; chapter drafted |
 | Search, indexes, and query plans | 56 | Synced from the book; chapter drafted |
+| Caching and application performance | 57 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -156,13 +157,16 @@ make symlinks, and that is expected.
 
 ```
 uv run python manage.py migrate
+uv run python manage.py createcachetable
 uv run python manage.py seed_demo
 uv run python manage.py runserver
 ```
 
-`seed_demo` makes the same small community for every reader: 20
-members, events in every state, and places. It runs only with
-`DJANGO_DEBUG=True`, as `.env.example` sets it. To sign in as one of its
+`createcachetable` makes the two cache tables in PostgreSQL (Chapter
+57); run it again after a fresh database. `seed_demo` makes the same
+small community for every reader: 20 members, events in every state,
+and places. It runs only with `DJANGO_DEBUG=True`, as `.env.example`
+sets it. To sign in as one of its
 members, such as `bea.1@demo.otahque.example`, set
 `OTAHQUE_DEMO_PASSWORD` in `.env` before seeding. `runserver` serves
 Otahque through Daphne on http://127.0.0.1:8000/, loopback only.
