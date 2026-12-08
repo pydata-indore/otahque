@@ -63,9 +63,12 @@ class ListTests(TestCase):
     def test_queries_do_not_grow_with_events(self):
         for n in range(5):
             soon(4 + n)
-        # The events with their places left, then their
-        # organizers: two queries, however many events.
-        with self.assertNumQueries(2):
+        # Chapter 57: the throttle's count, in PostgreSQL:
+        # six queries (read it, count the table, write it in
+        # a savepoint). Then the events with their places
+        # left, and their organizers: two queries, however
+        # many events.
+        with self.assertNumQueries(8):
             self.titles()
 
 

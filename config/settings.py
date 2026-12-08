@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import re
+import sys
 from pathlib import Path
 
 from decouple import Csv, UndefinedValueError, config
@@ -225,6 +226,12 @@ try:
             # Tests copy this empty database, so they sort
             # text as Otahque's own database does.
             'TEST': {'TEMPLATE': 'otahque_template'},
+            # Chapter 57: keep a few connections open and
+            # lend them to requests (psycopg's pool), so a
+            # request no longer opens its own. A pool needs
+            # CONN_MAX_AGE 0, the default; its size is set
+            # with the server's workers in Chapter 62.
+            'OPTIONS': {'pool': True},
         }
     }
 except UndefinedValueError as error:
@@ -517,6 +524,44 @@ REST_FRAMEWORK = {
     # Chapter 49: how each view describes itself.
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
+
+# Chapter 57: Django's cache, in PostgreSQL, shared by every
+# process (docs/design/caching.md). allauth keeps used
+# two-factor codes and sign-in limits in 'default'; API
+# throttles count in their own table, so their many keys
+# can never push a security record out. Over MAX_ENTRIES, a
+# cache deletes its expired entries, then a third of the
+# rest. Chapter 62 moves both to Redis, still kept apart.
+CACHES = {
+    'default': {
+        'BACKEND': (
+            'django.core.cache.backends.db.DatabaseCache'),
+        'LOCATION': 'otahque_cache',
+        'OPTIONS': {'MAX_ENTRIES': 100_000},
+    },
+    'throttles': {
+        'BACKEND': (
+            'django.core.cache.backends.db.DatabaseCache'),
+        'LOCATION': 'otahque_throttles',
+        'OPTIONS': {'MAX_ENTRIES': 100_000},
+    },
+}
+
+# Chapter 57: django-debug-toolbar, while developing only,
+# when .env says DJANGO_DEBUG_TOOLBAR=True. Never in tests,
+# which must run as the site does.
+TESTING = 'test' in sys.argv
+DEBUG_TOOLBAR = (
+    DEBUG and not TESTING
+    and config('DJANGO_DEBUG_TOOLBAR', default='') == 'True'
+)
+if DEBUG_TOOLBAR:
+    INSTALLED_APPS.append('debug_toolbar')
+    # After the middleware that compresses or encodes,
+    # before the rest: Otahque has none of the first kind.
+    MIDDLEWARE.insert(1, (
+        'debug_toolbar.middleware.DebugToolbarMiddleware'))
+    INTERNAL_IPS = ['127.0.0.1']
 
 # Chapter 49: DRF's browsable pages, an HTML form for each
 # address, while developing only. otahque.W005 warns if they

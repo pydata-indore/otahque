@@ -55,7 +55,7 @@
         </thead>
         <tbody>
           <tr class="report-total">
-            <th scope="row">All {{ page_obj.paginator.count }}
+            <th scope="row">All {{ totals.events }}
               events</th>
             <td></td>
             {% include "events/counts.html" with n=totals %}
@@ -76,6 +76,12 @@
         </tbody>
       </table>
     </div>
+    {% if everyone %}
+      {# Chapter 57: the totals come from the cache. #}
+      <p class="report-updated">Totals counted at
+        {{ totals.counted_at|time:"H:i" }}; they are counted
+        again after five minutes. Each event's row is live.</p>
+    {% endif %}
     {% include "includes/pagination.html" %}
     {% include "events/report_terms.html" %}
   {% else %}

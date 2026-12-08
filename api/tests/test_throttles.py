@@ -3,7 +3,7 @@
 Counts live in the cache, so each test starts and ends
 with it empty: no count leaks into another test.
 """
-from django.core.cache import cache
+from django.core.cache import caches
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -24,8 +24,9 @@ class ThrottleTests(TestCase):
         cls.sam = in_group('sam@example.org', 'Organizers')
 
     def setUp(self):
-        cache.clear()
-        self.addCleanup(cache.clear)
+        counts = caches['throttles']
+        counts.clear()
+        self.addCleanup(counts.clear)
 
     def last_of(self, count, send):
         """Send count requests; return the last answer."""
@@ -43,6 +44,14 @@ class ThrottleTests(TestCase):
         self.assertTrue(page['Retry-After'].isdigit())
         self.assertEqual(page['Content-Type'],
                          'application/problem+json')
+
+    def test_counts_are_shared_by_every_process(self):
+        api = APIClient()
+        self.last_of(10, lambda: api.get(EVENTS))
+        # Chapter 57: another process's cache client.
+        other_process = caches.create_connection('throttles')
+        counted = other_process.get('throttle_visitor_127.0.0.1')
+        self.assertEqual(len(counted), 10)
 
     def test_a_claimed_address_changes_nothing(self):
         api = APIClient()

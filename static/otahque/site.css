@@ -3697,6 +3697,11 @@
     color: #4b5563;
     font-style: italic;
   }
+  .report-updated {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: #4b5563;
+  }
   .report-terms {
     margin-top: 1.5rem;
     padding: 1rem 1.25rem;

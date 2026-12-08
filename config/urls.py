@@ -43,5 +43,10 @@ urlpatterns = [
         )), name='robots_txt'),
 ]
 
+# Chapter 57: the debug toolbar's pages, only when it is on.
+if settings.DEBUG_TOOLBAR:
+    from debug_toolbar.toolbar import debug_toolbar_urls
+    urlpatterns += debug_toolbar_urls()
+
 # The 500 page shows the request's reference (Chapter 39).
 handler500 = 'config.views.server_error'

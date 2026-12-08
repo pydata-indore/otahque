@@ -3,7 +3,9 @@
 # administrators see every event, as numbers only. What each
 # number means, and who may see it: docs/design/reports.md.
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.core.cache import cache
 from django.db import models
+from django.utils import timezone
 from django.views.generic import ListView
 
 from registrations.models import Registration
@@ -19,6 +21,12 @@ COUNTS = ['places', 'came', 'cancelled', 'imported',
           'waiting', 'returning']
 # A breakdown by member hides groups smaller than this.
 SMALL = 5
+# Chapter 57: the administrators' totals add up every event,
+# seconds of work at 20,000 events, so they are kept in the
+# cache for five minutes. They are the same for every
+# administrator; an organizer's own totals are not cached.
+ALL_TOTALS_KEY = 'report:all-events:totals'
+ALL_TOTALS_FOR = 5 * 60
 
 
 def mine(user):
@@ -67,13 +75,11 @@ class ReportView(PermissionRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         """Add the totals, and the groups shown to all."""
         context = super().get_context_data(**kwargs)
-        # A total may not reuse the name of the annotation it
-        # adds up: Django would leave that column out.
-        summed = self.object_list.aggregate(**{
-            f'all_{name}': models.Sum(name, default=0)
-            for name in COUNTS})
-        totals = {name: summed[f'all_{name}']
-                  for name in COUNTS}
+        if self.everyone:
+            totals = cache.get_or_set(
+                ALL_TOTALS_KEY, self.add_up, ALL_TOTALS_FOR)
+        else:
+            totals = self.add_up()
         totals['rate'] = (totals['came'] / totals['places']
                           if totals['places'] else None)
         totals['split'] = self.groups(totals['came'],
@@ -92,6 +98,17 @@ class ReportView(PermissionRequiredMixin, ListView):
                 context['page_obj']),
         }
 
+    def add_up(self):
+        """Return the totals row, and when it was counted."""
+        # A total may not reuse the name of the annotation it
+        # adds up: Django would leave that column out.
+        summed = self.object_list.aggregate(
+            all_events=models.Count('pk'), **{
+                f'all_{name}': models.Sum(name, default=0)
+                for name in COUNTS})
+        totals = {name: summed[f'all_{name}']
+                  for name in ['events', *COUNTS]}
+        return totals | {'counted_at': timezone.now()}
 
     def groups(self, came, returning):
         """Return returning and first time; split() for all."""

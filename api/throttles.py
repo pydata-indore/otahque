@@ -1,15 +1,27 @@
 """How often each kind of caller may use the API (Chapter 51)."""
 # The rates are in REST_FRAMEWORK's DEFAULT_THROTTLE_RATES.
-# Counts live in the default cache: until Chapter 57, local
-# memory in each process, so two server processes each allow
-# the full rate. A limit slows a runaway program; it is not
-# protection against an attack.
+# Counts live in the cache named throttles (Chapter 57): a
+# table of its own in PostgreSQL, shared by every process, so
+# two server processes no longer each allow the full rate,
+# and throttle keys never crowd out the default cache's
+# security records. A limit slows a runaway program; it is
+# not protection against an attack.
+from django.core.cache import caches
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.throttling import (
     AnonRateThrottle, SimpleRateThrottle,
 )
 
 from .models import PersonalAccessToken
+
+
+class SharedCounts:
+    """Count in the throttles cache, not the default one."""
+
+    @property
+    def cache(self):
+        """Return the throttles cache, looked up on each use."""
+        return caches['throttles']
 
 
 def by_token(request):
@@ -19,13 +31,13 @@ def by_token(request):
     return None
 
 
-class VisitorRate(AnonRateThrottle):
+class VisitorRate(SharedCounts, AnonRateThrottle):
     """Visitors, counted by address: NUM_PROXIES says how."""
 
     scope = 'visitor'
 
 
-class MemberRate(SimpleRateThrottle):
+class MemberRate(SharedCounts, SimpleRateThrottle):
     """Signed-in members using the site's session."""
 
     scope = 'member'
@@ -39,7 +51,7 @@ class MemberRate(SimpleRateThrottle):
             'scope': self.scope, 'ident': user.pk}
 
 
-class TokenReadRate(SimpleRateThrottle):
+class TokenReadRate(SharedCounts, SimpleRateThrottle):
     """Programs with a token: their reads, GET and HEAD."""
 
     scope = 'token_read'
