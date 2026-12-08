@@ -944,6 +944,71 @@
     gap: 0.5rem 1rem;
   }
 
+  /* Chapter 55: tables of numbers. Any table may right-align
+     a column with .num and sort by its headings; the report
+     adds a totals row and a small bar beside each rate. */
+  .table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .table thead a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .table thead a:hover,
+  .table thead a:focus-visible {
+    text-decoration: underline;
+  }
+  .table th[aria-sort] {
+    color: var(--color-primary);
+  }
+  .report-lead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .report-total {
+    background-color: var(--color-base-200);
+    font-weight: 700;
+  }
+  .rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .rate meter {
+    width: 4rem;
+    height: 0.6rem;
+  }
+  .report-small {
+    color: #4b5563;
+    font-style: italic;
+  }
+  .report-terms {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .report-terms h2 {
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+  .report-terms dl {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+  }
+  .report-terms dt {
+    font-weight: 600;
+  }
+  @media (min-width: 48rem) {
+    .report-terms dl {
+      grid-template-columns: max-content 1fr;
+    }
+  }
+
   /* Chapter 47: the page for developers, in cards that sit
      side by side when there is room. */
   .dev-cards {

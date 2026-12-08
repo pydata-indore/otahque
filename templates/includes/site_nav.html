@@ -11,6 +11,7 @@
   {% nav_link 'events:list' 'Events' %}
   {% if perms.events.change_event %}
     {% nav_link 'events:manage' 'My events' %}
+    {% nav_link 'events:report' 'Reports' %}
   {% endif %}
   {% if perms.events.add_event %}
     {% nav_link 'events:create' 'New event' %}

@@ -1,7 +1,7 @@
 """Addresses of the events app's pages."""
 from django.urls import path
 
-from . import views
+from . import reports, views
 
 app_name = 'events'
 
@@ -14,6 +14,14 @@ urlpatterns = [
          name='create'),
     path('events/manage/', views.MyEventsView.as_view(),
          name='manage'),
+    # Chapter 55: attendance reports.
+    path('events/reports/', reports.ReportView.as_view(),
+         name='report'),
+    path('events/reports/visits/',
+         reports.VisitsView.as_view(), name='visits'),
+    path('events/reports/all/',
+         reports.AllEventsReportView.as_view(),
+         name='report_all'),
     path('events/<int:event_id>/',
          views.EventDetailView.as_view(), name='detail'),
     path('events/<int:event_id>/edit/',
