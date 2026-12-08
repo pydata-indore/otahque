@@ -8,7 +8,7 @@ verified checkpoint.
 |---|---|---|
 | uv | 0.13.5 | Stated in README and the book |
 | Python | 3.14.9 (regular CPython build) | `.python-version`, `pyproject.toml` |
-| Django | 6.1.3, a patch release, from Chapter 53 (6.1.2 before) | `pyproject.toml`, `uv.lock` |
+| Django | 6.1.4, a patch release, from Chapter 55 (6.1.3 from Chapter 53, 6.1.2 before) | `pyproject.toml`, `uv.lock` |
 | python-decouple | 3.8 | `pyproject.toml`, `uv.lock` |
 | Node.js | 26.13.0 (with npm 11.20.0) | `.node-version`, `package.json` `engines` |
 | Tailwind CSS and `@tailwindcss/cli` | 4.3.4 | `package.json`, `package-lock.json` |

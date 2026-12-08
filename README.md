@@ -60,6 +60,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Webhooks and reliable external integrations | 52 | Written during the hackathon; chapter drafted |
 | Async Django, ASGI, and sync/async boundaries | 53 | Written during the hackathon; chapter drafted |
 | Channels and real-time updates | 54 | Written during the hackathon; chapter drafted |
+| Advanced ORM and database expressions | 55 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -85,7 +86,7 @@ listed in [docs/hackathon/](docs/hackathon/).
 
 You need [uv](https://docs.astral.sh/uv/) 0.13.5, and Git. uv installs
 Python 3.14.9 and every package at the exact version in `uv.lock`
-(Django 6.1.3, django-allauth, Django REST framework, Daphne, Channels,
+(Django 6.1.4, django-allauth, Django REST framework, Daphne, Channels,
 and the rest; each chapter that adds one names it). Node.js is needed
 only to change the styles.
 

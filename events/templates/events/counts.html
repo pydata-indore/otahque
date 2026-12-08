@@ -1,0 +1,26 @@
+{% comment %}One row's counts (55): an event, or the totals.
+n holds the numbers, with n.split: (returning, first
+time), or None when a group is too small to show.
+{% endcomment %}
+<td class="num">{{ n.places }}</td>
+<td class="num">{{ n.came }}</td>
+<td class="num">
+  {% if n.places %}
+    <span class="rate">
+      <meter min="0" max="1" aria-hidden="true"
+             value="{{ n.rate|stringformat:'.3f' }}"></meter>
+      {% widthratio n.came n.places 100 %}%</span>
+  {% else %}
+    <span class="report-small">No places</span>
+  {% endif %}
+</td>
+<td class="num">{{ n.cancelled }}</td>
+<td class="num">{{ n.imported }}</td>
+<td class="num">{{ n.waiting }}</td>
+{% if n.split %}
+  <td class="num">{{ n.split.0 }}</td>
+  <td class="num">{{ n.split.1 }}</td>
+{% else %}
+  <td class="num" colspan="2">
+    <span class="report-small">fewer than 5</span></td>
+{% endif %}

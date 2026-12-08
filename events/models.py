@@ -13,6 +13,7 @@ from django.db import (
     IntegrityError, OperationalError, connection, models,
     transaction,
 )
+from django.db.models.functions import Cast, Coalesce, NullIf
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
@@ -255,6 +256,47 @@ class EventQuerySet(models.QuerySet):
         return self.annotate(
             places_left=models.F('capacity') - taken
         )
+
+    def with_attendance(self, within=None):
+        """Add the report's numbers (Chapter 55).
+
+        places, cancelled, imported, came, waiting,
+        returning, and rate, as docs/design/reports.md
+        defines them; within goes to came_back(). Each
+        count is its own subquery, so nothing is grouped.
+        """
+        from registrations.models import (
+            Registration, WaitlistEntry,
+        )
+        places = Registration.objects.all()
+        return self.annotate(
+            places=per_event(places.active()),
+            cancelled=per_event(places.filter(
+                status=Registration.Status.CANCELLED)),
+            imported=per_event(places.active().filter(
+                source=Registration.Source.IMPORT)),
+            came=per_event(places.came()),
+            waiting=per_event(WaitlistEntry.objects.waiting()),
+            returning=per_event(places.came_back(within)),
+        ).annotate(
+            rate=Cast('came', models.FloatField())
+            / NullIf('places', 0),
+        )
+
+
+def per_event(rows):
+    """Count rows for each event, as one small subquery.
+
+    In a grouped query, Django groups by every subquery
+    too, and PostgreSQL then runs each once per joined row;
+    alone, each runs once per event (Chapter 55).
+    """
+    counted = rows.filter(
+        event=models.OuterRef('pk'),
+    ).order_by().values('event').annotate(
+        n=models.Count('pk'),
+    ).values('n')
+    return Coalesce(models.Subquery(counted), 0)
 
 
 class Event(models.Model):

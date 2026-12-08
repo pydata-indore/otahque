@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Who came, visit by visit |
+  Otahque{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Organizer workspace</p>
+      <h1>Who came, visit by visit</h1>
+      <p class="page-intro">Each member's visits to the events
+        you organize, counted in the order the events started;
+        events that start at the same time are counted in the
+        order they were made.</p>
+    </div>
+  </header>
+  <p class="report-lead">
+    <a href="{% url 'events:report' %}">Back to the
+      report</a>
+  </p>
+  {% if places %}
+    <div class="table-card" role="region" tabindex="0"
+         aria-labelledby="visits-caption">
+      <table class="table report-table">
+        <caption id="visits-caption" class="sr-only">
+          Members who came, with their visit number</caption>
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">Date</th>
+            <th scope="col">Member</th>
+            <th scope="col" class="num">Visit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for place in places %}
+            <tr>
+              <td>
+                <a href="{{ place.event.get_absolute_url }}">
+                  {{ place.event.title }}</a></td>
+              <td>{{ place.event.starts_at|date:"j M Y" }}</td>
+              <th scope="row">{{ place.member.display_name }}
+              </th>
+              <td class="num">
+                {% if place.visit == 1 %}
+                  <span class="badge">1st</span>
+                {% else %}
+                  <span class="badge badge-success">
+                    {{ place.visit|ordinal }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "includes/pagination.html" %}
+  {% else %}
+    <p class="event-empty event-card">Nobody has been
+      checked in at your events yet.</p>
+  {% endif %}
+{% endblock %}

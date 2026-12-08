@@ -1,0 +1,19 @@
+{% comment %}A column heading that sorts the report (55).
+key is the column; sort is the current order, such as
+"-rate". Each first click sorts largest or latest first.
+{% endcomment %}
+{% with down="-"|add:key %}
+<th scope="col" {% if key != "starts" %}class="num"{% endif %}
+    {% if sort == key %}aria-sort="ascending"
+    {% elif sort == down %}aria-sort="descending"{% endif %}>
+  {% if sort == down %}
+    <a href="{% querystring sort=key page=None %}">
+  {% else %}
+    <a href="{% querystring sort=down page=None %}">
+  {% endif %}
+    {{ label }}{% if sort == key %}
+      <span aria-hidden="true">&uarr;</span>
+    {% elif sort == down %}
+      <span aria-hidden="true">&darr;</span>{% endif %}</a>
+</th>
+{% endwith %}

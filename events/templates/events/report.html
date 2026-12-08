@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{% if everyone %}All events{% else %}Your
+  events{% endif %}: attendance | Otahque{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">
+        {% if everyone %}Administration{% else %}Organizer
+        workspace{% endif %}</p>
+      <h1>{% if everyone %}Attendance across all
+        events{% else %}Attendance at your events{% endif %}</h1>
+      <p class="page-intro">
+        {% if everyone %}
+          Every published or cancelled event, as numbers only.
+        {% else %}
+          Events you organize. Returning counts visits to your
+          own events only.
+        {% endif %}
+      </p>
+    </div>
+  </header>
+  <p class="report-lead">
+    {% if everyone %}
+      <a href="{% url 'events:report' %}">Your events</a>
+    {% else %}
+      <a href="{% url 'events:visits' %}">Who came, visit by
+        visit</a>
+      {% if perms.registrations.view_registration %}
+        <a href="{% url 'events:report_all' %}">All
+          events</a>
+      {% endif %}
+    {% endif %}
+  </p>
+  {% if page_obj.object_list %}
+    <div class="table-card" role="region" tabindex="0"
+         aria-labelledby="report-caption">
+      <table class="table report-table">
+        <caption id="report-caption" class="sr-only">
+          Attendance by event, page {{ page_obj.number }}
+          of {{ page_obj.paginator.num_pages }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            {% for label, key in sortable %}
+              {% include "events/sort_header.html" %}
+            {% endfor %}
+            <th scope="col" class="num">Cancelled</th>
+            <th scope="col" class="num">Imported</th>
+            <th scope="col" class="num">Waiting</th>
+            <th scope="col" class="num">Returning</th>
+            <th scope="col" class="num">First time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="report-total">
+            <th scope="row">All {{ page_obj.paginator.count }}
+              events</th>
+            <td></td>
+            {% include "events/counts.html" with n=totals %}
+          </tr>
+          {% for event in page_obj %}
+            <tr>
+              <th scope="row">
+                <a href="{{ event.get_absolute_url }}">
+                  {{ event.title }}</a>
+                {% if event.status == 'cancelled' %}
+                  {% include "events/status_pill.html" %}
+                {% endif %}
+              </th>
+              <td>{{ event.starts_at|date:"j M Y" }}</td>
+              {% include "events/counts.html" with n=event %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "includes/pagination.html" %}
+    {% include "events/report_terms.html" %}
+  {% else %}
+    <p class="event-empty event-card">
+      {% if everyone %}No events have been published
+      yet.{% else %}You do not organize any published events
+      yet.{% endif %}</p>
+  {% endif %}
+{% endblock %}

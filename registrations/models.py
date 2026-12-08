@@ -4,6 +4,7 @@ import secrets
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.db.models.functions import RowNumber
 from django.urls import reverse
 from django.utils import timezone
 
@@ -89,6 +90,43 @@ class RegistrationQuerySet(models.QuerySet):
             held=models.Count('pk'),
             came=models.Count('pk', filter=came),
         )
+
+    def came(self):
+        """Places whose member came (Chapter 55).
+
+        Active, with a check-in that was not undone
+        (docs/design/reports.md).
+        """
+        return self.active().filter(checkin__isnull=False,
+                                    checkin__undone_at=None)
+
+    def came_back(self, within=None):
+        """Came, having come to a strictly earlier event.
+
+        within holds the events whose visits count, such as
+        an organizer's own; None counts every event.
+        """
+        earlier = Registration.objects.came().filter(
+            member=models.OuterRef('member'),
+            event__starts_at__lt=models.OuterRef(
+                'event__starts_at'),
+        )
+        if within is not None:
+            earlier = earlier.filter(event__in=within)
+        return self.came().filter(models.Exists(earlier))
+
+    def with_visits(self):
+        """Came, with visit: 1 for each member's first.
+
+        A window numbers each member's places in start
+        order; events that start together go in id order.
+        """
+        return self.came().annotate(visit=models.Window(
+            RowNumber(),
+            partition_by=models.F('member'),
+            order_by=[models.F('event__starts_at').asc(),
+                      models.F('event').asc()],
+        ))
 
     def cancellation_counts(self):
         """Count cancelled places, and how many were late."""

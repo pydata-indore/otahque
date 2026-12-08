@@ -1,0 +1,20 @@
+{# What each number means (docs/design/reports.md). #}
+<section class="report-terms" aria-labelledby="terms">
+  <h2 id="terms">What the numbers mean</h2>
+  <dl>
+    <dt>Places</dt>
+    <dd>Places held now. Cancelled places are counted
+      apart; imported ones are counted in both.</dd>
+    <dt>Came and rate</dt>
+    <dd>Places with a check-in that was not undone, and
+      that number as a share of places.</dd>
+    <dt>Waiting</dt>
+    <dd>Members still on the waitlist.</dd>
+    <dt>Returning and first time</dt>
+    <dd>Whether a member who came had come to an event that
+      started earlier{% if not everyone %}, among your
+      events{% endif %}.{% if everyone %} When either group
+      has fewer than 5 members, both are hidden.{% endif %}
+    </dd>
+  </dl>
+</section>

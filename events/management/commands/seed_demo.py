@@ -2,6 +2,7 @@
 # Chapter 41. Usage:
 #     uv run python manage.py seed_demo
 #     uv run python manage.py seed_demo --size large
+#     uv run python manage.py seed_demo --size measure
 #
 # Every name comes from fixed lists, and every choice from
 # random.Random(seed), so two runs with the same seed make
@@ -12,6 +13,12 @@
 #
 # It runs only with DEBUG on, or with --preview on a
 # nonproduction preview, such as the Zerops one (#145).
+#
+# Chapter 55: large and measure also make what reports need
+# (events/management/history.py): check-ins, some undone,
+# cancelled and imported places, waitlists, drafts, and
+# cancelled events. measure (about 20,000 events) is for
+# Chapters 56 and 57's timings only; no test uses it.
 import random
 from datetime import timedelta
 from pathlib import Path
@@ -27,6 +34,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
+from events.management.history import History
 from events.models import Event
 from registrations.models import Registration
 
@@ -41,8 +49,13 @@ PLACES = [('Leeds Central Library', 'Europe/London'),
           ('Manchester Hub', 'Europe/London'),
           ('Pune Tech Park', 'Asia/Kolkata'),
           ('Online', 'UTC')]
-# Members, events, and organizers for each size.
-SIZES = {'small': (20, 6, 2), 'large': (1000, 120, 10)}
+# Members, events, organizers, and the first and last day,
+# counted from today, that events start on, for each size.
+# small's events are all ahead, for the preview (#151);
+# reports need events that have ended (Chapter 55).
+SIZES = {'small': (20, 6, 2, 5, 60),
+         'large': (1000, 120, 10, -60, 60),
+         'measure': (4000, 20000, 50, -720, 720)}
 COVERS = {
     'Python clinic': 'community-meetup.jpg',
     'Django evening': 'community-meetup.jpg',
@@ -96,10 +109,14 @@ class Command(BaseCommand):
         if User.objects.filter(
                 email__endswith=f'@{DOMAIN}').exists():
             raise CommandError('Demo data exists already.')
-        members_wanted, events_wanted, organizers = SIZES[size]
+        (members_wanted, events_wanted, organizers, first,
+         last) = SIZES[size]
         chance = random.Random(seed)
         today = timezone.now().replace(hour=18, minute=0,
                                        second=0, microsecond=0)
+        # Its own random numbers, so small stays as it was.
+        history = (History(seed, today) if size != 'small'
+                   else None)
         with transaction.atomic():
             members = [demo_member(n, NAMES[n % len(NAMES)])
                        for n in range(1, members_wanted + 1)]
@@ -111,37 +128,53 @@ class Command(BaseCommand):
             for n in range(events_wanted):
                 location, zone = PLACES[n % len(PLACES)]
                 starts = today + timedelta(
-                    days=chance.randint(5, 60))
+                    days=chance.randint(first, last))
+                topic = TOPICS[n % len(TOPICS)]
+                facts = {'title': f'{topic} {n + 1}',
+                         'status': Event.Status.PUBLISHED}
+                if history:
+                    facts = history.event_facts(n)
                 event = Event.objects.create(
-                    title=f'{TOPICS[n % len(TOPICS)]} {n + 1}',
+                    **facts,
                     starts_at=starts,
                     ends_at=starts + timedelta(hours=2),
                     timezone=zone, location=location,
                     capacity=chance.choice([10, 20, 40]),
-                    status=Event.Status.PUBLISHED,
                     registration_closes_at=starts,
                     cancellation_deadline=starts,
                 )
-                event.add_organizer(members[n % organizers])
-                attach_demo_cover(event, TOPICS[n % len(TOPICS)])
+                organizer = members[n % organizers]
+                event.add_organizer(organizer)
+                # 20,000 copies of a picture would only slow
+                # the timings measure is for.
+                if size != 'measure':
+                    attach_demo_cover(event, topic)
                 made_ids.append(event.pk)
+                if event.status == Event.Status.DRAFT:
+                    continue
+                full = history and history.is_full()
                 taken = chance.sample(
                     members[organizers:],
-                    k=min(event.capacity - 2,
+                    k=min(event.capacity - (0 if full else 2),
                           members_wanted - organizers),
                 )
                 rows = []
                 for i, member in enumerate(taken):
                     registered = starts - timedelta(
                         days=chance.randint(2, 20))
-                    if n == 0 and i == 0:
+                    if n == 0 and i == 0 and starts > today:
                         registered = today - timedelta(days=2)
                     rows.append(event.registrations.model(
                         event=event, member=member,
                         registered_at=registered,
                     ))
-                event.registrations.bulk_create(rows)
-                places += len(taken)
+                if history:
+                    history.shape(rows, full)
+                saved = event.registrations.bulk_create(rows)
+                places += len(saved)
+                if history:
+                    history.add(event, saved, organizer,
+                                members[organizers:], full)
             # After the loop, so its choices, and so its events,
             # are the same as before these were added (#151).
             made = events_wanted + more_states(
@@ -162,6 +195,8 @@ class Command(BaseCommand):
             'Demo members sign in with OTAHQUE_DEMO_PASSWORD.'
             if password else 'Demo members cannot sign in: '
             'set OTAHQUE_DEMO_PASSWORD to let them.')
+        if history:
+            self.stdout.write(history.summary())
 
 
 def more_states(chance, today, organizer, count, made):
@@ -197,8 +232,13 @@ def more_states(chance, today, organizer, count, made):
     for event in Event.objects.filter(
             pk__in=made, status=Event.Status.PUBLISHED,
     ).order_by('-starts_at', 'pk'):
+        # Only an active place, at an event nobody waits for:
+        # a freed place would go to the waitlist (Chapter 46).
+        if event.waitlist.exists():
+            continue
         places = list(event.registrations.filter(
             registered_at__lt=now,
+            status=Registration.Status.ACTIVE,
             member__email__endswith=f'@{DOMAIN}',
         ).order_by('pk'))
         if places:

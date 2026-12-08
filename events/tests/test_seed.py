@@ -11,8 +11,11 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from accounts.models import User
+from config.helpers import TemporaryMedia
 from events.models import Event
-from registrations.models import Registration
+from registrations.models import (
+    CheckIn, Registration, WaitlistEntry,
+)
 from registrations.tests.test_registrations import (
     soon, verified,
 )
@@ -68,6 +71,27 @@ class SeedDemoTests(TestCase):
         member = User.objects.filter(
             email__endswith='@demo.otahque.example').first()
         self.assertFalse(member.has_usable_password())
+
+
+class ReportHistoryTests(TemporaryMedia, TestCase):
+    """large adds the history reports need (Chapter 55)."""
+
+    def test_small_has_no_history(self):
+        seed(preview=True)
+        self.assertFalse(CheckIn.objects.exists())
+        self.assertFalse(WaitlistEntry.objects.exists())
+
+    def test_large_has_what_reports_need(self):
+        # Chapter 55: check-ins, some undone, cancelled and
+        # imported places, waitlists, drafts, cancellations.
+        out = seed(size='large', preview=True)
+        self.assertIn(
+            'Made 1000 members, 122 events, and 2806 places',
+            out)
+        self.assertIn('With 1171 check-ins (70 undone), 158 '
+                      'cancelled and 127 imported places, 51 '
+                      'on waitlists, 2 drafts, and 2 cancelled '
+                      'events.', out)
 
 
 class DemoStatesTests(TestCase):
