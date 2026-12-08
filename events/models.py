@@ -6,6 +6,11 @@ from zoneinfo import ZoneInfo, available_timezones
 from allauth.account.utils import has_verified_email
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.postgres.indexes import GinIndex, OpClass
+from django.contrib.postgres.search import (
+    SearchHeadline, SearchQuery, SearchRank, SearchVector,
+    SearchVectorField, TrigramWordSimilarity,
+)
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -194,13 +199,16 @@ class EventQuerySet(models.QuerySet):
             wanted |= models.Q(ends_at__lte=now)
         return self.filter(wanted)
 
-    def in_list_order(self, now):
+    def in_list_order(self, now, ranked=False):
         """Order not-ended soonest first, then ended latest.
 
         over is 0 or 1; soon and late hold a time only in
         their own group, so each sort key orders one group.
+        ranked puts the best search match first within each
+        group (Chapter 56); time then breaks ties.
         """
         ended = models.Q(ends_at__lte=now)
+        best = [models.F('rank').desc()] if ranked else []
         return self.annotate(
             over=models.Case(
                 models.When(ended, then=1), default=0
@@ -211,6 +219,7 @@ class EventQuerySet(models.QuerySet):
                 ended, then=models.F('ends_at'))),
         ).order_by(
             'over',
+            *best,
             models.F('soon').asc(nulls_last=True),
             models.F('late').desc(nulls_last=True),
             'id',
@@ -248,13 +257,51 @@ class EventQuerySet(models.QuerySet):
         return self.filter(wanted)
 
     def with_places(self):
-        """Add places_left: capacity minus active places."""
-        taken = models.Count(
-            'registrations',
-            filter=models.Q(registrations__status='active'),
-        )
+        """Add places_left: capacity minus active places.
+
+        A subquery per event (Chapter 56), so nothing is
+        grouped and PostgreSQL counts only the rows it shows.
+        """
+        from registrations.models import Registration
+        taken = per_event(Registration.objects.active())
         return self.annotate(
             places_left=models.F('capacity') - taken
+        )
+
+    def search(self, words):
+        """Events whose words match, with rank and headline.
+
+        websearch reads words as a search box does: quotes
+        for a phrase, or, and -word to leave a word out;
+        any other text is just words, never an error.
+        rank reads the stored column, F('search'), and uses
+        cover density, which a -word does not flatten.
+        headline is the title with each match between
+        MARK and UNMARK, for the marked filter to show.
+        """
+        query = SearchQuery(words, config=SEARCH_CONFIG,
+                            search_type='websearch')
+        return self.filter(search=query).annotate(
+            rank=SearchRank(models.F('search'), query,
+                            cover_density=True),
+            headline=SearchHeadline(
+                'title', query, config=SEARCH_CONFIG,
+                start_sel=MARK, stop_sel=UNMARK,
+                highlight_all=True,
+            ),
+        )
+
+    def close_to(self, words):
+        """Events with a title word like words, closest first.
+
+        For a misspelling such as "pythn", which full text
+        cannot match; word similarity compares the words
+        with the closest part of each title.
+        """
+        return self.alias(
+            likeness=TrigramWordSimilarity(words, 'title'),
+        ).filter(title__trigram_word_similar=words).order_by(
+            '-likeness', 'starts_at', 'id',
         )
 
     def with_attendance(self, within=None):
@@ -284,6 +331,14 @@ class EventQuerySet(models.QuerySet):
         )
 
 
+# Chapter 56: a text search configuration made by
+# migration 0015: simple's words, with accents removed.
+SEARCH_CONFIG = 'otahque_search'
+# Around each match in a search headline; marked turns
+# them into <mark> after escaping the title.
+MARK, UNMARK = '\x02', '\x03'
+
+
 def per_event(rows):
     """Count rows for each event, as one small subquery.
 
@@ -294,7 +349,8 @@ def per_event(rows):
     counted = rows.filter(
         event=models.OuterRef('pk'),
     ).order_by().values('event').annotate(
-        n=models.Count('pk'),
+        # Rows, not ids: an index alone can answer (56).
+        n=models.Count('*'),
     ).values('n')
     return Coalesce(models.Subquery(counted), 0)
 
@@ -370,10 +426,29 @@ class Event(models.Model):
         default=timedelta(0),
     )
 
+    # Chapter 56: the words search looks in, weighted A for
+    # the title and B for the rest. PostgreSQL keeps the
+    # column up to date whenever the row is saved.
+    search = models.GeneratedField(
+        expression=(
+            SearchVector('title', weight='A',
+                         config=SEARCH_CONFIG)
+            + SearchVector('description', 'location',
+                           weight='B', config=SEARCH_CONFIG)
+        ),
+        output_field=SearchVectorField(),
+        db_persist=True,
+    )
+
     objects = EventQuerySet.as_manager()
 
     class Meta:
         ordering = ['starts_at']
+        indexes = [
+            GinIndex(fields=['search'], name='event_search'),
+            GinIndex(OpClass('title', name='gin_trgm_ops'),
+                     name='event_title_trgm'),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(capacity__gt=0),

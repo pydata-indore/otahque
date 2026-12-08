@@ -119,6 +119,15 @@ def list_filters(request):
     })
 
 
+def search_words(request):
+    """Return the words in ?q=, spaces tidied, at most 100.
+
+    They stay in the address and are never saved in the
+    session (Chapter 56): a bare /events/ is unsearched.
+    """
+    return ' '.join(request.GET.get('q', '').split())[:100]
+
+
 @method_decorator(login_not_required, name='dispatch')
 class EventListView(ListView):
     """Published events, twelve to a page (Chapter 36).
@@ -138,6 +147,7 @@ class EventListView(ListView):
         """
         self.now = timezone.now()
         self.form = list_filters(request)
+        self.words = search_words(request)
         response = super().get(request, *args, **kwargs)
         patch_vary_headers(response, ['HX-Request'])
         return response
@@ -161,14 +171,27 @@ class EventListView(ListView):
         if self.form.places_only():
             events = events.filter(ends_at__gt=self.now,
                                    places_left__gt=0)
-        return events.in_list_order(self.now)
+        if self.words:
+            events = events.search(self.words)
+        return events.in_list_order(self.now,
+                                    ranked=bool(self.words))
 
     def get_context_data(self, **kwargs):
-        """Add the filter form and the time it is now."""
+        """Add the filters, the time, and any close matches.
+
+        Close matches are offered only when a search found
+        nothing; they ignore the filters, as a hint.
+        """
         context = super().get_context_data(**kwargs)
+        close = []
+        if self.words and not context['paginator'].count:
+            close = Event.objects.published().close_to(
+                self.words)[:5]
         return context | {
             'form': self.form,
             'now': self.now,
+            'words': self.words,
+            'close': close,
             'page_numbers': page_numbers(context['page_obj']),
         }
 

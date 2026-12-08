@@ -61,6 +61,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Async Django, ASGI, and sync/async boundaries | 53 | Written during the hackathon; chapter drafted |
 | Channels and real-time updates | 54 | Written during the hackathon; chapter drafted |
 | Advanced ORM and database expressions | 55 | Synced from the book; chapter drafted |
+| Search, indexes, and query plans | 56 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -113,8 +114,9 @@ there.
 
 ### 3. Database
 
-With `DB_ENGINE` empty, Django uses SQLite, and nothing else is needed.
-To run on PostgreSQL 18, as the book does from Chapter 32, create the
+Otahque needs PostgreSQL 18: the book moves to it in Chapter 32, and
+from Chapter 56 its event search works only there, so settings stop
+with a message if `DB_ENGINE` names anything else. Create the
 role (the three indented lines are typed at psql's prompt; `\password`
 asks for the new password without showing it) and the two databases
 with the builtin `C.UTF-8` locale. In PowerShell, end each continued
@@ -132,9 +134,11 @@ createdb -h localhost -U otahque -T template0 \
   otahque_template
 ```
 
-Then set `DB_ENGINE=django.db.backends.postgresql` and the other `DB_`
-names in `.env`. The tests copy `otahque_template`, so they sort text
-as Otahque's own database does; leave it empty.
+Then set `DB_PASSWORD` and, if they differ, the other `DB_` names in
+`.env`; `.env.example` already sets
+`DB_ENGINE=django.db.backends.postgresql`. The tests copy
+`otahque_template`, so they sort text as Otahque's own database does;
+leave it empty.
 
 ### 4. Check and test
 
@@ -145,9 +149,8 @@ uv run python check.py
 It runs `manage.py check`, `makemigrations --check`, and the tests in
 parallel, as CI does. `uv run python manage.py test` runs the same
 tests one at a time: over 900 tests in about five and a half
-minutes. On SQLite about a dozen tests skip, and that is expected:
-most need PostgreSQL's row locks, and on Windows the symlink tests
-need extra rights.
+minutes. On Windows the symlink tests skip without the rights to
+make symlinks, and that is expected.
 
 ### 5. Run it, with sample data
 
@@ -171,7 +174,7 @@ are sent by a background worker. Start it in a second terminal:
 uv run python manage.py db_worker
 ```
 
-The database, `db.sqlite3` or your PostgreSQL one, stays on your
+The database, your PostgreSQL one, stays on your
 machine and out of Git.
 
 ### 6. Styles
