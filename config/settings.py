@@ -85,6 +85,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Chapter 56: PostgreSQL's search, lookups, and
+    # indexes.
+    'django.contrib.postgres',
     # Chapter 46: the ordinal filter, "3rd in line".
     'django.contrib.humanize',
     'django.forms',
@@ -200,38 +203,34 @@ ASGI_APPLICATION = 'config.asgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-# SQLite until DB_ENGINE names another backend, such as
-# PostgreSQL from Chapter 32 (docs/adr/ADR-005-postgresql.md).
+# PostgreSQL from Chapter 32 (docs/adr/ADR-005-postgresql.md),
+# and required from Chapter 56, whose search needs it.
 
-SQLITE = 'django.db.backends.sqlite3'
-# An empty DB_ENGINE line in .env also means SQLite.
-DB_ENGINE = config('DB_ENGINE', default='') or SQLITE
-if DB_ENGINE == SQLITE:
+POSTGRESQL = 'django.db.backends.postgresql'
+DB_ENGINE = config('DB_ENGINE', default='')
+if DB_ENGINE != POSTGRESQL:
+    raise ImproperlyConfigured(
+        f'Set DB_ENGINE={POSTGRESQL} in .env: Otahque '
+        'needs PostgreSQL from Chapter 56 (see Chapter 32).'
+    )
+try:
     DATABASES = {
         'default': {
-            'ENGINE': SQLITE,
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'ENGINE': DB_ENGINE,
+            'NAME': config('DB_NAME'),
+            'USER': config('DB_USER'),
+            'PASSWORD': config('DB_PASSWORD'),
+            'HOST': config('DB_HOST', default='localhost'),
+            'PORT': config('DB_PORT', default='5432'),
+            # Tests copy this empty database, so they sort
+            # text as Otahque's own database does.
+            'TEST': {'TEMPLATE': 'otahque_template'},
         }
     }
-else:
-    try:
-        DATABASES = {
-            'default': {
-                'ENGINE': DB_ENGINE,
-                'NAME': config('DB_NAME'),
-                'USER': config('DB_USER'),
-                'PASSWORD': config('DB_PASSWORD'),
-                'HOST': config('DB_HOST', default='localhost'),
-                'PORT': config('DB_PORT', default='5432'),
-                # Tests copy this empty database, so they sort
-                # text as Otahque's own database does.
-                'TEST': {'TEMPLATE': 'otahque_template'},
-            }
-        }
-    except UndefinedValueError as error:
-        raise ImproperlyConfigured(
-            f'{error} See .env.example.'
-        ) from None
+except UndefinedValueError as error:
+    raise ImproperlyConfigured(
+        f'{error} See .env.example.'
+    ) from None
 
 
 # Password validation

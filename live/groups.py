@@ -6,9 +6,30 @@
 # A change sends a message to a group once its transaction
 # commits, so a rolled-back change tells nobody. Messages
 # carry counts and announcements, never a member's name.
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
+
+# Chapter 56: True inside silent(); see after_commit().
+SILENT = ContextVar('silent', default=False)
+
+
+@contextmanager
+def silent():
+    """Send nothing for the changes made inside.
+
+    For seed_demo, which nobody watches: at the measure size
+    its one transaction would queue a message for every
+    place, all sent at commit.
+    """
+    token = SILENT.set(True)
+    try:
+        yield
+    finally:
+        SILENT.reset(token)
 
 
 def public(event_id):
@@ -41,9 +62,10 @@ def after_commit(group, make):
     """Send make()'s message to group once committed.
 
     make() runs after the commit, so the counts it reads
-    include the change.
+    include the change. Inside silent(), nothing is sent.
     """
-    transaction.on_commit(lambda: send(group, make()))
+    if not SILENT.get():
+        transaction.on_commit(lambda: send(group, make()))
 
 
 def places_changed(event):

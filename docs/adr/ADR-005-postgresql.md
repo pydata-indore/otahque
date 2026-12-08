@@ -61,3 +61,14 @@ At the Django 6.2 upgrade or in Chapter 62, whichever
 comes first: PostgreSQL 19, once hosts and the official
 image offer it. If many readers cannot install a server,
 reconsider B.
+
+## Update, Chapter 56
+
+Superseded in part by the user's decision of 5 December
+2026 (N56.6): PostgreSQL is now required. Search uses
+PostgreSQL's full text, trigrams, and concurrent indexes,
+which SQLite does not have, so an empty DB_ENGINE no
+longer means SQLite: settings stop with a message naming
+Chapter 32. The checkpoints before Chapter 56 keep their
+SQLite fallback; db-before-32.sqlite3 stays for
+compare_databases.py.

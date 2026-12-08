@@ -72,6 +72,12 @@ class SeedDemoTests(TestCase):
             email__endswith='@demo.otahque.example').first()
         self.assertFalse(member.has_usable_password())
 
+    def test_the_seed_sends_nothing_live(self):
+        # Chapter 56: no message waits for the commit.
+        with self.captureOnCommitCallbacks() as waiting:
+            seed(preview=True)
+        self.assertEqual(len(waiting), 0)
+
 
 class ReportHistoryTests(TemporaryMedia, TestCase):
     """large adds the history reports need (Chapter 55)."""

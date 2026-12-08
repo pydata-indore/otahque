@@ -36,6 +36,7 @@ from django.utils import timezone
 from accounts.models import User
 from events.management.history import History
 from events.models import Event
+from live import groups as live
 from registrations.models import Registration
 
 DOMAIN = 'demo.otahque.example'
@@ -117,7 +118,8 @@ class Command(BaseCommand):
         # Its own random numbers, so small stays as it was.
         history = (History(seed, today) if size != 'small'
                    else None)
-        with transaction.atomic():
+        # Chapter 56: no live messages; nobody is watching.
+        with live.silent(), transaction.atomic():
             members = [demo_member(n, NAMES[n % len(NAMES)])
                        for n in range(1, members_wanted + 1)]
             group = Group.objects.get(name='Organizers')

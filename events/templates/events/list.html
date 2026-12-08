@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize search_marks %}
 
 {% block title %}Events | Otahque{% endblock %}
 
@@ -18,6 +19,18 @@
         hx-swap="outerHTML" hx-push-url="true"
         hx-indicator="#results, #filter-spinner"
         hx-disabled-elt="find button">
+    {# Chapter 56: typing searches after a pause; a newer #}
+    {# request replaces one still on its way.            #}
+    <div class="search-field">
+      <label for="q" class="font-semibold">Search events</label>
+      <input type="search" id="q" name="q" value="{{ words }}"
+             class="input" maxlength="100"
+             autocomplete="off" placeholder="python, -online"
+             hx-get="{% url 'events:list' %}"
+             hx-include="closest form"
+             hx-trigger="input changed delay:400ms, search"
+             hx-sync="closest form:replace">
+    </div>
     {% include "includes/show.html" %}
     <input type="hidden" name="places" value="0">
     <label class="flex items-center gap-2">
@@ -34,6 +47,23 @@
   </form>
   {% partialdef results inline %}
   <div id="results" class="results">
+  {% if words %}
+    {% with n=paginator.count %}
+    {% if n %}
+    <p class="result-count text-sm">
+      {{ n|intcomma }} event{{ n|pluralize }}
+      match{{ n|pluralize:'es,' }} &ldquo;{{ words }}&rdquo;.
+      <a href="{% querystring q=None page=None %}"
+        >Clear search</a></p>
+    {% endif %}
+    {% if request.htmx %}
+      <p id="live" hx-swap-oob="innerHTML">
+        {{ n|intcomma }} event{{ n|pluralize }}
+        match{{ n|pluralize:'es,' }}
+        &ldquo;{{ words }}&rdquo;.</p>
+    {% endif %}
+    {% endwith %}
+  {% endif %}
   {% if form.places_only %}
     <p class="filter-note text-sm">
       Showing only upcoming events with places left.
@@ -55,7 +85,11 @@
             {% endif %}
             <a class="event-title"
                href="{% url 'events:detail' event.id %}">
-              {{ event.title }}
+              {% if event.headline %}
+                {{ event.headline|marked }}
+              {% else %}
+                {{ event.title }}
+              {% endif %}
             </a>
             <span class="text-sm">
               {% include "events/when.html" %}
@@ -78,13 +112,30 @@
     </ul>
   {% empty %}
     <p class="event-empty event-card">
-      {% if form.parts or form.places_only %}
+      {% if words %}
+        No events match &ldquo;{{ words }}&rdquo;.
+        <a href="{% querystring q=None page=None %}"
+          >Clear search</a>
+      {% elif form.parts or form.places_only %}
         No events match these filters.
       {% else %}
         No upcoming events.
       {% endif %}
     </p>
   {% endfor %}
+  {% if close %}
+    <section class="close-matches" aria-labelledby="close">
+      <h2 id="close" class="list-heading">Close matches</h2>
+      <p class="text-sm">Titles with a word like
+        &ldquo;{{ words }}&rdquo;:</p>
+      <ul>
+        {% for event in close %}
+          <li><a href="{% url 'events:detail' event.id %}"
+                >{{ event.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
   {# The page links swap the results too, and scroll back #}
   {# to their top.                                         #}
   <div hx-boost="true" hx-target="#results"
