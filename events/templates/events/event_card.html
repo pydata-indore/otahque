@@ -1,12 +1,20 @@
 {% load otahque_icons search_marks %}
-{# One event in a list (the list and the home page). The #}
-{# date tile repeats the start for the eye only; the     #}
-{# time below says it in words, in the event's own zone. #}
+{# One event in a list (the list and the home page), set  #}
+{# like a listing: the picture or a poster, a date stamp,  #}
+{# the title, then the facts. The stamp repeats the start  #}
+{# for the eye only; the time below says it in words, in   #}
+{# the event's own zone.                                   #}
 <li class="event-card">
-  {% if event.cover %}
-    <img class="event-card-cover" src="{{ event.cover.url }}"
-         alt="" loading="lazy">
-  {% endif %}
+  <div class="event-card-media">
+    {% if event.cover %}
+      <img class="event-card-cover" src="{{ event.cover.url }}"
+           alt="" width="640" height="400" decoding="async"
+        loading="{% if featured %}eager{% else %}lazy{% endif %}"
+           {% if featured %}fetchpriority="high"{% endif %}>
+    {% else %}
+      {% include "events/poster.html" %}
+    {% endif %}
+  </div>
   <div class="event-card-body">
     {% include "events/date_tile.html" %}
     <div class="event-card-text">
@@ -22,8 +30,14 @@
         {% icon "clock" %}
         <span>{% include "events/when.html" %}</span></p>
       <p class="event-card-line">
-        {% icon "map-pin" %}
-        <span>{{ event.location }}</span>
+        {% if event.format == 'online' %}
+          {% icon "globe-alt" %}
+        {% else %}
+          {% icon "map-pin" %}
+        {% endif %}
+        {% if event.format != 'online' %}
+          <span>{{ event.location }}</span>
+        {% endif %}
         {% include "events/format.html" %}</p>
     </div>
   </div>
@@ -36,5 +50,7 @@
     {% else %}
       <span class="muted">Ended</span>
     {% endif %}
+    <span class="event-card-go" aria-hidden="true">
+      {% icon "arrow-right" %}</span>
   </div>
 </li>

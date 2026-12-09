@@ -118,9 +118,26 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'name="q"')
         self.assertContains(response, 'For organizers')
         self.assertNotContains(response, 'class="kicker')
-        # The home page has no 3D scene.
-        self.assertNotContains(response, 'data-home-scene')
-        self.assertNotContains(response, 'otahque/home.js')
+
+    def test_home_has_the_gathering_and_its_drawing(self):
+        # 9 Dec 2026 (docs/design/ui-upgrade-plan.md): the
+        # 3D piece returns, as decoration with a drawing
+        # that shows without WebGL or JavaScript.
+        response = self.client.get('/')
+        self.assertContains(
+            response, 'data-gathering aria-hidden="true"')
+        self.assertContains(
+            response, 'class="gathering-fallback"')
+        self.assertContains(response, 'otahque/build/home.js')
+
+    def test_other_pages_do_not_load_the_scene(self):
+        for address in ('/events/', '/about/',
+                        '/accounts/login/'):
+            with self.subTest(address=address):
+                response = self.client.get(address)
+                self.assertNotContains(response, 'build/home.js')
+                self.assertNotContains(
+                    response, 'data-gathering')
 
     def test_home_shows_three_soonest_public_events(self):
         now = timezone.now()
@@ -164,6 +181,17 @@ class HomePageTests(TestCase):
             'Design night',
             'Python workshop',
         ])
+        self.assertEqual(
+            response.context['next_event'].title,
+            'Next meetup',
+        )
+        self.assertEqual(
+            [item.title for item in
+             response.context['more_events']],
+            ['Design night', 'Python workshop'],
+        )
+        self.assertContains(response, 'Next event')
+        self.assertContains(response, 'Next meetup', count=1)
         first = Event.objects.get(title='Next meetup')
         event_url = reverse('events:detail', args=[first.pk])
         self.assertContains(
@@ -181,10 +209,25 @@ class HomePageTests(TestCase):
         response = self.client.get('/')
 
         self.assertContains(response, 'No upcoming events yet')
+        self.assertNotContains(response, 'Next event')
         self.assertContains(response, 'Check back soon')
         self.assertContains(
             response,
             f'href="{reverse("events:list")}"',
+        )
+
+    def test_one_event_has_no_empty_second_section(self):
+        save_event(
+            title='Only gathering',
+            starts_at=timezone.now() + timedelta(days=3),
+        )
+        response = self.client.get('/')
+        self.assertContains(
+            response, 'Only gathering', count=1,
+        )
+        self.assertContains(response, 'Next event')
+        self.assertNotContains(
+            response, 'No upcoming events yet',
         )
 
 
@@ -2943,8 +2986,31 @@ class OrganizerPageTests(TestCase):
             future_draft(self.soni, title=title)
         self.client.force_login(self.admin)
         url = reverse('events:organizer_events')
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             self.client.get(url)
+
+    def test_access_list_search_and_pages(self):
+        for number in range(29):
+            future_draft(
+                self.soni, title=f'Workshop {number:02}')
+        self.client.force_login(self.admin)
+        address = reverse('events:organizer_events')
+        first = self.client.get(address)
+        self.assertEqual(len(first.context['events']), 25)
+        self.assertEqual(
+            first.context['page_obj'].start_index(), 1)
+        self.assertContains(
+            first, 'of 30 events')
+        second = self.client.get(address + '?page=2')
+        self.assertEqual(len(second.context['events']), 5)
+        search = self.client.get(address + '?q=Workshop')
+        self.assertContains(
+            search, 'of 29 events')
+        self.assertContains(
+            search, '?q=Workshop&amp;page=2')
+        empty = self.client.get(address + '?q=missing')
+        self.assertContains(
+            empty, 'No events match this search.')
 
 
 class AuditTrailTests(TestCase):

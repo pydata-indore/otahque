@@ -7,13 +7,16 @@
   <meta charset="utf-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Something went wrong · {{ site_name }}</title>
   <link rel="stylesheet"
         href="{% static 'otahque/site.css' %}">
 </head>
 <body>
   <main id="main"
-        class="mx-auto w-full max-w-6xl px-4 pt-6 pb-12">
+        class="mx-auto w-full max-w-(--page-max)
+               px-4 pt-4 pb-12">
+    <a href="/" class="problem-mark">{{ site_name }}</a>
     <section class="problem-card" aria-labelledby="problem">
       <h1 id="problem">Something went wrong</h1>
       <p>{{ site_name }} could not finish this page. Nothing

@@ -50,12 +50,17 @@
           hx-trigger="input changed delay:300ms, submit">
       <label for="door-q" class="sr-only">Find by name</label>
       <input id="door-q" type="search" name="q"
+             maxlength="100"
              value="{{ query }}" placeholder="Find by name"
              class="input input-lg w-full" autocomplete="off">
       <button type="submit" class="btn btn-lg">Search</button>
     </form>
     {% partialdef door-list inline %}
-    <ul id="door-list" class="door-list">
+    <div id="door-list">
+    {% with one="attendee" many="attendees" %}
+      {% include "includes/result_count.html" %}
+    {% endwith %}
+    <ul class="door-list">
       {% for place in places %}
         {% partialdef door-row inline %}
         <li id="place-{{ place.pk }}" class="door-row">
@@ -103,6 +108,8 @@
             yet.{% endif %}</li>
       {% endfor %}
     </ul>
+    {% include "includes/pagination.html" %}
+    </div>
     {% endpartialdef %}
   </div>
 {% endblock %}

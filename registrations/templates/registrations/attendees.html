@@ -1,5 +1,5 @@
 {% extends "ledger.html" %}
-{% load otahque_event %}
+{% load otahque_event otahque_icons %}
 
 {% block title %}Attendees of {{ event.title }} |
   Otahque{% endblock %}
@@ -17,7 +17,7 @@
 
 {% block meta %}
   <p class="editor-meta">
-    {{ places|length }} of {{ event.capacity }} places
+    {{ attendance.held }} of {{ event.capacity }} places
     taken. Cancellations: {{ counts.cancelled }}, of which
     late: {{ counts.late }}.</p>
 {% endblock %}
@@ -29,7 +29,7 @@
          href="{% url 'registrations:door' event.pk %}">
         Open check-in</a>
     {% endif %}
-    {% if places %}
+    {% if attendance.held %}
       <a href="{% url 'registrations:download' event.pk %}"
          class="btn btn-primary">Download CSV</a>
     {% endif %}
@@ -39,17 +39,46 @@
 {% block rail %}{% event_rail event %}{% endblock %}
 
 {% block main %}
+  <form method="get" class="toolbar" role="search">
+    <div class="search-field">
+      {% icon "magnifying-glass" %}
+      <label for="attendee-q" class="sr-only">
+        Find by name or email</label>
+      <input id="attendee-q" type="search" name="q"
+             maxlength="100"
+             value="{{ query }}"
+             placeholder="Find by name or email">
+    </div>
+    <label class="toolbar-field" for="attendee-came">
+      Attendance
+      <select id="attendee-came" name="came">
+        <option value="all"
+          {% if came_filter == 'all' %}selected{% endif %}>
+          All</option>
+        <option value="came"
+          {% if came_filter == 'came' %}selected{% endif %}>
+          Checked in</option>
+        <option value="not_yet"
+          {% if came_filter == 'not_yet' %}selected{% endif %}>
+          Not yet</option>
+      </select>
+    </label>
+    <button type="submit" class="btn">Filter</button>
+  </form>
+  {% with one="attendee" many="attendees" %}
+    {% include "includes/result_count.html" %}
+  {% endwith %}
   {# Chapter 46: who came. #}
   <p class="attendance-counts">
     <span class="badge badge-success">{{ attendance.came }}
       checked in</span>
     <span class="badge">{{ attendance.not_yet }} not
       yet</span>
-    {% if places %}
+    {% if attendance.held %}
       {# Chapter 41: what the download holds. #}
       <span class="text-sm table-actions">
-        {{ places|length }} row{{ places|length|pluralize }},
-        with the columns below</span>
+        CSV includes all {{ attendance.held }}
+        places</span>
     {% endif %}
   </p>
   {% if places %}
@@ -59,9 +88,11 @@
         are for running this event only. Every download is
         recorded. Delete the file when the event is over.</p>
     </aside>
+    <p class="table-scroll-hint">
+      Scroll sideways for contact details and answers.</p>
     <div class="table-card" role="region" tabindex="0"
          aria-labelledby="attendees-caption">
-      <table class="table">
+      <table class="table attendee-table">
         <caption id="attendees-caption" class="sr-only">
           Attendees, with their answers</caption>
         <thead>
@@ -114,7 +145,17 @@
         </tbody>
       </table>
     </div>
+    {% include "includes/pagination.html" %}
   {% else %}
-    <p class="sheet band">Nobody has a place yet.</p>
+    {% if attendance.held %}
+      <div class="empty-state">
+        <p class="empty-state-title">
+          No attendees match these filters.</p>
+        {% url 'registrations:attendees' event.pk as list %}
+        <a class="btn" href="{{ list }}">Clear filters</a>
+      </div>
+    {% else %}
+      <p class="sheet band">Nobody has a place yet.</p>
+    {% endif %}
   {% endif %}
 {% endblock %}

@@ -88,3 +88,21 @@ class RegisterJumpTests(TestCase):
                            status=Event.Status.CANCELLED)
         page = self.client.get(event.get_absolute_url())
         self.assertNotContains(page, self.jump)
+        self.assertNotContains(page, 'data-live=')
+        self.assertContains(page, 'Event cancelled')
+        self.assertContains(
+            page, 'Registration is\n      closed.')
+
+
+class OnlineCardTests(TestCase):
+    """The online format does not repeat as a location."""
+
+    def test_an_online_card_has_one_online_label(self):
+        start = timezone.now() + timedelta(days=7)
+        save_event(
+            title='Remote clinic', starts_at=start,
+            location='Online', format=Event.Format.ONLINE)
+        page = self.client.get(reverse('events:list'))
+        self.assertContains(page, 'Remote clinic')
+        self.assertContains(page, 'event-format-online')
+        self.assertNotContains(page, '<span>Online</span>')

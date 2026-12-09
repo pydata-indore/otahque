@@ -21,6 +21,13 @@
     {# Chapter 46: events this member is waiting for. #}
     {% load humanize %}
     <h2 class="list-heading">Waiting for a place</h2>
+    {% with page_obj=waiting %}
+      {% with one="waitlist entry" %}
+        {% with many="waitlist entries" %}
+          {% include "includes/result_count.html" %}
+        {% endwith %}
+      {% endwith %}
+    {% endwith %}
     <ul class="sheet ledger-rows place-list">
       {% for entry in waiting %}
         <li class="place-row">
@@ -37,7 +44,11 @@
         </li>
       {% endfor %}
     </ul>
+    {% include "registrations/waiting_pages.html" %}
   {% endif %}
+  {% with one="place" many="places" %}
+    {% include "includes/result_count.html" %}
+  {% endwith %}
   {% regroup page_obj by earlier as groups %}
   {% for group in groups %}
     {% if group.grouper %}
@@ -66,5 +77,7 @@
       {% endif %}
     </div>
   {% endfor %}
-  {% include "includes/pagination.html" %}
+  {% with pagination_label="Registration pages" %}
+    {% include "includes/pagination.html" %}
+  {% endwith %}
 {% endblock %}

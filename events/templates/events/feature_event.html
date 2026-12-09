@@ -1,0 +1,51 @@
+{% load otahque_icons %}
+{# The next event, set like a poster: its picture with a  #}
+{# large date, then the title (once, as the one link that  #}
+{# covers the card) and the facts in words. The date over  #}
+{# the picture is for the eye; "When" says it in words.    #}
+<article class="feature-event" data-reveal
+         aria-labelledby="feature-title">
+  <div class="feature-media">
+    {% if event.cover %}
+      <img class="feature-cover" src="{{ event.cover.url }}"
+           alt="" width="960" height="640" loading="lazy"
+           decoding="async">
+    {% else %}
+      {% include "events/poster.html" %}
+    {% endif %}
+    <p class="feature-date" aria-hidden="true">
+      <span class="feature-day">
+        {{ event.starts_at|date:"j" }}</span>
+      <span class="feature-month">
+        {{ event.starts_at|date:"M" }}
+        {{ event.starts_at|date:"D" }}</span>
+    </p>
+  </div>
+  <div class="feature-body">
+    <p class="feature-label">Next event</p>
+    <h3 id="feature-title" class="feature-heading">
+      <a class="feature-title"
+         href="{% url 'events:detail' event.id %}">
+        {{ event.title }}</a></h3>
+    <dl class="feature-facts">
+      <div>
+        <dt>{% icon "clock" %} When</dt>
+        <dd>{% include "events/when.html" %}</dd>
+      </div>
+      <div>
+        <dt>{% if event.format == 'online' %}
+          {% icon "globe-alt" %}{% else %}
+          {% icon "map-pin" %}{% endif %} Where</dt>
+        <dd>{% if event.format != 'online' %}
+          {{ event.location }}{% endif %}
+          {% include "events/format.html" %}</dd>
+      </div>
+      <div>
+        <dt>{% icon "users" %} Places</dt>
+        <dd>{% include "events/places.html" %}</dd>
+      </div>
+    </dl>
+    <span class="feature-go" aria-hidden="true">
+      View event {% icon "arrow-right" %}</span>
+  </div>
+</article>

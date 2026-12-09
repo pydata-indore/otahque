@@ -13,8 +13,14 @@
   <dd>{% include "events/when.html" with at=event.ends_at %}
   </dd>
   {% endwith %}
-  <dt>Where</dt>
-  <dd>{{ event.location }}
+  {% if event.format == 'online' %}
+    <dt>Format</dt>
+  {% else %}
+    <dt>Where</dt>
+  {% endif %}
+  <dd>{% if event.format != 'online' %}
+      {{ event.location }}
+    {% endif %}
     {% include "events/format.html" %}</dd>
   {% endcache %}
   {% if now and now < event.ends_at %}

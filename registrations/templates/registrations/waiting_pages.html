@@ -1,0 +1,33 @@
+{% if waiting.has_other_pages %}
+<nav class="pagination" aria-label="Waitlist pages">
+  <ul class="pagination-list">
+    {% if waiting.has_previous %}
+      {% with number=waiting.previous_page_number %}
+        <li><a class="btn btn-sm" rel="prev"
+               href="{% querystring waiting_page=number %}"
+          >Previous</a></li>
+      {% endwith %}
+    {% endif %}
+    {% for number in waiting_numbers %}
+      {% if number == waiting.number %}
+        <li><span class="btn btn-sm btn-primary"
+                  aria-current="page">{{ number }}</span></li>
+      {% elif number == waiting.paginator.ELLIPSIS %}
+        <li><span aria-hidden="true">{{ number }}</span></li>
+      {% else %}
+        <li><a class="btn btn-sm"
+               href="{% querystring waiting_page=number %}"
+               aria-label="Waitlist page {{ number }}"
+          >{{ number }}</a></li>
+      {% endif %}
+    {% endfor %}
+    {% if waiting.has_next %}
+      {% with number=waiting.next_page_number %}
+        <li><a class="btn btn-sm" rel="next"
+               href="{% querystring waiting_page=number %}"
+          >Next</a></li>
+      {% endwith %}
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

@@ -4,9 +4,8 @@
 {% block title %}{{ event.title }} | Otahque{% endblock %}
 
 {% block scripts %}
-  {# A draft has no registrations to update, and its   #}
-  {# page must not say "Live" beside "Draft".          #}
-  {% if event.status != 'draft' %}
+  {# Only published events have live places or news. #}
+  {% if event.status == 'published' %}
     <script src="{% static 'live/live.js' %}" defer></script>
   {% endif %}
 {% endblock %}
@@ -41,7 +40,7 @@
         <h1>{{ event.title }}</h1>
         {# Chapter 54: live.js connects here, and says how #}
         {# the page is kept up to date.                     #}
-        {% if event.status != 'draft' %}
+        {% if event.status == 'published' %}
           <p class="live-status" data-live-status hidden
              data-live="/ws/events/{{ event.pk }}/"
              aria-live="polite"></p>

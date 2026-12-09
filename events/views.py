@@ -13,6 +13,7 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import (
     PermissionDenied, ValidationError,
 )
+from django.core.paginator import InvalidPage, Paginator
 from django.db import models, transaction
 from django.http import (
     Http404, HttpResponseBadRequest, QueryDict,
@@ -70,9 +71,11 @@ def home(request):
     now = timezone.now()
     events = Event.objects.published().upcoming(now)
     events = events.filter(starts_at__gt=now)
-    events = events.with_places()[:3]
+    events = list(events.with_places()[:3])
     return render(request, 'events/home.html', {
         'events': events,
+        'next_event': events[0] if events else None,
+        'more_events': events[1:],
         'now': now,
     })
 
@@ -816,18 +819,29 @@ def organizer_access(view):
 
 @organizer_access
 def organizer_events(request):
-    """List every event with its current organizers."""
+    """List event teams, with a title search and pages."""
+    query = request.GET.get('q', '').strip()[:100]
     current = OrganizerAssignment.objects.filter(
         revoked_at__isnull=True
     ).select_related('member')
     events = Event.objects.order_by(
-        '-starts_at'
-    ).prefetch_related(models.Prefetch(
+        '-starts_at', '-pk'
+    )
+    if query:
+        events = events.filter(title__icontains=query)
+    events = events.prefetch_related(models.Prefetch(
         'organizer_assignments', queryset=current,
         to_attr='current_organizers',
     ))
+    paginator = Paginator(events, 25)
+    try:
+        page = paginator.page(request.GET.get('page', 1))
+    except InvalidPage as error:
+        raise Http404('No organizer page matches.') from error
     return render(request, 'events/organizer_events.html',
-                  {'events': events})
+                  {'events': page, 'page_obj': page,
+                   'query': query,
+                   'page_numbers': page_numbers(page)})
 
 
 @organizer_access

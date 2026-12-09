@@ -1,0 +1,26 @@
+<svg class="gathering-fallback" viewBox="0 0 520 460"
+     focusable="false" aria-hidden="true">
+  {# The plinth and its soft shadow. #}
+  <ellipse class="g-shadow" cx="260" cy="420" rx="232"
+           ry="22"/>
+  <path class="g-plinth-side"
+        d="M56 386 L60 404 A200 28 0 0 0 460 404 L464 386 Z"/>
+  <ellipse class="g-plinth" cx="260" cy="386" rx="204" ry="30"/>
+  <path class="g-plinth-side"
+        d="M120 368 L122 378 A138 20 0 0 0 398 378 L400 368 Z"/>
+  <ellipse class="g-plinth-top" cx="260" cy="368" rx="140"
+           ry="20"/>
+  {# The brass hoop, behind the rings. #}
+  <ellipse class="g-brass" cx="260" cy="318" rx="214" ry="44"/>
+  {# The flat middle ring: its far half first... #}
+  <path class="g-ivory-edge" d="M164 230 A98 34 0 0 1 360 230"/>
+  <path class="g-ivory" d="M164 230 A98 34 0 0 1 360 230"/>
+  {# ...then the two standing rings through it... #}
+  <ellipse class="g-clay" cx="168" cy="214" rx="72" ry="92"
+           transform="rotate(-12 168 214)"/>
+  <ellipse class="g-olive" cx="356" cy="208" rx="72" ry="92"
+           transform="rotate(9 356 208)"/>
+  {# ...then its near half, over them. #}
+  <path class="g-ivory-edge" d="M164 230 A98 34 0 0 0 360 230"/>
+  <path class="g-ivory" d="M164 230 A98 34 0 0 0 360 230"/>
+</svg>

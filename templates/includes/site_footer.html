@@ -1,11 +1,63 @@
+{% load otahque_icons %}
 {# On every page (Chapter 39): who to ask for help, and #}
 {# the reference that finds this page's request in logs. #}
+{# Every link here goes somewhere that already exists.   #}
 <footer class="site-footer">
-  <p>Need help? Email
-    <a href="mailto:{{ support_email }}">
-      {{ support_email }}</a>.</p>
-  <p><a href="{% url 'developers' %}">For developers</a></p>
-  {% if request_id %}
-    <p>Reference <code>{{ request_id }}</code></p>
-  {% endif %}
+  <div class="footer-top">
+    <div class="footer-brand">
+      <span class="footer-wordmark">Otahque</span>
+      <p>Community events, organized by the volunteers
+        who host them and open to everyone who comes.</p>
+    </div>
+    <nav class="footer-lists" aria-label="Footer">
+      <div>
+        <h2>Explore</h2>
+        <ul>
+          <li><a href="{% url 'events:home' %}">Home</a></li>
+          <li><a href="{% url 'events:list' %}">Events</a></li>
+          <li><a href="{% url 'events:about' %}">About</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Your account</h2>
+        <ul>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'registrations:mine' %}">
+              My registrations</a></li>
+            <li><a href="{% url 'accounts:profile' %}">
+              Profile</a></li>
+          {% else %}
+            <li><a href="{% url 'account_login' %}">
+              Sign in</a></li>
+            <li><a href="{% url 'account_signup' %}">
+              Sign up</a></li>
+          {% endif %}
+        </ul>
+      </div>
+      <div>
+        <h2>Help</h2>
+        <ul>
+          <li><a href="mailto:{{ support_email }}">
+            Email support</a></li>
+          <li><a href="{% url 'developers' %}">
+            For developers</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="footer-base">
+    <p>Need help? Email
+      <a href="mailto:{{ support_email }}">
+        {{ support_email }}</a>.</p>
+    {% if request_id %}
+      <p>Reference <code>{{ request_id }}</code></p>
+    {% endif %}
+    {# Hidden without the script: it only sets a choice #}
+    {# that the script applies. #}
+    <button type="button" class="theme-toggle needs-js"
+            data-theme-toggle aria-pressed="false">
+      {% icon "moon" "icon icon-light" %}
+      {% icon "sun" "icon icon-dark" %}
+      <span data-theme-label>Dark theme</span></button>
+  </div>
 </footer>

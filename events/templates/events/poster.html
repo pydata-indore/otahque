@@ -1,0 +1,10 @@
+{# No cover picture: a small poster instead of a stock    #}
+{# photo. The title's first letter over one of ten shapes, #}
+{# chosen by the last digit of the event's id, so the same #}
+{# event always gets the same poster. For the eye only.    #}
+{% with digit=event.pk|stringformat:'d'|slice:'-1:' %}
+  <div class="poster poster-{{ digit }}" aria-hidden="true">
+    <span class="poster-letter">
+      {{ event.title|slice:':1'|upper }}</span>
+  </div>
+{% endwith %}

@@ -6,7 +6,7 @@
 {% block page %}
   <div class="editor ledger
               {% if not user.is_authenticated %}
-              ledger-narrow{% endif %}">
+              ledger-narrow auth-split{% endif %}">
     <div class="editor-body">
       {% if user.is_authenticated %}
         {% include "includes/account_rail.html" %}
@@ -17,9 +17,13 @@
         </section>
       </div>
       {% if not user.is_authenticated %}
-        <aside class="editor-aside"
+        <aside class="editor-aside auth-aside"
                aria-labelledby="account-help">
           <section class="editor-panel publish-effects">
+            {# The home page's rings, drawn: no WebGL here. #}
+            <div class="auth-art" aria-hidden="true">
+              {% include "events/gathering.svg" %}
+            </div>
             <h2 id="account-help">
               Your community, all in one place</h2>
             <p>One account for every event: register, see your

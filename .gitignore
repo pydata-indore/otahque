@@ -23,6 +23,9 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+# The esbuild bundles are committed, like site.css, because the
+# deploy does not run npm (zerops.yml).
+!static/otahque/build/
 develop-eggs/
 dist/
 downloads/

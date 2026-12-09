@@ -16,6 +16,7 @@ if (browserZone) {
 
 // On narrow screens, Menu shows and hides the site's links;
 // the stylesheet hides them only once this script runs.
+// Escape closes it and gives the keyboard back to Menu.
 const navToggle = document.querySelector('.nav-toggle');
 if (navToggle) {
   navToggle.addEventListener('click', () => {
@@ -23,7 +24,66 @@ if (navToggle) {
       !== 'true';
     navToggle.setAttribute('aria-expanded', String(open));
   });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape'
+        && navToggle.getAttribute('aria-expanded') === 'true') {
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.focus();
+    }
+  });
 }
+
+// The bar tightens once the page has moved under it. One
+// passive listener, at most one class change a frame.
+const htmlRoot = document.documentElement;
+let scrollQueued = false;
+function markScrolled() {
+  scrollQueued = false;
+  htmlRoot.classList.toggle('is-scrolled', window.scrollY > 8);
+}
+window.addEventListener('scroll', () => {
+  if (!scrollQueued) {
+    scrollQueued = true;
+    requestAnimationFrame(markScrolled);
+  }
+}, { passive: true });
+markScrolled();
+
+// Light or dark. The footer's switch saves a choice in this
+// browser; with no choice the page follows the system. The
+// head applies a saved choice before the first paint.
+const darkSystem = window.matchMedia(
+  '(prefers-color-scheme: dark)');
+
+function isDark() {
+  const chosen = htmlRoot.dataset.theme;
+  return chosen ? chosen === 'otahque-dark' : darkSystem.matches;
+}
+
+function showTheme() {
+  for (const button of
+       document.querySelectorAll('[data-theme-toggle]')) {
+    button.setAttribute('aria-pressed', String(isDark()));
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-theme-toggle]');
+  if (!button) {
+    return;
+  }
+  const theme = isDark() ? 'otahque' : 'otahque-dark';
+  htmlRoot.dataset.theme = theme;
+  try {
+    localStorage.setItem('otahque-theme', theme);
+  } catch (error) {
+    // Private windows may refuse storage; the choice then
+    // lasts for this page only.
+  }
+  showTheme();
+});
+darkSystem.addEventListener('change', showTheme);
+showTheme();
 
 // Close a message. The server has already used it up;
 // this only hides it on the page in front of you.
@@ -50,16 +110,16 @@ document.addEventListener('htmx:afterSettle', () => {
 const invokers = 'commandForElement'
   in HTMLButtonElement.prototype;
 
-function enhance(root) {
+function enhance(htmlRoot) {
   if (!invokers) {
     return;
   }
   for (const button of
-       root.querySelectorAll('[data-invoker]')) {
+       htmlRoot.querySelectorAll('[data-invoker]')) {
     button.hidden = false;
   }
   for (const link of
-       root.querySelectorAll('[data-fallback]')) {
+       htmlRoot.querySelectorAll('[data-fallback]')) {
     link.hidden = true;
   }
 }
