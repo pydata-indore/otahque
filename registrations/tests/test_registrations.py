@@ -760,6 +760,35 @@ class AttendeeListTests(TestCase):
             self.client.get(address)
         self.assertEqual(len(three), len(one))
 
+    def test_large_list_search_keeps_whole_event_totals(self):
+        self.event.capacity = 40
+        self.event.save(update_fields=['capacity'])
+        for number in range(29):
+            person = verified(
+                f'attendee{number}@example.org')
+            Registration.objects.create(
+                event=self.event, member=person)
+        self.client.force_login(self.sam)
+        address = url('attendees', self.event.pk)
+        first = self.client.get(address)
+        self.assertEqual(len(first.context['places']), 25)
+        self.assertEqual(
+            first.context['page_obj'].start_index(), 1)
+        self.assertContains(first, '30 of 40 places')
+        self.assertContains(
+            first, 'of 30 attendees')
+        second = self.client.get(address + '?page=2')
+        self.assertEqual(len(second.context['places']), 5)
+        match = self.client.get(
+            address + '?q=attendee10@example.org')
+        self.assertEqual(len(match.context['places']), 1)
+        self.assertContains(match, '30 of 40 places')
+        self.assertContains(match, 'CSV includes all 30')
+        none = self.client.get(address + '?came=came')
+        self.assertContains(
+            none, 'No attendees match these filters.')
+        self.assertContains(none, 'Download CSV')
+
     def test_contacts_stay_off_the_event_page(self):
         soni = verified('soni@example.org')
         self.client.force_login(soni)

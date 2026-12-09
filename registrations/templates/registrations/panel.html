@@ -1,17 +1,29 @@
 {# Chapter 45: htmx swaps this whole section after #}
 {# Register or Cancel; swapped is true only then.  #}
 {% load humanize %}
-<section id="registration-panel" class="registration-panel
-                space-y-3 rounded-box border border-base-300
-                bg-base-200 p-4" aria-labelledby="register">
+<section id="registration-panel"
+         class="registration-panel space-y-3"
+         aria-labelledby="register">
   <h2 id="register" class="text-lg font-semibold"
       tabindex="-1" {% if swapped %}data-focus{% endif %}>
-    Registration</h2>
+    {% if event.status == 'cancelled' %}
+      Event cancelled
+    {% else %}
+      Registration
+    {% endif %}</h2>
   {% for note in notes %}
     <div class="alert alert-{{ note.level_tag }}">
       <span>{{ note }}</span></div>
   {% endfor %}
-  {% if place %}
+  {% if event.status == 'cancelled' %}
+    <p>This event has been cancelled. Registration is
+      closed.</p>
+    {% if place %}
+      <p>Your place remains in
+        <a href="{% url 'registrations:mine' %}">
+          My registrations</a>.</p>
+    {% endif %}
+  {% elif place %}
     <p><span class="badge badge-success">You have a
       place</span> Registered
       {{ place.registered_at|date:"j M Y, H:i" }}.</p>

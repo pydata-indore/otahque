@@ -13,6 +13,17 @@ corners read as a generic template. The new look takes
 its colours from what people hold at a community
 event: a lanyard green for action, a badge yellow for
 "now" and "you are here". The rest stays quiet.
+
+The look was redrawn again on 9 December 2026: "The
+Modern Community Editorial", in the Terracotta & Ink
+palette, with Space Grotesk, Manrope, and IBM Plex Mono.
+Tokens, type, and dark theme: `design-system.md`. Motion:
+`motion-system.md`. Build and scripts:
+`frontend-architecture.md`. Plan and evidence:
+`ui-upgrade-plan.md`, `ui-upgrade-report.md`. The
+layouts below (Ledger, editor, event page) are unchanged;
+only the colour, type, and depth sections changed.
+
 ## Principles
 
 1. Say what will happen before it happens: what blocks
@@ -33,25 +44,30 @@ event: a lanyard green for action, a badge yellow for
 
 ### Colour
 
-The daisyUI theme `otahque` in `static/otahque/source.css`
-holds the named colours; `:root` holds the design's own.
+The daisyUI themes `otahque` and `otahque-dark` in
+`static/otahque/source.css` hold daisyUI's colours;
+`:root` holds the design's own semantic tokens. Full
+table, with contrast ratios: `design-system.md`.
 
-| Name | Value | Use |
+| Token | Light | Use |
 |---|---|---|
-| Green (`--color-primary`, `--green`) | `#1e6b4f` | Main actions, links, the current tab |
-| Green dark (`--green-dark`) | `#174f3b` | Hover, text on soft green |
-| Green soft (`--green-soft`) | `#e6f0eb` | Date tiles, chips, avatars |
-| Yellow (`--yellow`) | `#f4c430` | Happening now; the nav's current page |
-| Yellow soft (`--yellow-soft`) | `#fdf3cf` | Notices, the personal-data warning |
-| Ink (`--ink`) | `#1d2a24` | Text, the dark help panel |
-| Page (`--color-base-200`) | `#f3f5f2` | Page background |
-| Line (`--line`) | `#dde2de` | Borders, rules between rows |
-| Line strong (`--line-strong`) | `#c3ccc6` | Field borders |
-| Muted (`--muted`) | `#56625c` | Second lines (4.5:1 on white) |
-| Red (`--color-error`) | `#b3261e` | Errors, delete |
+| `--action` (`--color-primary`) | `#ac432b` terracotta | Main actions, the current tab |
+| `--action-ink` | `#8e3520` | Links and terracotta text (7.84:1 on white) |
+| `--action-soft` | terracotta tint | Date tiles, chips, avatars |
+| `--now` / `--now-soft` | brass | Happening now; notices |
+| `--olive` / `--olive-soft` | botanical olive | Second accent: confirmed, the organizers band |
+| `--ink` | `#232520` | Text |
+| `--ink-surface` | `#232520` | Dark bands: belief band, footer, help panel |
+| `--canvas` | `#ffffff` | Page background |
+| `--surface` | `#ffffff` | Cards, sheets, fields; a hairline ring sets them apart |
+| `--line` / `--line-strong` | stone / `#8c8576` | Rules; field borders (3:1) |
+| `--muted` | `#5e5f55` | Second lines (4.5:1 on canvas) |
+| `--danger` (`--color-error`) | red | Errors, delete |
 
-No gradients. One green does every action; yellow is
-rare, so it is noticed.
+No gradients outside the 3D artwork's lighting and no
+glass. Terracotta does every action; brass is rare, so
+it is noticed, and never carries text on light paper
+(use `--brass-ink`).
 
 ### Shape and depth
 
@@ -61,17 +77,19 @@ rare, so it is noticed.
 - `--ring`: a one-pixel ring with a short shadow, so a
   card reads as paper on the page, not as floating.
   `--ring-hover` lifts a card that is a link.
-- No coloured left edges, no kickers above headings.
+- No coloured left edges. One eyebrow, on the home
+  hero only, with a short brass rule.
 
 ### Type
 
-- One family: Atkinson Hyperlegible Next, served from
-  the site (`static/otahque/fonts/`, OFL). It was made
-  for legibility, and its numbers do not confuse 0/O
-  or 1/l, which matters for codes and times.
-- Body 15px; nothing smaller than 13px.
-- Page title 1.625rem, weight 700; home headline up to
-  2.75rem (`clamp`).
+- Space Grotesk (headings, display), Manrope (body,
+  16px, line-height 1.6), IBM Plex Mono (codes, date
+  tile months, step numbers). All self-hosted WOFF2,
+  OFL (`static/otahque/fonts/README.md`), with
+  metric-matched fallbacks so the swap does not shift.
+- Nothing smaller than 13px.
+- Page titles `--display-m`; the home headline
+  `--display-xl` (`clamp`), tight tracking.
 - Labels are sentence case at normal tracking.
 
 ### Icons
@@ -83,9 +101,10 @@ drawn by `{% icon "name" %}` from
 
 ### The date tile
 
-The one bold element: month and day on soft green at
-the start of every event card and place row, yellow
-while the event is happening. It is `aria-hidden`; the
+A stamp: the month in Plex Mono over the day in
+Space Grotesk, on terracotta tint; on event cards it
+cuts into the cover's lower edge. Brass while the
+event is happening. It is `aria-hidden`; the
 time in words follows it.
 ### Size
 
@@ -138,9 +157,15 @@ its rules are in `events/templatetags/otahque_event.py`,
 and change with the views' own rules.
 
 Pages that differ: the home page has a lead with a
-search, the next events as cards, and a band for
-organizers; the event page keeps its hero and facts
-strip (below);
+search, a card for the next real event beside the lead
+on desktop, up to two later events below it, and a
+band for organizers. When no event is coming up, the
+existing empty state takes the card's place. Directory
+cards use small cover thumbnails so the date, time,
+place, and availability lead the scan. Below 40rem,
+the directory thumbnails are hidden to leave room for
+those facts; the featured home cover stays visible.
+The event page keeps its hero and facts strip (below);
 sign-in pages have no head, and show the ink panel to
 visitors or the account rail to members.
 
@@ -196,7 +221,7 @@ Template: `events/detail.html`.
   Cancelled.
 - Format pill (`format.html`): wherever the place is
   shown.
-- Checklist (`publish_panel.html`): met items green;
+- Checklist (`publish_panel.html`): met items in the success colour;
   each to-do item links to its field.
 - Consequence box (`publish_panel.html`): ink; what
   publishing does.
@@ -208,7 +233,7 @@ Template: `events/detail.html`.
 - Choice tiles (radio groups in the editor): a row
   from 40rem, a column below.
 - Registration button (`registrations/panel.html`):
-  full width, solid green, on `.btn-primary` only.
+  full width, solid terracotta, on `.btn-primary` only.
 - Row menu (`row_menu.html`): rarer actions behind
   a `<details>` button, so it opens without JavaScript.
 

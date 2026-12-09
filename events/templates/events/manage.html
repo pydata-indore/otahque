@@ -65,8 +65,13 @@
                 <a class="cell-title"
                    href="{{ event.get_absolute_url }}"
                   >{{ event.title }}</a>
-                <span class="cell-sub">{{ event.location }},
-                  {{ event.get_format_display|lower }}</span>
+                <span class="cell-sub">
+                  {% if event.format == 'online' %}
+                    Online
+                  {% else %}
+                    {{ event.location }},
+                    {{ event.get_format_display|lower }}
+                  {% endif %}</span>
               </td>
               <td data-label="Date">
                 {% include "events/when.html" %}</td>

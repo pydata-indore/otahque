@@ -1,6 +1,12 @@
 # Fonts
 
-Atkinson Hyperlegible Next, variable weight 200-800, Latin
-subset, as served by Google Fonts (v7). SIL Open Font
-License 1.1, in OFL.txt. Served from here so pages make no
-request to another site.
+All four families are under the SIL Open Font License 1.1.
+They are served from here so pages make no request to
+another site. Latin subset, WOFF2.
+
+| File | Family | Source | Licence |
+|---|---|---|---|
+| space-grotesk.woff2 | Space Grotesk, variable 300-700 (headings) | @fontsource-variable/space-grotesk 5.3.1 | OFL-space-grotesk.txt |
+| manrope.woff2 | Manrope, variable 200-800 (body) | @fontsource-variable/manrope 5.3.2 | OFL-manrope.txt |
+| plex-mono-400.woff2, plex-mono-500.woff2 | IBM Plex Mono 400 and 500 (codes, numbers) | @fontsource/ibm-plex-mono 5.3.2 | OFL-plex-mono.txt |
+| atkinson-next-latin.woff2 | Atkinson Hyperlegible Next, variable 200-800 (the previous body font; no longer referenced by site.css) | Google Fonts v7 | OFL.txt |

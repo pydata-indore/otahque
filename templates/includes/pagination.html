@@ -1,5 +1,6 @@
 {% if page_obj.has_other_pages %}
-<nav class="pagination" aria-label="Pages">
+<nav class="pagination"
+     aria-label="{{ pagination_label|default:'Pages' }}">
   <ul class="pagination-list">
     {% if page_obj.has_previous %}
       {% with number=page_obj.previous_page_number %}

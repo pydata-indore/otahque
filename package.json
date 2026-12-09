@@ -6,13 +6,14 @@
   },
   "scripts": {
     "css": "tailwindcss -i static/otahque/source.css",
-    "build": "npm run css -- -o static/otahque/site.css && npm run vendor:three",
-    "vendor:three": "node scripts/vendor_three.mjs",
-    "watch": "npm run vendor:three && npm run css -- -o static/otahque/site.css --watch"
+    "js": "node scripts/build_js.mjs",
+    "build": "npm run css -- -o static/otahque/site.css && npm run js",
+    "watch": "npm run js && npm run css -- -o static/otahque/site.css --watch"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.4",
     "daisyui": "5.7.50",
+    "esbuild": "0.28.2",
     "htmx.org": "2.0.11",
     "tailwindcss": "4.3.4"
   },
@@ -20,6 +21,7 @@
     "@parcel/watcher": false
   },
   "dependencies": {
+    "gsap": "3.15.1",
     "three": "0.187.0"
   }
 }

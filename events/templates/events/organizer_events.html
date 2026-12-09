@@ -1,4 +1,5 @@
 {% extends "ledger.html" %}
+{% load otahque_icons %}
 
 {% block title %}Organizer access | Otahque{% endblock %}
 
@@ -15,6 +16,19 @@
 {% endblock %}
 
 {% block main %}
+  <form method="get" role="search" class="toolbar">
+    <label class="search-field">
+      {% icon "magnifying-glass" %}
+      <span class="sr-only">Find an event by title</span>
+      <input type="search" name="q" maxlength="100"
+             value="{{ query }}"
+             placeholder="Find an event by title">
+    </label>
+    <button type="submit" class="btn">Search</button>
+  </form>
+  {% with one="event" many="events" %}
+    {% include "includes/result_count.html" %}
+  {% endwith %}
   {% if events %}
     <div class="table-card">
       <table class="data-table stack-table">
@@ -50,10 +64,19 @@
         </tbody>
       </table>
     </div>
+    {% include "includes/pagination.html" %}
   {% else %}
     <div class="empty-state">
-      <p class="empty-state-title">
-        There are no events yet.</p>
+      {% if query %}
+        <p class="empty-state-title">
+          No events match this search.</p>
+        {% url 'events:organizer_events' as clear %}
+        <a class="btn" href="{{ clear }}">
+          Clear search</a>
+      {% else %}
+        <p class="empty-state-title">
+          There are no events yet.</p>
+      {% endif %}
     </div>
   {% endif %}
 {% endblock %}

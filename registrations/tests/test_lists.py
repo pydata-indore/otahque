@@ -6,7 +6,9 @@ from django.test import TestCase
 from django.utils import timezone
 
 from config.helpers import save_event, save_events
-from registrations.models import Registration
+from registrations.models import (
+    Registration, WaitlistEntry,
+)
 
 from .test_registrations import verified
 
@@ -79,3 +81,26 @@ class MyRegistrationsTests(TestCase):
                     self.client.get(
                         f'/registrations/?page={page}'
                     )
+
+    def test_waiting_has_its_own_pages_and_count(self):
+        now = timezone.now()
+        events = save_events(13, now + timedelta(days=30))
+        for event in events:
+            WaitlistEntry.objects.create(
+                event=event, member=self.sai)
+        first = self.client.get('/registrations/?page=2')
+        self.assertEqual(len(first.context['waiting']), 5)
+        self.assertEqual(
+            first.context['waiting'].start_index(), 1)
+        self.assertContains(
+            first, 'of 13 waitlist entries')
+        self.assertContains(
+            first, '?page=2&amp;waiting_page=2')
+        last = self.client.get(
+            '/registrations/?page=2&waiting_page=3')
+        self.assertEqual(len(last.context['waiting']), 3)
+        self.assertEqual(
+            last.context['waiting'].start_index(), 11)
+        self.assertContains(
+            last, 'of 13 waitlist entries')
+        self.assertContains(last, 'of 14 places')

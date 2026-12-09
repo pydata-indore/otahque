@@ -1,11 +1,56 @@
 {% extends "base.html" %}
-{% load otahque_icons %}
+{% load static otahque_icons %}
+
+{% block description %}
+  <meta name="description" content="Otahque helps
+    volunteer-led communities publish events, take
+    registrations, and welcome people at the door.">
+{% endblock %}
+
+{% block scripts %}
+  {# GSAP and The Gathering: this page only (frontend/). #}
+  <script type="module"
+          src="{% static 'otahque/build/home.js' %}"></script>
+{% endblock %}
 
 {% block content %}
   <div class="home">
-    <section class="home-lead" aria-labelledby="home-title">
-      <h1 id="home-title">Find a community event and save
-        your place.</h1>
+    <section class="home-hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="hero-eyebrow" data-hero-part>
+          Community events, free to join</p>
+        {# Each line slides up inside its own mask. #}
+        <h1 id="hero-title" class="hero-title">
+          <span class="hero-line"><span>Good things</span></span>
+          <span class="hero-line"><span>happen when</span></span>
+          <span class="hero-line"><span>people come</span></span>
+          <span class="hero-line"><span>together.</span></span>
+        </h1>
+        <p class="hero-lede" data-hero-part>
+          Discover meaningful gatherings, bring your
+          community together, and make every event count.</p>
+        <div class="hero-actions" data-hero-part>
+          <a class="btn btn-primary btn-lg"
+             href="{% url 'events:list' %}">
+            Explore events {% icon "arrow-right" %}</a>
+          <a class="btn btn-lg btn-quiet"
+             href="{% url 'events:about' %}">
+            How Otahque works</a>
+        </div>
+      </div>
+      {# Decoration: the words beside it carry the meaning. #}
+      {# The drawing shows until the 3D piece is ready, and #}
+      {# stays where WebGL, the screen, or data say no.     #}
+      <div class="gathering" data-gathering aria-hidden="true">
+        {% include "events/gathering.svg" %}
+        <canvas class="gathering-canvas"></canvas>
+      </div>
+    </section>
+
+    <section class="home-finder" aria-labelledby="home-title"
+             data-reveal>
+      <h2 id="home-title">Find a community event and save
+        your place.</h2>
       <p class="home-lede">
         Volunteer-run communities publish their meetups,
         workshops, and picnics on Otahque. Register in a
@@ -17,55 +62,105 @@
           {% icon "magnifying-glass" %}
           <span class="sr-only">Search events</span>
           <input type="search" name="q" maxlength="100"
-                 placeholder="Search by title or place">
+                 autocomplete="off"
+                 placeholder="Search by title or place…">
         </label>
         <button type="submit" class="btn btn-primary">
           Search events</button>
       </form>
     </section>
 
-    <section class="home-section"
+    <section class="home-upcoming"
              aria-labelledby="upcoming-title">
-      <div class="home-section-head">
+      <div class="home-section-head" data-reveal>
         <h2 id="upcoming-title">Coming up</h2>
-        <a href="{% url 'events:list' %}">See all events</a>
+        <a class="link-arrow" href="{% url 'events:list' %}">
+          See all events {% icon "arrow-right" %}</a>
       </div>
-      {% if events %}
-        <ul class="event-grid event-list">
-          {% for event in events %}
-            {% include "events/event_card.html" %}
-          {% endfor %}
-        </ul>
+      {% if next_event %}
+        {% with event=next_event %}
+          {% include "events/feature_event.html" %}
+        {% endwith %}
+        {% if more_events %}
+          <ul class="event-grid event-list home-more">
+            {% for event in more_events %}
+              {% include "events/event_card.html" %}
+            {% endfor %}
+          </ul>
+        {% endif %}
       {% else %}
-        <div class="empty-state">
+        <div class="empty-state" data-reveal>
           {% icon "calendar" "icon icon-lg" %}
           <p class="empty-state-title">
             No upcoming events yet</p>
           <p>Check back soon, or <a
             href="{% url 'events:list' %}">Browse all
-            events</a>.</p>
+            events</a>, including ones that have ended.</p>
         </div>
       {% endif %}
     </section>
 
-    <section class="home-organizers"
-             aria-labelledby="organizers-title">
-      <div>
+    {% include "events/home_flow.html" %}
+
+    <section class="home-belief" aria-labelledby="belief-title">
+      <div class="belief-inner">
+        <h2 id="belief-title" data-reveal>Communities are made
+          by the people who show up.</h2>
+        <div class="belief-text" data-reveal>
+          <p>Otahque is for the volunteers behind meetups,
+            workshops, and study groups: the people who book
+            the room, welcome the newcomers, and stay to stack
+            the chairs.</p>
+          <p>There is no ticket price and no payment step. A
+            place is kept for whoever registers.</p>
+        </div>
+        <dl class="belief-points">
+          <div data-reveal>
+            <dt>Open to everyone</dt>
+            <dd>Anyone can browse and search events without an
+              account.</dd>
+          </div>
+          <div data-reveal>
+            <dt>Fair when it is full</dt>
+            <dd>A waitlist offers a freed place to the next
+              person in line.</dd>
+          </div>
+          <div data-reveal>
+            <dt>Careful with people's details</dt>
+            <dd>Only an event's own organizers see who is
+              coming.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="home-close" aria-labelledby="close-title">
+      <div class="close-find" data-reveal>
+        <h2 id="close-title">Find your next gathering.</h2>
+        <p>Meetups, workshops, and socials near you or
+          online.</p>
+        <a class="btn btn-primary btn-lg"
+           href="{% url 'events:list' %}">
+          Browse all events {% icon "arrow-right" %}</a>
+      </div>
+      <div class="home-organizers" data-reveal
+           aria-labelledby="organizers-title" role="group">
         <h2 id="organizers-title">For organizers</h2>
         <p>Publish an event, take registrations with a
           waitlist, and check people in at the door from a
-          phone.</p>
+          phone. A site administrator gives organizer access.
+        </p>
+        {% if perms.events.change_event %}
+          <a class="btn btn-primary"
+             href="{% url 'events:manage' %}">My events</a>
+        {% elif user.is_authenticated %}
+          <a class="btn" href="{% url 'events:about' %}">
+            How organizer access works</a>
+        {% else %}
+          <a class="btn" href="{% url 'account_login' %}">
+            Sign in to organize</a>
+        {% endif %}
       </div>
-      {% if perms.events.change_event %}
-        <a class="btn btn-primary"
-           href="{% url 'events:manage' %}">My events</a>
-      {% elif user.is_authenticated %}
-        <a class="btn" href="{% url 'events:about' %}">
-          How organizer access works</a>
-      {% else %}
-        <a class="btn" href="{% url 'account_login' %}">
-          Sign in to organize</a>
-      {% endif %}
     </section>
   </div>
 {% endblock %}

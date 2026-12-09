@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from audit.models import AuditEvent
 from config.helpers import in_group
-from registrations.models import CheckIn
+from registrations.models import CheckIn, Registration
 
 from .test_checkin import tonight
 from .test_registrations import url, verified
@@ -42,6 +42,26 @@ class DoorTests(TestCase):
         self.assertNotContains(part, '<html')
         self.assertContains(part, 'Sai')
         self.assertNotContains(part, 'Raj')
+
+    def test_large_door_list_has_pages_and_whole_count(self):
+        self.event.capacity = 40
+        self.event.save(update_fields=['capacity'])
+        for number in range(28):
+            member = verified(
+                f'person{number}@example.org')
+            Registration.objects.create(
+                event=self.event, member=member)
+        first = self.client.get(self.door)
+        self.assertEqual(len(first.context['places']), 25)
+        self.assertEqual(
+            first.context['page_obj'].start_index(), 1)
+        self.assertContains(first, '<strong>0 of 30</strong>')
+        self.assertContains(
+            first, 'of 30 attendees')
+        second = self.client.get(self.door + '?page=2')
+        self.assertEqual(len(second.context['places']), 5)
+        self.assertEqual(
+            second.context['page_obj'].start_index(), 26)
 
     def test_check_in_by_name_with_htmx_swaps_the_row(self):
         response = self.client.post(url('checkin', self.sai.pk),

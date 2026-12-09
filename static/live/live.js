@@ -83,7 +83,7 @@ function connect() {
   socket.addEventListener('open', () => {
     failures = 0;
     document.body.dataset.live = 'on';
-    say('Live', 'live');
+    say('Updates live', 'live');
   });
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);

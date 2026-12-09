@@ -5,12 +5,15 @@ from asgiref.sync import sync_to_async
 from django.contrib import messages
 from django.contrib.humanize.templatetags.humanize import ordinal
 from django.core.exceptions import ValidationError
+from django.core.paginator import InvalidPage, Paginator
 from django.core.handlers.asgi import ASGIRequest
-from django.http import StreamingHttpResponse
+from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
-from django.db import OperationalError, connection, transaction
+from django.db import (
+    OperationalError, connection, models, transaction,
+)
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
@@ -187,13 +190,20 @@ class MyRegistrationsView(ListView):
     def get_context_data(self, **kwargs):
         """Add the filter form and the time it is now."""
         context = super().get_context_data(**kwargs)
+        waiting = self.request.user.waitlist_entries
+        waiting = waiting.waiting().select_related('event')
+        paginator = Paginator(waiting, 5)
+        number = self.request.GET.get('waiting_page', 1)
+        try:
+            waiting_page = paginator.page(number)
+        except InvalidPage as error:
+            raise Http404('No waitlist page matches.') from error
         return context | {
             'form': self.form,
             'now': self.now,
             'page_numbers': page_numbers(context['page_obj']),
-            # Chapter 46: where this member is waiting.
-            'waiting': self.request.user.waitlist_entries
-            .waiting().select_related('event'),
+            'waiting': waiting_page,
+            'waiting_numbers': page_numbers(waiting_page),
         }
 
 
@@ -398,17 +408,41 @@ class AttendeesView(ListView):
 
     template_name = 'registrations/attendees.html'
     context_object_name = 'places'
+    paginate_by = 25
 
     def get(self, request, *args, **kwargs):
         """Refuse anyone who may not see the list."""
         self.event = attendees_of(request, kwargs['event_id'],
                                   Action.VIEW_ATTENDEES)
+        self.query = request.GET.get('q', '').strip()[:100]
+        self.came_filter = request.GET.get('came', 'all')
+        if self.came_filter not in ('all', 'came', 'not_yet'):
+            self.came_filter = 'all'
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         """Return places held now, with member and profile."""
-        return self.event.registrations.active().with_people(
-        ).select_related('checkin')
+        places = self.event.registrations.active()
+        if self.query:
+            places = places.filter(
+                models.Q(member__display_name__icontains=
+                         self.query)
+                | models.Q(member__email__icontains=
+                           self.query)
+            )
+        if self.came_filter == 'came':
+            places = places.filter(
+                checkin__isnull=False,
+                checkin__undone_at__isnull=True,
+            )
+        elif self.came_filter == 'not_yet':
+            places = places.filter(
+                models.Q(checkin__isnull=True)
+                | models.Q(
+                    checkin__undone_at__isnull=False)
+            )
+        return places.with_people().select_related(
+            'checkin').order_by('member__display_name', 'pk')
 
     def get_context_data(self, **kwargs):
         """Add the columns and a row of answers per place."""
@@ -416,26 +450,23 @@ class AttendeesView(ListView):
         facts, questions = columns(self.event)
         rows = [(place, *extra_cells(place, facts, questions))
                 for place in context['places']]
+        attendance = self.event.registrations.attendance()
+        attendance['not_yet'] = (
+            attendance['held'] - attendance['came'])
         return context | {
             'event': self.event,
             'facts': facts,
             'questions': questions,
             'rows': rows,
+            'query': self.query,
+            'came_filter': self.came_filter,
+            'page_numbers': page_numbers(context['page_obj']),
             'counts': self.event.registrations
             .cancellation_counts(),
-            # Chapter 46: who came, counted from the rows
-            # already read, and who may check members in.
-            'attendance': attendance(context['places']),
+            'attendance': attendance,
             'can_check_in': self.event.can_check_in(
                 self.request.user),
         }
-
-
-def attendance(places):
-    """Count who came and who has not, among places held."""
-    came = sum(1 for place in places
-               if place.checkin_or_none() is not None)
-    return {'came': came, 'not_yet': len(places) - came}
 
 
 class AttendeesDownloadView(View):
@@ -637,11 +668,12 @@ class DoorView(ListView):
 
     template_name = 'registrations/door.html'
     context_object_name = 'places'
+    paginate_by = 25
 
     def get(self, request, *args, **kwargs):
         """Refuse anyone who may not check members in."""
         self.event = door_event(request, kwargs['event_id'])
-        self.query = request.GET.get('q', '').strip()
+        self.query = request.GET.get('q', '').strip()[:100]
         response = super().get(request, *args, **kwargs)
         patch_vary_headers(response, ['HX-Request'])
         return response
@@ -670,9 +702,11 @@ class DoorView(ListView):
     def get_context_data(self, **kwargs):
         """Add the event, the search, the window, and counts."""
         now = timezone.now()
-        return super().get_context_data(**kwargs) | {
+        context = super().get_context_data(**kwargs)
+        return context | {
             'event': self.event,
             'query': self.query,
+            'page_numbers': page_numbers(context['page_obj']),
             'open': self.event.is_checkin_open(now),
             'window': self.event.checkin_window(),
             'counts': self.event.registrations.attendance(),
