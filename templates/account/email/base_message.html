@@ -1,0 +1,15 @@
+{% extends 'emails/base.html' %}
+{# allauth's account emails, as HTML. allauth sends this #}
+{# part beside the .txt one when a _message.html exists. #}
+{# Unlike the text, it is escaped: mail apps render it. #}
+
+{% block content %}
+  <p style="margin:0 0 14px;">Hello{% if user.display_name %}
+    {{ user.display_name }}{% endif %},</p>
+  {% block body %}{% endblock %}
+{% endblock %}
+
+{% block footer %}
+  Otahque sent this to {{ email }} about your account.
+  {% block footer_more %}{% endblock %}
+{% endblock %}

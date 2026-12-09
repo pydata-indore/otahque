@@ -19,6 +19,17 @@ Status: proposed for review. Decisions D43.1-D43.5, N43.6
 Each message goes to one member: no address is ever shown
 to another member. Each has a text and an HTML part from
 the same lines (templates/emails/message.txt and .html).
+The HTML part uses the site's colours and fonts
+(static/otahque/source.css): a table layout with inline
+styles, a hidden first line as the inbox preview, and the
+link written out under the button.
+
+Account emails from allauth (address confirmation, sign-in
+code, password reset, and the change notices, including
+two-factor ones) share that layout, templates/emails/
+base.html: allauth adds an HTML part wherever a
+_message.html sits beside the .txt. Their text part stays
+unescaped; their HTML part is escaped.
 
 ## Rules
 
