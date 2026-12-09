@@ -75,3 +75,18 @@ class PlaceEmailTests(TestCase):
         html = mail.outbox[0].alternatives[0][0]
         self.assertIn('&lt;b&gt;Sai&lt;/b&gt;', html)
         self.assertIn('Hello <b>Sai</b>,', mail.outbox[0].body)
+
+    def test_html_has_preview_and_plain_link(self):
+        # The first line is the inbox preview, and the link
+        # is written out for when the button does not work.
+        place = self.event.register(self.sai, timezone.now())
+        with self.captureOnCommitCallbacks(execute=True):
+            place_confirmed(place)
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertIn('display:none', html)
+        self.assertIn('You have a place at Django clinic',
+                      html)
+        link = 'http://127.0.0.1:8000' + (
+            self.event.get_absolute_url())
+        self.assertEqual(html.count(f'href="{link}"'), 2)
+        self.assertIn(f'>{link}</a>', html)
