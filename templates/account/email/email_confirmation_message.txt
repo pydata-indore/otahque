@@ -1,0 +1,12 @@
+{% extends "account/email/base_message.txt" %}
+
+{% block content %}Someone, we hope you, gave this address
+for an Otahque account.{% if code %} Type this code in the
+browser window where you asked for it:
+
+{{ code }}{% else %} Confirm that it is yours:
+
+{{ activate_url }}{% endif %}
+
+If you did not sign up, ignore this email.
+{% endblock content %}

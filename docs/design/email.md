@@ -24,6 +24,13 @@ The HTML part uses the site's colours and fonts
 styles, a hidden first line as the inbox preview, and the
 link written out under the button.
 
+Account emails from allauth (address confirmation, sign-in
+code, password reset, and the change notices, including
+two-factor ones) share that layout, templates/emails/
+base.html: allauth adds an HTML part wherever a
+_message.html sits beside the .txt. Their text part stays
+unescaped; their HTML part is escaped.
+
 ## Rules
 
 - Sent after commit (transaction.on_commit), so a

@@ -1,62 +1,25 @@
-{# Every Otahque email, as HTML (Chapter 43). Mail apps #}
-{# ignore stylesheets and many ignore widths on a div, so #}
-{# the layout is tables and the styles are on elements. #}
-{# Colours and fonts follow static/otahque/source.css. #}
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport"
-      content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>{{ site_name }}</title>
-</head>
-<body style="margin:0; padding:0; background:#f5f1e8;">
-{# The inbox shows this line beside the subject. #}
-<div style="display:none; max-height:0; overflow:hidden;
-            mso-hide:all;">{{ lines.0 }}</div>
-<table role="presentation" width="100%" cellpadding="0"
-       cellspacing="0" style="background:#f5f1e8;">
-<tr><td align="center" style="padding:24px 12px;">
-  <table role="presentation" width="100%" cellpadding="0"
-         cellspacing="0" style="max-width:600px;
-         background:#ffffff; border:1px solid #ececea;
-         border-top:4px solid #ac432b; border-radius:8px;
-         font-family:Manrope, 'Segoe UI', Arial, sans-serif;
-         color:#232520;">
-    <tr><td style="padding:20px 28px 0;">
-      <p style="margin:0; font-family:'Space Grotesk',
-                'Segoe UI', Arial, sans-serif; font-size:20px;
-                font-weight:700; color:#232520;">
-        {{ site_name }}</p>
-    </td></tr>
-    <tr><td style="padding:20px 28px 4px; font-size:16px;
-                   line-height:1.6;">
-      <p style="margin:0 0 14px;">Hello
-        {{ member.display_name }},</p>
-      {% for line in lines %}
-        <p style="margin:0 0 14px;">{{ line }}</p>
-      {% endfor %}
-    </td></tr>
-    <tr><td style="padding:8px 28px 28px;">
-      <a href="{{ link }}"
-         style="display:inline-block; padding:12px 20px;
-                background:#ac432b; color:#ffffff;
-                font-weight:600; font-size:15px;
-                border-radius:6px; text-decoration:none;">
-        Open the event page</a>
-    </td></tr>
-    <tr><td style="padding:16px 28px; background:#e6e9dc;
-                   border-radius:0 0 8px 8px; font-size:13px;
-                   line-height:1.5; color:#46543b;">
-      {{ site_name }} sent this about an event you
-      registered or waited for. If the button does not
-      work, copy this link:<br>
-      <a href="{{ link }}" style="color:#46543b;
-         word-break:break-all;">{{ link }}</a>
-    </td></tr>
-  </table>
-</td></tr>
-</table>
-</body>
-</html>
+{% extends 'emails/base.html' %}
+{# Every event email, as HTML (Chapter 43). #}
+{% block preview %}{{ lines.0 }}{% endblock %}
+
+{% block content %}
+  <p style="margin:0 0 14px;">Hello
+    {{ member.display_name }},</p>
+  {% for line in lines %}
+    <p style="margin:0 0 14px;">{{ line }}</p>
+  {% endfor %}
+{% endblock %}
+
+{% block action %}
+  {% with label='Open the event page' %}
+    {% include 'emails/button.html' %}
+  {% endwith %}
+{% endblock %}
+
+{% block footer %}
+  {{ site_name }} sent this about an event you
+  registered or waited for. If the button does not
+  work, copy this link:<br>
+  <a href="{{ link }}" style="color:#46543b;
+     word-break:break-all;">{{ link }}</a>
+{% endblock %}

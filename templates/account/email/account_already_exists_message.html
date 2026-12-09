@@ -1,0 +1,23 @@
+{% extends 'account/email/base_message.html' %}
+{# Someone signed up with an address already in use. #}
+
+{% block preview %}
+  You already have an Otahque account
+{% endblock %}
+
+{% block body %}
+  <p style="margin:0 0 14px;">Someone tried to sign up for
+    Otahque with {{ email }}, but an account with that
+    address already exists. If it was you and you have
+    forgotten your password, reset it.</p>
+{% endblock %}
+
+{% block action %}
+  {% with link=password_reset_url label='Reset my password' %}
+    {% include 'emails/button.html' %}
+  {% endwith %}
+{% endblock %}
+
+{% block footer_more %}
+  If it was not you, ignore this email.
+{% endblock %}

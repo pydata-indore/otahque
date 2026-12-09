@@ -475,6 +475,18 @@ class SignUpTests(TestCase):
         self.assertEqual(mail.outbox[0].to,
                          ['sai@example.org'])
 
+    def test_the_confirmation_has_a_button(self):
+        self.client.post(self.url, signup_data())
+        email = mail.outbox[0]
+        link = re.search(r'(http://testserver/\S+)',
+                         email.body).group(1)
+        self.assertIn('Hello from Otahque.', email.body)
+        html, kind = email.alternatives[0]
+        self.assertEqual(kind, 'text/html')
+        self.assertIn('Hello Sai,', ' '.join(html.split()))
+        self.assertEqual(html.count(f'href="{link}"'), 2)
+        self.assertIn('Confirm my address', html)
+
     def test_an_address_in_use_is_refused(self):
         User.objects.create_user('sai@example.org',
                                  display_name='Sai')
@@ -944,7 +956,9 @@ class AccountEmailTests(ResetCase):
         self.assertEqual(
             subjects(), ['[Otahque] Password Reset'])
 
-    def test_the_notice_is_plain_text(self):
+    def test_the_notice_escapes_only_its_html(self):
+        # The text part is read as text, so it is not
+        # escaped; the HTML part is rendered, so it is.
         sign_in(self.client)
         mail.outbox.clear()
         self.client.post(
@@ -955,7 +969,18 @@ class AccountEmailTests(ResetCase):
             HTTP_USER_AGENT='<b>Sai & co</b>')
         notice = mail.outbox[0]
         self.assertIn('- Browser: <b>Sai & co</b>', notice.body)
-        self.assertEqual(notice.alternatives, [])
+        html, kind = notice.alternatives[0]
+        self.assertEqual(kind, 'text/html')
+        self.assertIn('&lt;b&gt;Sai &amp; co&lt;/b&gt;', html)
+        self.assertNotIn('<b>Sai', html)
+        self.assertIn('Your password was changed.', html)
+
+    def test_the_reset_email_has_a_button(self):
+        self.ask()
+        html = mail.outbox[0].alternatives[0][0]
+        link = 'http://testserver' + self.link()
+        self.assertEqual(html.count(f'href="{link}"'), 2)
+        self.assertIn('Set a new password', html)
 
 
 class SetPasswordTests(TestCase):
@@ -1025,6 +1050,8 @@ class CodeSignInTests(TestCase):
             subjects(), ['[Otahque] Sign-In Code'])
         self.assertIn('ten minutes', mail.outbox[0].body)
         code = self.code()
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertIn(f'>{code}</p>', html)
         self.confirm(self.client, code)
         self.assertIn('_auth_user_id', self.client.session)
         self.client.post(reverse('account_logout'))

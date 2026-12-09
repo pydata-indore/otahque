@@ -1,0 +1,27 @@
+{% extends 'account/email/base_message.html' %}
+{# A change to the account: what, and where it came from. #}
+
+{% block preview %}
+  A notice about your Otahque account
+{% endblock %}
+
+{% block body %}
+  <p style="margin:0 0 6px;">A notice about your Otahque
+    account:</p>
+  <p style="margin:0 0 16px; font-size:18px;
+            font-weight:700;">
+    {% block notification_message %}{% endblock %}</p>
+  <p style="margin:0 0 10px;">If this was not you, reset
+    your password now and turn on two-factor sign-in from
+    your profile. The change came from:</p>
+  <table role="presentation" cellpadding="0" cellspacing="0"
+         style="margin:0 0 16px; font-size:14px;
+                color:#46543b;">
+    <tr><td style="padding:2px 16px 2px 0;">IP address</td>
+        <td style="color:#232520;">{{ ip }}</td></tr>
+    <tr><td style="padding:2px 16px 2px 0;">Browser</td>
+        <td style="color:#232520;">{{ user_agent }}</td></tr>
+    <tr><td style="padding:2px 16px 2px 0;">Time (UTC)</td>
+        <td style="color:#232520;">{{ timestamp }}</td></tr>
+  </table>
+{% endblock %}

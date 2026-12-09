@@ -1,0 +1,30 @@
+{% extends 'account/email/base_message.html' %}
+{# Confirm the address: by link, or by code if allauth #}
+{# is set to send one. #}
+
+{% block preview %}
+  Confirm your email address for Otahque
+{% endblock %}
+
+{% block body %}
+  <p style="margin:0 0 14px;">Someone, we hope you, gave
+    this address for an Otahque account.
+    {% if code %}Type this code in the browser window
+    where you asked for it:{% else %}Confirm that it is
+    yours:{% endif %}</p>
+  {% if code %}{% include 'emails/code.html' %}{% endif %}
+{% endblock %}
+
+{% block action %}{% if not code %}
+  {% with link=activate_url label='Confirm my address' %}
+    {% include 'emails/button.html' %}
+  {% endwith %}
+{% endif %}{% endblock %}
+
+{% block footer_more %}
+  If you did not sign up, ignore this email.
+  {% if not code %}If the button does not work, copy this
+  link:<br>
+  <a href="{{ activate_url }}" style="color:#46543b;
+     word-break:break-all;">{{ activate_url }}</a>{% endif %}
+{% endblock %}

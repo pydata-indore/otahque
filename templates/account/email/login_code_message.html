@@ -1,0 +1,19 @@
+{% extends 'account/email/base_message.html' %}
+
+{% block preview %}
+  Your Otahque sign-in code
+{% endblock %}
+
+{% block body %}
+  <p style="margin:0 0 14px;">Your Otahque sign-in
+    code:</p>
+  {% include 'emails/code.html' %}
+  <p style="margin:0 0 14px;">Type it in the browser window
+    where you asked for it, within ten minutes. It does not
+    work anywhere else.</p>
+{% endblock %}
+
+{% block footer_more %}
+  If you did not ask, ignore this email; nobody can sign in
+  without the code.
+{% endblock %}
