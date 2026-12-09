@@ -4,9 +4,9 @@
 zerops:
   - setup: app
     build:
-      base: python@3.14
+      base: ubuntu/python@3.14
       buildCommands:
-        - echo "Nothing to build: site.css is committed."
+        - 'echo "Nothing to build: site.css is committed."'
       # The whole repository, so no app is ever left out;
       # node_modules and .env are not in Git, so not here.
       deployFiles: ./
@@ -16,7 +16,7 @@ zerops:
         - .python-version
         - deploy/zerops/requirements.txt
     run:
-      base: python@3.14
+      base: ubuntu/python@3.14
       # Runs once per image, in /home/zerops: uv installs the
       # exact Python in .python-version and the locked
       # packages, then the demo's server and static files.
