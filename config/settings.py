@@ -14,8 +14,10 @@ import re
 import sys
 from pathlib import Path
 
+from cryptography.fernet import Fernet
 from decouple import Csv, UndefinedValueError, config
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 from config.mailers import mailers
 
@@ -33,6 +35,23 @@ try:
 except UndefinedValueError:
     raise ImproperlyConfigured(
         'Set DJANGO_SECRET_KEY; see .env.example.'
+    ) from None
+
+# Chapter 59: the keys that encrypt secrets Otahque must
+# read back, the authenticator apps' and the webhooks'. The
+# first key encrypts; every key decrypts, so a new key can
+# go first while the old one still reads old rows
+# (docs/runbooks/encryption-keys.md). Lose them all, and
+# those secrets are lost: members set up two-factor again.
+ENCRYPTION_KEYS = config('OTAHQUE_ENCRYPTION_KEYS',
+                         default='', cast=Csv())
+try:
+    for key in ENCRYPTION_KEYS or [None]:
+        Fernet(key)
+except (TypeError, ValueError):
+    raise ImproperlyConfigured(
+        'Set OTAHQUE_ENCRYPTION_KEYS to one or more Fernet '
+        'keys, separated by commas; see .env.example.'
     ) from None
 
 # SECURITY WARNING: don't run with debug turned on in
@@ -80,7 +99,9 @@ INSTALLED_APPS = [
     # Chapter 53: first, so its runserver, an ASGI server,
     # replaces Django's WSGI one.
     'daphne',
-    'django.contrib.admin',
+    # Chapter 59: the admin, with Otahque's own site, which
+    # asks staff for a second factor (config/admin.py).
+    'config.apps.OtahqueAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -151,6 +172,8 @@ MIDDLEWARE = [
     # that can answer by itself (django-cors-headers' advice).
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # Chapter 59: the Content Security Policy header.
+    'config.middleware.CSPMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -243,6 +266,18 @@ except UndefinedValueError as error:
         f'{error} See .env.example.'
     ) from None
 
+
+# Password hashing (Chapter 59): Argon2id first, OWASP's
+# first choice, and much faster to compute here than
+# PBKDF2 at Django's 1,500,000 rounds. The others still
+# check older hashes, and Django rewrites each one with
+# Argon2 when its member next signs in.
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+]
 
 # Password validation
 # See the Chapter 6 reference README for official sources.
@@ -349,7 +384,13 @@ ACCOUNT_SIGNUP_FIELDS = [
     'email*', 'password1*', 'password2*',
 ]
 ACCOUNT_SIGNUP_FORM_CLASS = 'accounts.forms.SignupForm'
-ACCOUNT_EMAIL_VERIFICATION = 'optional'
+# Chapter 59: a member confirms their address before they
+# can sign in, as Chapter 27 decided for once emails are
+# really sent (Chapter 43). Sign-up then answers the same
+# for a new address and one already in use, and emails
+# the owner instead, so it no longer reveals who is a
+# member.
+ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 
 
 # After signing in, members land on their own profile.
@@ -406,6 +447,10 @@ ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 10 * 60
 # Two-factor sign-in: an authenticator app, recovery codes.
 MFA_SUPPORTED_TYPES = ['totp', 'recovery_codes']
 MFA_TOTP_ISSUER = 'Otahque'
+
+# Chapter 59: authenticator secrets and recovery-code seeds
+# are stored encrypted with ENCRYPTION_KEYS.
+MFA_ADAPTER = 'accounts.adapter.MFAAdapter'
 
 # The code typed to turn it on is used up too (NIST).
 MFA_FORMS = {
@@ -528,6 +573,34 @@ REST_FRAMEWORK = {
     # Chapter 49: how each view describes itself.
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
+
+# Chapter 59: the Content Security Policy. Each page may
+# load scripts, styles, fonts, and images only from
+# Otahque itself, and talk only to it (fetch, htmx, and
+# the live socket). daisyUI draws a few images as data:
+# addresses. No inline script anywhere (Chapter 45), so no
+# nonces. Forms may post only here, or to a sign-in
+# provider that the form redirects to (Chapter 27).
+# Browsers report what the policy blocks to /csp-report/.
+PROVIDER_PAGES = {'google': 'https://accounts.google.com',
+                  'github': 'https://github.com'}
+CSP_POLICY = {
+    'default-src': [CSP.SELF],
+    'script-src': [CSP.SELF],
+    'style-src': [CSP.SELF],
+    'img-src': [CSP.SELF, 'data:'],
+    'font-src': [CSP.SELF],
+    'connect-src': [CSP.SELF],
+    'object-src': [CSP.NONE],
+    'base-uri': [CSP.SELF],
+    'form-action': [CSP.SELF, *(
+        PROVIDER_PAGES[name] for name in SOCIALACCOUNT_PROVIDERS
+    )],
+    'frame-ancestors': [CSP.NONE],
+    'report-uri': ['/csp-report/'],
+    'report-to': 'csp',
+}
+SECURE_CSP = CSP_POLICY
 
 # Chapter 57: Django's cache, in PostgreSQL, shared by every
 # process (docs/design/caching.md). allauth keeps used

@@ -57,37 +57,17 @@
         Save profile</button>
     </div>
   </form>
+  {# Chapter 59: the list of links is now its own page. #}
   <section class="sheet band" aria-labelledby="security">
   <h2 id="security">Account security</h2>
-  <ul class="space-y-2">
-    <li>
-      {% if user.has_usable_password %}
-        <a href="{% url 'account_change_password' %}">
-          Change password</a>
-      {% else %}
-        You have no password yet.
-        <a href="{% url 'account_set_password' %}">
-          Set a password</a>
-      {% endif %}
-    </li>
-    <li>
-      <a href="{% url 'mfa_index' %}">Two-factor sign-in</a>:
-      <strong>{{ two_factor|yesno:"on,off" }}</strong>
-      {% if unconfirmed and not two_factor %}
-        <span class="block text-sm">
-          Confirm your email address first, from
-          <a href="{% url 'account_email' %}">Email
-            addresses</a>.</span>
-      {% endif %}
-    </li>
-    <li><a href="{% url 'account_email' %}">
-      Email addresses</a></li>
-    <li><a href="{% url 'socialaccount_connections' %}">
-      Connected accounts</a></li>
-    {# Chapter 50: tokens for programs, for organizers. #}
-    {% if perms.events.add_event %}
-      <li><a href="{% url 'tokens' %}">API tokens</a></li>
-    {% endif %}
-  </ul>
+  <p>Two-factor sign-in:
+    <strong>{{ two_factor|yesno:"on,off" }}</strong>.
+    <a href="{% url 'accounts:security' %}">See every way
+      you sign in</a>.</p>
+  {% if unconfirmed and not two_factor %}
+    <p class="text-sm">Confirm your email address first, from
+      <a href="{% url 'account_email' %}">Email
+        addresses</a>.</p>
+  {% endif %}
   </section>
 {% endblock %}

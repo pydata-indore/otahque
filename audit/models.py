@@ -135,3 +135,40 @@ def record(actor, action, target=None,
         detail=detail,
         token=acting_token.get(),
     )
+
+
+class CspReport(models.Model):
+    """A browser's report of what the CSP blocked (59).
+
+    One row per kind of violation: the same page, blocked
+    address, directive, file, line, and browser counts up
+    in seen instead of adding rows. No IP address and no
+    query string are kept. prune_csp_reports deletes rows
+    not seen for 30 days.
+    """
+
+    page = models.CharField(max_length=300)
+    blocked = models.CharField(max_length=300)
+    directive = models.CharField(max_length=60)
+    source_file = models.CharField(max_length=300,
+                                   blank=True)
+    line = models.PositiveIntegerField(default=0)
+    browser = models.CharField(max_length=20)
+    seen = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-last_seen', '-id']
+        default_permissions = ['view']
+        verbose_name = 'CSP report'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['page', 'blocked', 'directive',
+                        'source_file', 'line', 'browser'],
+                name='csp_report_once_per_kind',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.directive}: {self.blocked}'

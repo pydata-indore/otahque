@@ -16,6 +16,7 @@ from audit.models import AuditEvent
 from accounts.models import User
 from config.helpers import (
     TemporaryMedia, admin_url, in_group, picture, save_event,
+    staff_sign_in,
 )
 from events.images import cleaned_image, replace
 from events.models import GALLERY_FULL, GALLERY_LIMIT, Event
@@ -261,7 +262,7 @@ class AdminTests(TestCase):
     def test_the_event_page_has_no_file_field(self):
         soni = User.objects.create_superuser(
             'soni@example.org', display_name='Soni')
-        self.client.force_login(soni)
+        staff_sign_in(self.client, soni)
         page = self.client.get(
             admin_url(Event, 'change', save_event().pk))
         self.assertEqual(page.status_code, 200)

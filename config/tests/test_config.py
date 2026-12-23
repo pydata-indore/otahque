@@ -18,7 +18,8 @@ from events.models import (
     ORGANIZERS, Event, OrganizerAssignment,
 )
 from config.helpers import (
-    admin_url, event_form, remove_selected, save_event,
+    admin_url, confirm_email, event_form, remove_selected,
+    save_event, staff_sign_in,
 )
 
 PASSWORD = 'correct horse battery'
@@ -50,9 +51,9 @@ class AdminAccessTests(TestCase):
     def sign_in(self, email, **flags):
         """Create a member and sign in on allauth's page."""
         # Chapter 29: staff sign in on allauth's page.
-        User.objects.create_user(
+        confirm_email(User.objects.create_user(
             email, PASSWORD, display_name='Test', **flags
-        )
+        ))
         return self.client.post(
             reverse('account_login'),
             {'login': email, 'password': PASSWORD},
@@ -94,7 +95,7 @@ class AdminAccessTests(TestCase):
 
     def test_staff_flag_alone_grants_nothing(self):
         helper = self.staff()
-        self.client.force_login(helper)
+        staff_sign_in(self.client, helper)
         response = self.client.get(reverse('admin:index'))
         self.assertContains(
             response, 'permission to view or edit anything'
@@ -112,7 +113,7 @@ class AdminAccessTests(TestCase):
         helper.user_permissions.add(
             Permission.objects.get(codename='view_event')
         )
-        self.client.force_login(helper)
+        staff_sign_in(self.client, helper)
         url = admin_url(Event, 'change', self.event.pk)
         response = self.client.get(url)
         self.assertContains(response, 'Python meetup')
@@ -142,7 +143,7 @@ class AuditLogTests(TestCase):
         )
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
 
     def edit_location(self):
         """Change the event's location through the admin."""
@@ -200,7 +201,7 @@ class AdministratorAdminTests(TestCase):
         cls.event = save_event()
 
     def setUp(self):
-        self.client.force_login(self.admin)
+        staff_sign_in(self.client, self.admin)
 
     def trail(self):
         """List the audit rows so far: action and outcome."""
@@ -312,7 +313,7 @@ class WidgetClassTests(TestCase):
         cls.event = save_event()
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
 
     def test_the_pickers_keep_selectfilter(self):
         response = self.client.get(

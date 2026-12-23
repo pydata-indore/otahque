@@ -58,10 +58,14 @@ never use the admin site.
 - Done (Chapter 29): sign-in through allauth's page
   (secure_admin_login), with its rate limits and
   two-factor sign-in for staff who turn it on.
-- Planned (Chapter 59): two-factor required for every
-  staff account.
-- Planned (Chapters 59, 60): sign-in rate limits,
-  HTTPS only, secure cookies, and security headers.
+- Done (Chapter 59): two-factor required for every staff
+  account, in this session (OtahqueAdminSite, ADR-011),
+  with a page that says how.
+- Done (Chapter 59): the password again before the user,
+  group, and organizer assignment forms.
+- Done (Chapter 59): security headers and a CSP
+  (docs/security/headers.md). Planned (Chapter 63):
+  HTTPS only and secure cookies.
 - Planned (Chapter 63): deployment review of the admin
   path, staff accounts, and access logs.
 - Planned (Chapter 63): the superuser password is used

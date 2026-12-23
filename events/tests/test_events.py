@@ -33,8 +33,9 @@ from events.models import (
 )
 from audit.models import AuditEvent
 from config.helpers import (
-    SAI_PASSWORD, admin_url, as_sent, event_form, in_group,
-    outcome, remove_selected, save_event,
+    SAI_PASSWORD, admin_url, as_sent, confirm_email,
+    event_form, in_group, outcome, remove_selected,
+    save_event, staff_sign_in,
 )
 from registrations.models import Registration
 
@@ -786,7 +787,7 @@ class EventAdminTests(TestCase):
         )
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
         self.url = admin_url(Event, 'change',
                              self.workshop.pk)
 
@@ -836,7 +837,8 @@ class EventAdminTests(TestCase):
 
     def test_registrations_are_read_only_history(self):
         # Six: the questions inline is one more (Chapter 38).
-        with self.assertNumQueries(6):
+        # Seven: the staff gate's authenticator (Chapter 59).
+        with self.assertNumQueries(7):
             response = self.client.get(self.url)
         self.assertContains(response, 'sai@example.org')
         self.assertNotContains(
@@ -902,7 +904,7 @@ class OrganizerAssignmentAdminTests(TestCase):
         cls.sai.groups.add(organizers)
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
 
     def add(self, member=None):
         """Assign member, Sai by default, in the admin."""
@@ -949,7 +951,8 @@ class OrganizerAssignmentAdminTests(TestCase):
                 event=save_event(title=title),
                 member=self.sai,
             )
-        with self.assertNumQueries(5):
+        # One is the staff gate's authenticator (Chapter 59).
+        with self.assertNumQueries(6):
             self.client.get(
                 admin_url(OrganizerAssignment, 'changelist')
             )
@@ -1610,7 +1613,7 @@ class CapacityTests(TestCase):
         self.assertFormError(form, 'capacity', BELOW)
 
     def test_the_admin_refuses_it_too(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
         response = self.client.post(
             admin_url(Event, 'change', self.clinic.pk),
             event_form(self.clinic, capacity=1),
@@ -1759,7 +1762,7 @@ class AbsoluteUrlTests(TestCase):
         boss.is_staff = boss.is_superuser = True
         boss.save()
         event = save_event()
-        self.client.force_login(boss)
+        staff_sign_in(self.client, boss)
         response = self.client.get(
             admin_url(Event, 'change', event.pk)
         )
@@ -2360,10 +2363,10 @@ class SessionCookieTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.sai = User.objects.create_user(
+        cls.sai = confirm_email(User.objects.create_user(
             'sai@example.org', SAI_PASSWORD,
             display_name='Sai',
-        )
+        ))
 
     def sign_in(self, **extra):
         """Sign Sai in, with any extra form fields."""
@@ -3287,7 +3290,7 @@ class EditVersionTests(TestCase):
         admin = User.objects.create_superuser(
             'admin@example.org', display_name='Admin'
         )
-        self.client.force_login(admin)
+        staff_sign_in(self.client, admin)
         opened = event_form(self.clinic, location='Room 2')
         Event.objects.filter(pk=self.clinic.pk).update(
             version=2

@@ -262,3 +262,6 @@ staticfiles/
 
 # Chapter 58: browser test traces (config/browser.py).
 traces/
+
+# Chapter 59: the export pip-audit reads (CI makes it too).
+requirements-audit.txt

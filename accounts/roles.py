@@ -21,5 +21,7 @@ GROUPS = {
         'registrations.view_registrationquestion',
         # Chapter 52: partners' webhook endpoints.
         'integrations.manage_webhooks',
+        # Chapter 59: what browsers report the CSP blocked.
+        'audit.view_cspreport',
     ],
 }

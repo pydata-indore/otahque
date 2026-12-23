@@ -64,3 +64,12 @@ A, in the integrations app.
   advise.
 - A slow partner holds a worker for up to 15 seconds per
   try.
+
+## Update, Chapter 59
+
+The first consequence above is superseded by ADR-011:
+webhook secrets are stored encrypted with
+OTAHQUE_ENCRYPTION_KEYS, in a column widened to 200, and
+rotate_encryption_key moves them to a new key. Reading the
+table no longer gives the secrets; the table with the key
+still does.

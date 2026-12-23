@@ -61,18 +61,40 @@ class BrowserMixin:
         os.environ.pop('DJANGO_ALLOW_ASYNC_UNSAFE', None)
 
     def setUp(self):
-        """Start with no pages open."""
+        """Start with no pages open and no CSP messages."""
         super().setUp()
         self.contexts = []
+        self.csp_messages = []
 
     def new_page(self):
-        """Return a page in a new context, traced."""
+        """Return a page in a new context, traced.
+
+        Chapter 59: every message the browser prints about
+        the Content Security Policy is kept, and tearDown
+        fails the test if there is one.
+        """
         context = self.browser.new_context()
         context.tracing.start(screenshots=True, snapshots=True)
         self.contexts.append(context)
         page = context.new_page()
         page.set_default_timeout(10_000)
+        page.on('console', self.keep_csp_message)
         return page
+
+    def keep_csp_message(self, message):
+        """Keep a console message if it is about the CSP.
+
+        A blocked data: address can be thousands of
+        characters long, so only its start and the
+        directive it broke are kept.
+        """
+        text = message.text
+        if 'Content Security Policy' in text:
+            if len(text) > 200:
+                start = text[:50]
+                text = start + ' ... ' + text[
+                    text.index('violates'):]
+            self.csp_messages.append(text)
 
     def sign_in(self, page, email, password):
         """Sign in on page through the sign-in form."""
@@ -93,6 +115,8 @@ class BrowserMixin:
             context.tracing.stop(path=TRACES / name)
             context.close()
         super().tearDown()
+        self.assertEqual(self.csp_messages, [],
+                         'The browser reported CSP violations.')
 
 
 @tag('browser')

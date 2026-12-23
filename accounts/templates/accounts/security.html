@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# Chapter 59: each way to sign in, its state in words, #}
+{# and the one thing to do about it.                   #}
+
+{% block title %}Account security | Otahque{% endblock %}
+
+{% block content %}
+  <h1>Account security</h1>
+  <p>How you sign in to Otahque, and how to change it.</p>
+  <ul class="security-list">
+    {% for method in methods %}
+      <li>
+        <div>
+          <h2>{{ method.name }}</h2>
+          <p class="text-sm">{{ method.about }}</p>
+        </div>
+        <strong class="security-state {{ method.tone }}">
+          {{ method.state }}</strong>
+        <a href="{{ method.url }}" class="btn btn-sm">
+          {{ method.action }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

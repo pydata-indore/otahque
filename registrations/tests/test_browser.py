@@ -6,7 +6,9 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from config.browser import BrowserTestCase
-from config.helpers import SAI_PASSWORD, in_group, save_event
+from config.helpers import (
+    SAI_PASSWORD, confirm_email, in_group, save_event,
+)
 from events.models import OrganizerAssignment
 from registrations.models import Registration
 
@@ -62,7 +64,9 @@ class DoorJourneyTests(BrowserTestCase):
     def test_check_in_by_name(self):
         event = save_event(
             starts_at=timezone.now() - timedelta(minutes=10))
-        sam = in_group('sam@example.org', 'Organizers')
+        # Chapter 59: a confirmed address, to sign in.
+        sam = confirm_email(
+            in_group('sam@example.org', 'Organizers'))
         OrganizerAssignment.objects.create(event=event,
                                            member=sam)
         sai = verified('sai@example.org')

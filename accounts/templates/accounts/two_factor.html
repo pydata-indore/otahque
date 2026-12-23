@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{# Chapter 59: where the admin sends staff whose session #}
+{# has not used a second factor. One next step each.    #}
+
+{% block title %}Two-factor sign-in required |
+  Otahque{% endblock %}
+
+{% block content %}
+  <section class="problem-card gate"
+           aria-labelledby="gate">
+    <h1 id="gate">Two-factor sign-in required</h1>
+    <p>The admin opens only when you have signed in with
+      a code from an authenticator app as well as your
+      password. Nothing else on Otahque changes.</p>
+    {# The state is a word as well as a colour. #}
+    <ol class="gate-steps">
+      {% if has_authenticator %}
+        <li class="done"><span>Done</span>
+          Set up an authenticator app.</li>
+        <li class="now"><span>Next</span>
+          Confirm with a code from it.</li>
+      {% else %}
+        <li class="now"><span>Next</span>
+          Set up an authenticator app.</li>
+        <li><span>Then</span>
+          Confirm with a code from it.</li>
+      {% endif %}
+    </ol>
+    <p class="problem-actions">
+      {% if has_authenticator %}
+        <a href="{{ confirm_url }}" class="btn btn-primary">
+          Confirm with a code</a>
+      {% else %}
+        <a href="{% url 'mfa_activate_totp' %}"
+           class="btn btn-primary">Set up an authenticator
+          app</a>
+      {% endif %}
+      <a href="{% url 'accounts:profile' %}"
+         class="btn btn-ghost">Back to your profile</a></p>
+  </section>
+{% endblock %}

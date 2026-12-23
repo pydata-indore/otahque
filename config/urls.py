@@ -8,14 +8,14 @@ from django.views.generic import TemplateView
 
 from api import pages as api_pages
 from api import views as api_views
+from audit import views as audit_views
 
 from . import views
 
-admin.site.site_header = 'Otahque administration'
-admin.site.site_title = 'Otahque admin'
-admin.site.index_title = 'Community data'
 # Staff sign in through allauth's page, with its limits and
 # two-factor sign-in; the admin's own form is never used.
+# Since Chapter 59, admin.site is Otahque's own site
+# (config/admin.py), which also asks for a second factor.
 admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
@@ -41,6 +41,9 @@ urlpatterns = [
             template_name='robots.txt',
             content_type='text/plain; charset=utf-8',
         )), name='robots_txt'),
+    # Chapter 59: browsers' reports of what the CSP blocked.
+    path('csp-report/', audit_views.csp_report,
+         name='csp_report'),
 ]
 
 # Chapter 57: the debug toolbar's pages, only when it is on.

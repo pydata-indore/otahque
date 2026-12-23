@@ -5,7 +5,9 @@ from django.test import TestCase, override_settings
 
 from api.serializers import EventSerializer
 from api.tests.test_mine import ready
-from config.helpers import admin_url, event_form, in_group
+from config.helpers import (
+    admin_url, event_form, in_group, staff_sign_in,
+)
 from events.models import Event
 from events.tests.test_tasks import QUEUE_ONLY, enqueued
 from integrations.models import WebhookDelivery
@@ -92,7 +94,7 @@ class AdminEditTests(TestCase):
         hook = endpoint()
         event = ready(title='Clinic',
                       status=Event.Status.PUBLISHED)
-        self.client.force_login(root)
+        staff_sign_in(self.client, root)
         self.client.post(admin_url(Event, 'change', event.pk),
                          event_form(event, title='Renamed'))
         event.refresh_from_db()

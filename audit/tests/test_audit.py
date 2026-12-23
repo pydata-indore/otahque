@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
+from config.helpers import staff_sign_in
 
 from audit.models import AuditEvent, record
 
@@ -47,7 +48,7 @@ class AuditEventTests(TestCase):
 
     def test_the_admin_page_is_view_only(self):
         row = record(self.sam, Action.VIEW_EVENT)
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
         name = 'admin:audit_auditevent'
         listing = self.client.get(
             reverse(f'{name}_changelist')
