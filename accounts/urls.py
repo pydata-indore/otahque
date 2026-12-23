@@ -10,4 +10,12 @@ urlpatterns = [
          name='profile'),
     path('accounts/profile/photo/',
          views.ProfilePhotoView.as_view(), name='photo'),
+    # Chapter 59: each way to sign in, and its state.
+    path('accounts/security/', views.security,
+         name='security'),
+    # Chapter 59: where the admin sends staff who have not
+    # used a second factor in this session.
+    path('accounts/two-factor-required/',
+         views.two_factor_required,
+         name='two_factor_required'),
 ]

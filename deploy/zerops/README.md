@@ -21,11 +21,18 @@ It needs the code from Chapter 54 on: Daphne serves it.
 2. On the `app` service, add two **secret variables**:
    - `DJANGO_SECRET_KEY`: a new key (`uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`).
    - `DJANGO_ADMIN_URL`: a path that is hard to guess, ending in `/`.
+   - `OTAHQUE_ENCRYPTION_KEYS` (needed from Chapter 59): a Fernet key
+     (`uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`).
+     Set it before deploying, and keep a copy outside Zerops. Without
+     it Django does not start; see `docs/runbooks/encryption-keys.md`.
    - `OTAHQUE_DEMO_PASSWORD` (optional): the password the sample members
      sign in with. Leave it out and they cannot sign in.
 3. Connect the `app` service to this repository and branch, then deploy.
 4. Open the `zerops.app` subdomain. The event list shows the sample events.
-5. For a domain of your own, such as `app.otahque.tech`: add it to the
+5. From Chapter 59 the admin needs a confirmed email address and an
+   authenticator app. For a staff account made with `createsuperuser`,
+   run `manage.py verify_staff_email` first.
+6. For a domain of your own, such as `app.otahque.tech`: add it to the
    service in Zerops, then set the variable `DEMO_URL` to
    `https://app.otahque.tech` in the GUI. The `zerops.app` address keeps
    working too, and links in emails use `DEMO_URL`.

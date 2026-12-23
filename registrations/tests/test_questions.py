@@ -9,7 +9,9 @@ from django.utils import timezone
 
 from accounts.models import Profile, User
 from audit.models import AuditEvent
-from config.helpers import admin_url, as_sent, in_group
+from config.helpers import (
+    admin_url, as_sent, in_group, staff_sign_in,
+)
 from events.models import REASONS, Event
 from registrations.forms import DetailsForm
 from registrations.models import Registration
@@ -539,7 +541,7 @@ class AdminTests(TestCase):
              cancellation_deadline=past)
 
     def setUp(self):
-        self.client.force_login(self.admin)
+        staff_sign_in(self.client, self.admin)
 
     def test_questions_are_shown_read_only(self):
         page = self.client.get(
@@ -551,7 +553,7 @@ class AdminTests(TestCase):
     def test_administrators_see_them_too(self):
         soni = in_group('soni@example.org', 'Administrators',
                         is_staff=True)
-        self.client.force_login(soni)
+        staff_sign_in(self.client, soni)
         page = self.client.get(
             admin_url(Event, 'change', self.event.pk)
         )

@@ -16,6 +16,18 @@ the commit you tag; a box you cannot tick stops the release.
 - [ ] docs/acceptance/M2.md matches what was tested, its
       known limits included.
 
+## Security (Chapter 59)
+
+- [ ] `uv run python manage.py check --database default`
+      names no staff member (otahque.W007).
+- [ ] `check --deploy`, with the release's settings: each
+      finding fixed, or placed in
+      docs/security/risk-register.md.
+- [ ] CI's pip-audit and npm audit passed, or each finding
+      is in docs/security/audit-exceptions.md.
+- [ ] OTAHQUE_ENCRYPTION_KEYS is set where the release
+      runs, before migrate, and a copy is kept elsewhere.
+
 ## UI, at 390 and 1280 pixels wide
 
 On the event list, an event page, My registrations, and the

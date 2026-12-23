@@ -21,11 +21,12 @@ from rest_framework.permissions import AllowAny
 
 from config.helpers import save_event
 
-# The pages anyone may open, signed in or not.
+# The pages anyone may open, signed in or not. Chapter 59:
+# browsers post CSP reports with no session.
 PUBLIC = {'events:home', 'events:about', 'events:list',
           'events:detail', 'media', 'developers',
           'api:event_list', 'api:event_detail', 'api:openapi',
-          'api:not_found', 'robots_txt'}
+          'api:not_found', 'robots_txt', 'csp_report'}
 
 
 def own_pages():

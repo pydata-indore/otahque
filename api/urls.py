@@ -1,6 +1,8 @@
 """Addresses of the API, under /api/v1/ (Chapters 47 to 51)."""
 from django.conf import settings
 from django.urls import path
+from django.utils.csp import CSP
+from django.views.decorators.csp import csp_override
 from drf_spectacular.views import SpectacularSwaggerView
 from rest_framework.routers import SimpleRouter
 
@@ -26,9 +28,16 @@ urlpatterns = [
 # by Swagger UI from openapi.yaml; while developing only,
 # like DRF's browsable pages.
 if settings.DEBUG:
+    # Chapter 59: Swagger UI's page has an inline script and
+    # style, so it alone gets a looser policy.
+    looser = settings.CSP_POLICY | {
+        'script-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+        'style-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+    }
+    docs = SpectacularSwaggerView.as_view(
+        url_name='api:openapi')
     urlpatterns.append(path(
-        'docs/', SpectacularSwaggerView.as_view(
-            url_name='api:openapi'), name='docs'))
+        'docs/', csp_override(looser)(docs), name='docs'))
 
 urlpatterns += [
     # Last: anything else under /api/v1/ is a 404 in JSON,

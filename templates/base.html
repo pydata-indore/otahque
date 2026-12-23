@@ -19,25 +19,10 @@
   {# flashing; the page's script removes it. "js" folds #}
   {# the phone menu before the first paint, so the page  #}
   {# does not jump; without site.js it unfolds again.    #}
-  <script>
-    document.documentElement.classList.add('js');
-    addEventListener('load', () => {
-      const root = document.documentElement;
-      if (!root.dataset.ready) {
-        root.classList.remove('js');
-      }
-    });
-    try {
-      const theme = localStorage.getItem('otahque-theme');
-      if (theme === 'otahque' || theme === 'otahque-dark') {
-        document.documentElement.dataset.theme = theme;
-      }
-    } catch (error) {}
-    if (matchMedia('(prefers-reduced-motion: no-preference)')
-        .matches) {
-      document.documentElement.classList.add('motion');
-    }
-  </script>
+  {# A file, not inline: the content security policy     #}
+  {# (Chapter 59) runs no inline script. It has no       #}
+  {# "defer", so it runs before the first paint.         #}
+  <script src="{% static 'otahque/theme.js' %}"></script>
   <link rel="icon" type="image/svg+xml"
         href="{% static 'otahque/favicon.svg' %}">
   {# The two faces every page uses, fetched early. #}

@@ -9,6 +9,8 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
+from config.fields import EncryptedCharField
+
 # How long the old secret still signs after a rotation, so
 # a partner can change secrets without missing a message.
 OVERLAP = timedelta(hours=24)
@@ -51,17 +53,19 @@ class WebhookEndpoint(models.Model):
     """A partner's address, told when events change.
 
     Administrators add, rotate, and turn endpoints off on
-    the Webhooks page. The secret is kept as written, since
-    every message is signed with it.
+    the Webhooks page. Every message is signed with the
+    secret, so it must be read back: since Chapter 59 it is
+    stored encrypted, not hashed (ADR-011).
     """
 
     url = models.URLField(max_length=500)
     description = models.CharField(max_length=100)
     kinds = models.JSONField(default=list)
-    secret = models.CharField(max_length=60,
-                              default=new_secret)
-    previous_secret = models.CharField(max_length=60,
-                                       blank=True)
+    # A 50-character secret is a 164-character token.
+    secret = EncryptedCharField(max_length=200,
+                                default=new_secret)
+    previous_secret = EncryptedCharField(max_length=200,
+                                         blank=True)
     previous_until = models.DateTimeField(null=True,
                                           blank=True)
     active = models.BooleanField(default=True)

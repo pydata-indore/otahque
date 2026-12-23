@@ -67,6 +67,9 @@ jobs:
             echo "DJANGO_SECRET_KEY=$key"
             echo "DJANGO_DEBUG=True"
             echo "DJANGO_ALLOWED_HOSTS="
+            # Chapter 59: a Fernet key for this run only.
+            enc=$(openssl rand -base64 32 | tr '+/' '-_')
+            echo "OTAHQUE_ENCRYPTION_KEYS=$enc"
             echo "DB_ENGINE=django.db.backends.postgresql"
             echo "DB_NAME=otahque"
             echo "DB_USER=otahque"
@@ -74,6 +77,28 @@ jobs:
             echo "DB_HOST=localhost"
             echo "DB_PORT=5432"
           } > .env
+
+      # Chapter 59: the npm packages too, for npm audit and
+      # the test that compares the served htmx file.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.13.0"
+
+      - name: Install the npm packages
+        run: npm ci
+
+      # Chapter 59: stop on any known vulnerability. Each
+      # exception is a --ignore-vuln line, recorded in
+      # docs/security/audit-exceptions.md first.
+      - name: Audit the Python packages
+        run: |
+          uv export --frozen --format requirements-txt \
+            --no-emit-project -o requirements-audit.txt
+          uv run pip-audit --strict --disable-pip \
+            -r requirements-audit.txt
+
+      - name: Audit the npm packages
+        run: npm audit --audit-level=low
 
       # The tests copy this database, so text sorts as it does
       # in Otahque's own (Chapter 32).

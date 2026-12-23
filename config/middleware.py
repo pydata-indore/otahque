@@ -6,6 +6,9 @@ from contextvars import ContextVar
 from asgiref.sync import (
     iscoroutinefunction, markcoroutinefunction,
 )
+from django.middleware.csp import (
+    ContentSecurityPolicyMiddleware)
+from django.utils.csp import CSP
 from django.utils.deprecation import MiddlewareMixin
 
 from .caches import CacheUnavailable
@@ -135,3 +138,21 @@ class BusyMiddleware(MiddlewareMixin):
         logger.error('Cache %s is unavailable; answered 503.',
                      exception)
         return busy(request)
+
+
+class CSPMiddleware(ContentSecurityPolicyMiddleware):
+    """Django's CSP, and where browsers send reports (59).
+
+    The policy's report-to names an endpoint, csp; the
+    Reporting-Endpoints header says where it is. Browsers
+    that know only report-uri use the policy's address.
+    """
+
+    def process_response(self, request, response):
+        """Add the policy, then the reporting endpoint."""
+        response = super().process_response(request, response)
+        if (CSP.HEADER_ENFORCE in response
+                or CSP.HEADER_REPORT_ONLY in response):
+            response.headers.setdefault(
+                'Reporting-Endpoints', 'csp="/csp-report/"')
+        return response

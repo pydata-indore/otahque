@@ -44,11 +44,13 @@ class ThemeTests(TestCase):
     def test_the_head_applies_a_saved_theme_first(self):
         page = self.client.get(reverse('events:list'))
         html = page.content.decode()
-        self.assertIn("localStorage.getItem('otahque-theme')",
-                      html)
         # Before the stylesheet, so the first paint is right.
-        self.assertLess(html.index('otahque-theme'),
+        self.assertLess(html.index('otahque/theme.js'),
                         html.index('otahque/site.css'))
+        # Chapter 59: a file, as the policy runs no inline code.
+        script = Path(finders.find('otahque/theme.js'))
+        self.assertIn("localStorage.getItem('otahque-theme')",
+                      script.read_text(encoding='utf-8'))
 
     def test_the_switch_needs_the_script(self):
         page = self.client.get(reverse('events:list'))

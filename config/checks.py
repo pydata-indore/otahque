@@ -5,7 +5,9 @@
 # the command a release runs (Chapter 63): they describe
 # production settings, which a laptop and the tests do
 # not have.
+from allauth.account.models import EmailAddress
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache.backends.db import DatabaseCache
 from django.core.checks import Error, Tags, Warning, register
 from django.db import connections
@@ -117,3 +119,33 @@ def check_cache_tables(app_configs, databases=None,
                     id='otahque.E006',
                 ))
     return errors
+
+
+@register(Tags.database)
+def check_staff_emails(app_configs, databases=None,
+                       **kwargs):
+    """Warn about staff without a verified email (59).
+
+    allauth sets up an authenticator only for a verified
+    address, and the admin needs one. createsuperuser
+    makes no email row, so its accounts start here.
+    """
+    if not databases:
+        return []
+    warnings = []
+    for alias in databases:
+        tables = connections[alias].introspection.table_names()
+        if EmailAddress._meta.db_table not in tables:
+            continue  # not migrated yet
+        staff = get_user_model().objects.using(alias).filter(
+            is_staff=True, is_active=True,
+        ).exclude(emailaddress__verified=True)
+        for user in staff.order_by('email'):
+            warnings.append(Warning(
+                f'Staff member {user.email} has no verified '
+                'email address, so cannot use the admin.',
+                hint='Run: python manage.py '
+                     f'verify_staff_email {user.email}',
+                id='otahque.W007',
+            ))
+    return warnings
