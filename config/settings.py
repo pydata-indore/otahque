@@ -167,6 +167,10 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     # Chapter 50: forget a request's API token when it ends.
     'audit.middleware.CredentialMiddleware',
+    # Chapter 58: the busy page when a strict cache fails.
+    # process_exception runs bottom up, so it is last, the
+    # first to see a view's exception.
+    'config.middleware.BusyMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -531,18 +535,25 @@ REST_FRAMEWORK = {
 # throttles count in their own table, so their many keys
 # can never push a security record out. Over MAX_ENTRIES, a
 # cache deletes its expired entries, then a third of the
-# rest. Chapter 62 moves both to Redis, still kept apart.
+# rest. Chapter 58: each cache chooses how it fails
+# (config/caches.py). 'default' and 'throttles' are strict:
+# without them, the busy page. 'pages' keeps what can be
+# made again, so a failure there is a miss. Chapter 62
+# moves all three to Redis, still kept apart.
 CACHES = {
     'default': {
-        'BACKEND': (
-            'django.core.cache.backends.db.DatabaseCache'),
+        'BACKEND': 'config.caches.StrictDatabaseCache',
         'LOCATION': 'otahque_cache',
         'OPTIONS': {'MAX_ENTRIES': 100_000},
     },
     'throttles': {
-        'BACKEND': (
-            'django.core.cache.backends.db.DatabaseCache'),
+        'BACKEND': 'config.caches.StrictDatabaseCache',
         'LOCATION': 'otahque_throttles',
+        'OPTIONS': {'MAX_ENTRIES': 100_000},
+    },
+    'pages': {
+        'BACKEND': 'config.caches.ForgivingDatabaseCache',
+        'LOCATION': 'otahque_pages',
         'OPTIONS': {'MAX_ENTRIES': 100_000},
     },
 }

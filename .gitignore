@@ -259,3 +259,6 @@ media/
 
 # collectstatic output (the Zerops demo).
 staticfiles/
+
+# Chapter 58: browser test traces (config/browser.py).
+traces/

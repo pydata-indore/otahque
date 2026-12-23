@@ -3,14 +3,20 @@
 # Runs Django's system checks, the migration check, and the
 # whole test suite, in that order. It stops at the first
 # check that fails and exits with that check's code, so CI
-# marks the run as failed.
+# marks the run as failed. Since Chapter 58 the tests run
+# twice: all but the browser tests in parallel, then the
+# browser tests one after another, because a parallel test
+# process may not start the server process Channels' live
+# server needs.
 import subprocess
 import sys
 
 CHECKS = [
     ['manage.py', 'check'],
     ['manage.py', 'makemigrations', '--check', '--dry-run'],
-    ['manage.py', 'test', '--parallel'],
+    ['manage.py', 'test', '--parallel',
+     '--exclude-tag', 'browser'],
+    ['manage.py', 'test', '--tag', 'browser'],
 ]
 
 

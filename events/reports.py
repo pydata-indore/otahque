@@ -3,7 +3,7 @@
 # administrators see every event, as numbers only. What each
 # number means, and who may see it: docs/design/reports.md.
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.core.cache import cache
+from django.core.cache import caches
 from django.db import models
 from django.utils import timezone
 from django.views.generic import ListView
@@ -76,7 +76,7 @@ class ReportView(PermissionRequiredMixin, ListView):
         """Add the totals, and the groups shown to all."""
         context = super().get_context_data(**kwargs)
         if self.everyone:
-            totals = cache.get_or_set(
+            totals = caches['pages'].get_or_set(
                 ALL_TOTALS_KEY, self.add_up, ALL_TOTALS_FOR)
         else:
             totals = self.add_up()

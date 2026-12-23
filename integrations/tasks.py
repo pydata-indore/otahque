@@ -15,6 +15,7 @@ from django.tasks import task
 from django.utils import timezone
 
 from events.models import LOCK_NOT_AVAILABLE, LOCK_TIMEOUT
+from events.tasks import STALE
 
 from . import addresses, signing
 from .models import (
@@ -58,6 +59,30 @@ def announce(event, kind):
             endpoint=endpoint, kind=kind, body=body)
         transaction.on_commit(
             lambda pk=delivery.pk: enqueue(pk))
+
+
+def requeue_stale(now):
+    """Enqueue deliveries still queued long after their time.
+
+    Chapter 58: the same sweep as Chapter 44's emails
+    (events.tasks.requeue_stale). If a worker is stopped
+    while sending, its transaction rolls back and the row
+    stays queued, but its task is gone; this finds it.
+    Return how many.
+    """
+    stale = WebhookDelivery.objects.filter(
+        status=WebhookDelivery.Status.QUEUED,
+        due_at__lt=now - STALE,
+    )
+    count = 0
+    for delivery_id in stale.values_list('pk', flat=True):
+        with transaction.atomic():
+            WebhookDelivery.objects.filter(
+                pk=delivery_id).update(due_at=now)
+            transaction.on_commit(
+                lambda pk=delivery_id: enqueue(pk))
+        count += 1
+    return count
 
 
 def enqueue(delivery_id, run_after=None):

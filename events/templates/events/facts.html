@@ -4,8 +4,10 @@
   {# all it shows: every change of the event is a new    #}
   {# version, and "Your time" depends on the viewer's    #}
   {# time zone. Places change without one: not cached.   #}
-  {% get_current_timezone as zone %}
-  {% cache 86400 event-facts event.id event.version zone %}
+  {# Chapter 58: kept in 'pages', where a failure is a   #}
+  {# miss, not a 500.                                     #}
+  {% get_current_timezone as tz %}
+  {% cache 86400 facts event.id event.version tz using="pages" %}
   {% with format="l j F Y, H:i T" %}
   <dt>Starts</dt>
   <dd>{% include "events/when.html" %}</dd>

@@ -1,7 +1,7 @@
 """What the event page keeps in the cache (Chapter 57)."""
 from datetime import UTC, datetime
 
-from django.core.cache import cache
+from django.core.cache import caches
 from django.core.cache.utils import make_template_fragment_key
 from django.test import TestCase, override_settings
 
@@ -12,7 +12,7 @@ from registrations.models import Registration
 NOT_CACHED = {
     name: {'BACKEND': 'django.core.cache.backends.dummy.'
                       'DummyCache'}
-    for name in ('default', 'throttles')}
+    for name in ('default', 'throttles', 'pages')}
 
 
 class FactsTests(TestCase):
@@ -40,9 +40,10 @@ class FactsTests(TestCase):
 
     def test_the_facts_are_kept(self):
         self.page()
-        key = make_template_fragment_key('event-facts', [
+        key = make_template_fragment_key('facts', [
             self.event.id, self.event.version, 'UTC'])
-        self.assertIn('Leeds Central', cache.get(key))
+        self.assertIn('Leeds Central',
+                      caches['pages'].get(key))
 
     def test_a_changed_event_shows_new_facts_at_once(self):
         self.assertContains(self.page(), 'Leeds Central')

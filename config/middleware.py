@@ -6,6 +6,11 @@ from contextvars import ContextVar
 from asgiref.sync import (
     iscoroutinefunction, markcoroutinefunction,
 )
+from django.utils.deprecation import MiddlewareMixin
+
+from .caches import CacheUnavailable
+
+logger = logging.getLogger('otahque.cache')
 
 # The id of the request being handled, read by log records.
 current_id = ContextVar('request_id', default='-')
@@ -110,3 +115,23 @@ class RequestIDFilter(logging.Filter):
         """Copy the current id onto the record; keep it."""
         record.request_id = current_id.get()
         return True
+
+
+class BusyMiddleware(MiddlewareMixin):
+    """Turn an unavailable strict cache into the busy page.
+
+    Without it, CacheUnavailable is a 500 like any other
+    error. MiddlewareMixin makes it work under both kinds
+    of server (Chapter 53).
+    """
+
+    def process_exception(self, request, exception):
+        """Answer 503 for CacheUnavailable; else, nothing."""
+        if not isinstance(exception, CacheUnavailable):
+            return None
+        # Imported here: the settings load this module for
+        # its log filter, before the models are ready.
+        from .views import busy
+        logger.error('Cache %s is unavailable; answered 503.',
+                     exception)
+        return busy(request)

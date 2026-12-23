@@ -6,14 +6,48 @@ from django.contrib.auth.decorators import (
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import default_storage
 from django.http import (
-    FileResponse, Http404, HttpResponseServerError,
+    FileResponse, Http404, HttpResponse,
+    HttpResponseServerError,
 )
 from django.shortcuts import get_object_or_404
 from django.template import loader
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_safe
 
 from accounts.models import Profile
+from api.problems import problem
 from events.models import Event, EventPhoto
+
+
+# Seconds a busy client is asked to wait (Chapter 58).
+BUSY_RETRY_AFTER = 60
+
+
+def busy(request):
+    """Answer 503 when a strict cache is unavailable.
+
+    Rendered without a RequestContext, as the 500 page is.
+    An API client gets problem details instead of a page.
+    Retry-After says when to try again; the page's link
+    asks again for the same address, if it is this site's.
+    """
+    if request.path.startswith('/api/'):
+        response = problem(
+            503, 'Otahque is busy. Nothing was changed. '
+                 'Try again in a minute.')
+    else:
+        again = request.get_full_path()
+        if not url_has_allowed_host_and_scheme(
+                again, allowed_hosts=None):
+            again = '/'
+        template = loader.get_template('503.html')
+        response = HttpResponse(template.render({
+            'site_name': settings.SITE_NAME,
+            'request_id': getattr(request, 'id', ''),
+            'again': again,
+        }), status=503)
+    response['Retry-After'] = str(BUSY_RETRY_AFTER)
+    return response
 
 
 def server_error(request):
