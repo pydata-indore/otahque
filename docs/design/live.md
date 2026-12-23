@@ -32,15 +32,15 @@ every 30 seconds. Announcements still arrive by email.
 One event page open in up to 300 browsers at once, on
 one server process. A community report of about 200
 connections on a small server is an anecdote, not
-evidence. Chapter 66 measures it.
+evidence. Chapter 67 measures it.
 
-## Topology, now and at Chapter 62
+## Topology, now and at Chapter 63
 
 Now: one process, Daphne's `runserver`, and the
 in-memory channel layer, which reaches only consumers in
 the same process; a second process does not hear the
 first's messages.
 
-Chapter 62: more than one server process, all using a
+Chapter 63: more than one server process, all using a
 Redis channel layer (`channels_redis`), behind a proxy
 that passes WebSocket upgrades through.

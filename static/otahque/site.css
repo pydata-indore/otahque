@@ -6530,6 +6530,17 @@
   .problem-card.check-email {
     border-left-color: var(--color-info);
   }
+  .problem-card.expired {
+    border-left-color: var(--color-info);
+  }
+  .problem-reason {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--color-base-300);
+    border-radius: var(--radius-field);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
   .security-list {
     display: grid;
     gap: 0.75rem;

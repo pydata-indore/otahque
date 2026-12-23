@@ -24,8 +24,8 @@ HTTPS.
   Set by: SecurityMiddleware.
   Why: Another site's window cannot reach ours.
 - Strict-Transport-Security: not yet.
-  Set by: Chapter 63.
+  Set by: Chapter 64.
   Why: Needs HTTPS first.
 - Set-Cookie ... Secure: not yet.
-  Set by: Chapter 63.
+  Set by: Chapter 64.
   Why: Needs HTTPS first.

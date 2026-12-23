@@ -421,6 +421,16 @@ class SignInTests(TestCase):
         self.assertNotIn('_auth_user_id',
                          self.client.session)
 
+    def test_next_to_another_site_is_ignored(self):
+        # Chapter 60: no open redirect after signing in.
+        response = self.client.post(
+            '/accounts/login/?next=https://elsewhere.example/',
+            {'login': 'sai@example.org', 'password': PASSWORD})
+        self.assertRedirects(
+            response, reverse('accounts:profile'),
+            fetch_redirect_response=False,
+        )
+
 
 def signup_data(**changes):
     """Return what the sign-up page sends."""

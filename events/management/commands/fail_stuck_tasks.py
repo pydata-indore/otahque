@@ -5,7 +5,7 @@ RUNNING. If the worker is stopped while running it, by a
 restart or a crash, nothing changes that mark again. This
 command finds tasks running far longer than any Otahque
 task takes, and marks them failed, so the admin shows
-them and Chapter 65 can count them. It never runs them
+them and Chapter 66 can count them. It never runs them
 again: the email or webhook they were sending is still
 queued in its own row, and send_due_reminders enqueues
 it again, sent at most once.

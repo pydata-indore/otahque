@@ -1,7 +1,7 @@
 """Error pages that name the request's reference (Chapter 39)."""
 import logging
 
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.test.utils import override_settings
 from django.urls import path, reverse
 
@@ -73,6 +73,47 @@ class ProblemPageTests(TestCase):
                             status_code=403)
 
 
+class FormExpiredPageTests(TestCase):
+    """The 403 page for a refused form (Chapter 60)."""
+
+    def setUp(self):
+        self.browser = Client(enforce_csrf_checks=True)
+        self.browser.force_login(
+            User.objects.create_user(
+                'sai@example.org', display_name='Sai'))
+
+    def refused(self, **headers):
+        """POST the profile form without its token."""
+        return self.browser.post(
+            reverse('accounts:profile'),
+            {'display_name': 'Sai'}, headers=headers)
+
+    def test_it_explains_and_reopens_the_form(self):
+        page = self.refused(
+            referer='http://testserver/accounts/profile/')
+        self.assertContains(page, 'This form has expired',
+                            status_code=403)
+        self.assertContains(
+            page, 'href="http://testserver/accounts/profile/"',
+            status_code=403)
+        self.assertNotContains(page, 'developing',
+                               status_code=403)
+
+    def test_another_sites_page_gets_no_link(self):
+        page = self.refused(
+            referer='https://elsewhere.example/form/')
+        self.assertNotContains(page, 'elsewhere',
+                               status_code=403)
+        self.assertNotContains(page, 'Open the form again',
+                               status_code=403)
+
+    @override_settings(DEBUG=True)
+    def test_the_reason_only_while_developing(self):
+        page = self.refused()
+        self.assertContains(page, 'CSRF cookie not set',
+                            status_code=403)
+
+
 class BusyPageTests(TestCase):
     """The 503 page (Chapter 58): wait, then the same page."""
 
@@ -97,3 +138,15 @@ class BusyPageTests(TestCase):
                             status_code=503)
         self.assertNotContains(page, 'elsewhere',
                                status_code=503)
+
+
+class BadRequestPageTests(TestCase):
+    """The 400 page (Chapter 60): an untrusted request."""
+
+    def test_an_unknown_host_gets_the_page(self):
+        page = self.client.get(
+            '/', headers={'host': 'elsewhere.example'})
+        self.assertContains(page, 'could not read this',
+                            status_code=400)
+        self.assertContains(page, page['X-Request-ID'],
+                            status_code=400)

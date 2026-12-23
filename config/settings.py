@@ -145,7 +145,7 @@ INSTALLED_APPS = [
 
 # Chapter 54: how consumers in one process reach each other.
 # The in-memory layer works only within one process, which
-# is enough for runserver and tests; Chapter 62 runs Redis.
+# is enough for runserver and tests; Chapter 63 runs Redis.
 CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels.layers.InMemoryChannelLayer',
@@ -257,7 +257,7 @@ try:
             # lend them to requests (psycopg's pool), so a
             # request no longer opens its own. A pool needs
             # CONN_MAX_AGE 0, the default; its size is set
-            # with the server's workers in Chapter 62.
+            # with the server's workers in Chapter 63.
             'OPTIONS': {'pool': True},
         }
     }
@@ -337,7 +337,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # Uploaded pictures (Chapter 42). Files are kept under
 # MEDIA_ROOT and served only by config.views.media, which
 # decides for each file who may see it; object storage
-# replaces the default storage in Chapter 63.
+# replaces the default storage in Chapter 64.
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 STORAGES = {
@@ -358,7 +358,7 @@ STORAGES = {
 # start it, and set DJANGO_MAILER=mailpit in .env. Without
 # it, the console prints each message instead. smtp sends
 # through a real provider, every detail from the
-# environment (#141; config/mailers.py). Chapter 63 sets
+# environment (#141; config/mailers.py). Chapter 64 sets
 # the provider up.
 MAILERS = mailers(
     lambda name, default: config(name, default=default)
@@ -568,7 +568,7 @@ REST_FRAMEWORK = {
     },
     # Visitors are counted by REMOTE_ADDR. 0 means no proxy
     # sets X-Forwarded-For; DRF's default, None, would trust
-    # whatever address a client claims. Chapter 63 sets it.
+    # whatever address a client claims. Chapter 64 sets it.
     'NUM_PROXIES': 0,
     # Chapter 49: how each view describes itself.
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
@@ -602,6 +602,11 @@ CSP_POLICY = {
 }
 SECURE_CSP = CSP_POLICY
 
+# Chapter 60: a form refused for its CSRF token gets
+# Otahque's page, which says what to do, instead of
+# Django's page for developers.
+CSRF_FAILURE_VIEW = 'config.views.csrf_failure'
+
 # Chapter 57: Django's cache, in PostgreSQL, shared by every
 # process (docs/design/caching.md). allauth keeps used
 # two-factor codes and sign-in limits in 'default'; API
@@ -611,7 +616,7 @@ SECURE_CSP = CSP_POLICY
 # rest. Chapter 58: each cache chooses how it fails
 # (config/caches.py). 'default' and 'throttles' are strict:
 # without them, the busy page. 'pages' keeps what can be
-# made again, so a failure there is a miss. Chapter 62
+# made again, so a failure there is a miss. Chapter 63
 # moves all three to Redis, still kept apart.
 CACHES = {
     'default': {

@@ -1,0 +1,28 @@
+{% extends "problem.html" %}
+{# Chapter 60: config.views.csrf_failure shows this when  #}
+{# a form arrives without its CSRF token, or with an old #}
+{# one. Most often the page was open a long time.        #}
+
+{% block title %}Form expired · Otahque{% endblock %}
+{% block kind %}expired{% endblock %}
+{% block heading %}This form has expired{% endblock %}
+{% block advice %}Nothing was saved. Reload the page with
+  the form, then send it again. If this keeps happening,
+  check that your browser accepts cookies from this
+  site.{% endblock %}
+{% block more %}
+  {% if reason %}
+    <p class="problem-reason">Shown only while developing:
+      <code>{{ reason }}</code></p>
+  {% endif %}
+{% endblock %}
+{% block actions %}
+  <p class="problem-actions">
+    {% if again %}
+      <a href="{{ again }}" class="btn btn-primary">Open the
+        form again</a>
+    {% endif %}
+    <a href="{% url 'events:list' %}"
+       class="btn {{ again|yesno:'btn-ghost,btn-primary' }}">
+      Go to the events</a></p>
+{% endblock %}

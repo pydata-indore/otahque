@@ -4,7 +4,7 @@ Adds the pg_trgm and unaccent extensions, a text search
 configuration otahque_search (simple's words with accents
 removed), and the stored search column. The column is added
 to every row at once: PostgreSQL rewrites the table under an
-exclusive lock while it does (see Chapter 64 for big tables).
+exclusive lock while it does (see Chapter 65 for big tables).
 """
 from django.contrib.postgres.operations import (
     TrigramExtension, UnaccentExtension,

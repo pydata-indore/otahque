@@ -21,7 +21,7 @@ members' two-factor rows, must survive the move.
 - A: PostgreSQL 18, installed natively on each computer,
   reached through psycopg 3.
 - B: PostgreSQL in Docker now (Docker arrives in
-  Chapter 62).
+  Chapter 63).
 - C: a hosted PostgreSQL service on a free tier.
 - D: stay on SQLite and simulate the race.
 
@@ -52,12 +52,12 @@ and sessions, then checked by compare_databases.py.
 - The dump and backup files hold password hashes, phone
   numbers, and two-factor secrets: kept outside the
   project and deleted after use.
-- Chapter 33 can lock rows; Chapter 62 moves the server
-  into a container; Chapter 66 adds connection pooling.
+- Chapter 33 can lock rows; Chapter 63 moves the server
+  into a container; Chapter 67 adds connection pooling.
 
 ## Revisit
 
-At the Django 6.2 upgrade or in Chapter 62, whichever
+At the Django 6.2 upgrade or in Chapter 63, whichever
 comes first: PostgreSQL 19, once hosts and the official
 image offer it. If many readers cannot install a server,
 reconsider B.

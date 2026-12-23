@@ -25,7 +25,7 @@ class RequestIDMiddleware:
     The id goes on the request, into the X-Request-ID
     header, and into log records. It is always new: an id
     a browser sends is not trusted until our own proxy
-    sets it (Chapter 63).
+    sets it (Chapter 64).
     """
 
     # Chapter 53: one class for both kinds of server. Under

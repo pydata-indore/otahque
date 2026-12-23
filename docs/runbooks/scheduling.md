@@ -73,4 +73,4 @@ WantedBy=timers.target
   to mark tasks running over 30 minutes as failed; the
   admin's task results then show them. Their emails and
   webhooks are still queued, and send_due_reminders sends
-  them again. Chapter 62 schedules both commands.
+  them again. Chapter 63 schedules both commands.

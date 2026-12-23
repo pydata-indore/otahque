@@ -1,6 +1,6 @@
 """Delete CSP reports not seen for 30 days (Chapter 59).
 
-Usage, daily from Chapter 62's schedule:
+Usage, daily from Chapter 63's schedule:
     uv run python manage.py prune_csp_reports
 """
 from datetime import timedelta

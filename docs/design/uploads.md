@@ -20,7 +20,7 @@ gallery.
 ## Checks, in order (events/images.py)
 
 1. At most 5 MB (a validator; the web server's own limit
-   is Chapter 63's).
+   is Chapter 64's).
 2. Open the header only; refuse more pixels than Pillow's
    Image.MAX_IMAGE_PIXELS, before any pixel is decoded.
 3. JPEG, PNG, or WebP only; SVG and GIF refused.
@@ -58,7 +58,7 @@ deletes files no row names, older than an hour, with
   page if it were HTML; only re-encoded pictures are
   stored, and nosniff is sent.
 - Members' photos are personal data: retention and
-  deletion of an account's files are Chapter 65's.
+  deletion of an account's files are Chapter 66's.
 - Not handled yet: malware scanning, a web server size
-  limit (63), object storage with private buckets (63),
-  attendee photos after an event, moderated (72).
+  limit (64), object storage with private buckets (64),
+  attendee photos after an event, moderated (73).

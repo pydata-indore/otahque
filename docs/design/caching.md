@@ -29,7 +29,7 @@ transaction: a rollback removes them too. Inside a
 transaction, pages uses a savepoint, so its failure
 cannot spoil the request's own work. otahque.E006, a
 database check, names a cache whose table is missing.
-Chapter 62 moves all three caches to Redis, still kept
+Chapter 63 moves all three caches to Redis, still kept
 apart.
 
 ## What is cached
@@ -70,8 +70,8 @@ apart.
   totals; the database, shared, with throttles apart.
 - 58: the facts and the totals in pages, which forgives a
   failure; default and throttles strict, with a 503.
-- 62: everything above, in Redis.
-- 67-68: keys per community, with a prefix.
+- 63: everything above, in Redis.
+- 68-69: keys per community, with a prefix.
 
 Not Django's cache, though named alike: the browser cache,
 a QuerySet's results, HTTP cache headers, and the Channels
@@ -83,4 +83,4 @@ The all-events report took about ten seconds before
 Chapter 57, nearly all in the "returning" total over
 20,000 events; with the totals cached it takes about a
 second until they expire. The first request after expiry
-still waits: a revisit for Chapter 66's load test.
+still waits: a revisit for Chapter 67's load test.

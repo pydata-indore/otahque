@@ -4,7 +4,7 @@ Status: Drafted in Chapter 59, for review. Not approved.
 Method: the four questions of OWASP's Threat Modeling
 Cheat Sheet, with STRIDE prompts at each trust boundary.
 Scope: the code at the end of Chapter 59, on one server,
-before deployment (Chapters 62 and 63).
+before deployment (Chapters 63 and 64).
 
 ## 1. What are we working on?
 
@@ -65,16 +65,16 @@ Figure 59.1 in the book. Five boundaries:
 
 S spoofing, T tampering, R repudiation, I information
 disclosure, D denial of service, E elevation of
-privilege. R1 to R15 are in the risk register; a
+privilege. R1 to R20 are in the risk register; a
 chapter number means that chapter's control.
 
 - B1. S: a stolen password (R1); a session left open
   (R15). T: CSRF (R2). R: admin changes (R6). I: who is
   a member (R3); XSS (R4). D: a flood of CSP reports
   (R9). E: staff without a second factor (R5).
-- B2. S: a stolen token (R7). T: overposting (60). R:
+- B2. S: a stolen token (R7). T: overposting (R18). R:
   token use is audited (50). I: other members' data
-  (60). D: throttles (51). E: a token beyond its scopes
+  (R16). D: throttles (51). E: a token beyond its scopes
   (50).
 - B3. S: a fake Otahque; partners check signatures (52).
   T: a changed body; signed (52). R: delivery rows
@@ -96,5 +96,5 @@ docs/security/asvs.md maps the controls to ASVS 5.0.0.
 
 Each control has a test or says "not verified". This
 model is reviewed again when a boundary is added:
-deployment (62, 63), tenants (68), AI providers (73, 74).
+deployment (63, 64), tenants (69), AI providers (74, 75).
 It does not prove Otahque secure; Chapter 60 attacks it.

@@ -48,7 +48,7 @@ the Organizer access page.
 
 - The API (Chapter 50) needs the rules in a shared
   module (option B).
-- Communities (Chapters 67-68) make organizing rights
+- Communities (Chapters 68-69) make organizing rights
   per community.
 
 ## Update, Chapter 37
