@@ -63,6 +63,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Advanced ORM and database expressions | 55 | Synced from the book; chapter drafted |
 | Search, indexes, and query plans | 56 | Synced from the book; chapter drafted |
 | Caching and application performance | 57 | Synced from the book; chapter drafted |
+| Advanced testing and failure scenarios | 58 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

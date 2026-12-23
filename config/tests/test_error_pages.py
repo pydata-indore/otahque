@@ -8,7 +8,7 @@ from django.urls import path, reverse
 from accounts.models import User
 from config.helpers import save_event
 from config.middleware import RequestIDFilter
-from config.views import server_error
+from config.views import busy, server_error
 
 
 def broken(request):
@@ -71,3 +71,29 @@ class ProblemPageTests(TestCase):
                             status_code=403)
         self.assertContains(page, page['X-Request-ID'],
                             status_code=403)
+
+
+class BusyPageTests(TestCase):
+    """The 503 page (Chapter 58): wait, then the same page."""
+
+    def busy(self, path):
+        """Return the busy page for a GET of path."""
+        request = RequestFactory().get(path)
+        request.id = 'abc123'
+        return busy(request)
+
+    def test_it_says_wait_and_links_back(self):
+        page = self.busy('/events/?q=python')
+        self.assertContains(page, 'Otahque is busy',
+                            status_code=503)
+        self.assertContains(page, 'href="/events/?q=python"',
+                            status_code=503)
+        self.assertContains(page, 'abc123', status_code=503)
+        self.assertEqual(page['Retry-After'], '60')
+
+    def test_it_never_links_to_another_site(self):
+        page = self.busy('//elsewhere.example/')
+        self.assertContains(page, 'href="/"', count=2,
+                            status_code=503)
+        self.assertNotContains(page, 'elsewhere',
+                               status_code=503)

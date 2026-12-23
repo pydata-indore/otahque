@@ -3,7 +3,8 @@
 # (Chapter 44): Task Scheduler on Windows, cron or a systemd
 # timer elsewhere. It only queues; db_worker sends. Since
 # Chapter 46 it also closes waitlists whose registration
-# has ended.
+# has ended; since Chapter 58 it enqueues stale webhook
+# deliveries too.
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
@@ -15,6 +16,7 @@ from django.utils import timezone
 from events import emails
 from events.models import Event, reminder_fits
 from events.tasks import requeue_stale
+from integrations import tasks as webhooks
 from registrations.models import WaitlistEntry
 
 # The earliest reminder: 7 days before the start.
@@ -108,7 +110,8 @@ class Command(BaseCommand):
         """Queue, close, then report the counts."""
         now = timezone.now()
         queued = due_reminders(now)
-        again = requeue_stale(now)
+        again = (requeue_stale(now)
+                 + webhooks.requeue_stale(now))
         closed = close_waitlists(now)
         self.stdout.write(f'Queued {queued} reminders; '
                           f'enqueued {again} stale deliveries '

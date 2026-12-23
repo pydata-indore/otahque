@@ -6,7 +6,10 @@
 # production settings, which a laptop and the tests do
 # not have.
 from django.conf import settings
-from django.core.checks import Error, Warning, register
+from django.core.cache.backends.db import DatabaseCache
+from django.core.checks import Error, Tags, Warning, register
+from django.db import connections
+from django.utils.module_loading import import_string
 
 # Django's own default, from django/conf/global_settings.py.
 DJANGO_FROM_EMAIL = 'webmaster@localhost'
@@ -83,3 +86,34 @@ def check_browsable_api(app_configs, **kwargs):
              'development (config/settings.py, Chapter 49).',
         id='otahque.W005',
     )]
+
+
+@register(Tags.database)
+def check_cache_tables(app_configs, databases=None,
+                       **kwargs):
+    """Require a table for each database cache (Chapter 58).
+
+    Database checks run only when asked to look at a
+    database: manage.py check --database default, and
+    migrate, which a release runs. A missing table would
+    otherwise be found by the first member who signs in.
+    It has only the database tag: check --tag otahque,
+    which needs no database, leaves it out.
+    """
+    if not databases:
+        return []
+    errors = []
+    for alias in databases:
+        tables = connections[alias].introspection.table_names()
+        for name, cache in settings.CACHES.items():
+            backend = import_string(cache['BACKEND'])
+            if (issubclass(backend, DatabaseCache)
+                    and cache['LOCATION'] not in tables):
+                errors.append(Error(
+                    f"Cache '{name}' has no table "
+                    f"{cache['LOCATION']}.",
+                    hint='Run: python manage.py '
+                         'createcachetable',
+                    id='otahque.E006',
+                ))
+    return errors

@@ -47,6 +47,7 @@ jobs:
         sudo -n -u otahque-sandbox -- env -i
         PATH=/usr/local/bin:/usr/bin:/bin
         HOME=/home/otahque-sandbox LANG=C.UTF-8
+        PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
         .venv/bin/python
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +84,15 @@ jobs:
           psql -h localhost -U otahque -d otahque -c \
             "CREATE DATABASE otahque_template TEMPLATE template0
              LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'"
+
+      # Chapter 58: the browser tests need Chromium, in a place
+      # the sandbox user can read.
+      - name: Install Chromium for the browser tests
+        run: |
+          sudo env PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers \
+            .venv/bin/python -m playwright install \
+            --with-deps chromium
+          sudo chmod -R a+rX /opt/pw-browsers
 
       # Generated code runs as this user and cannot read the
       # job's secrets (factory/README.md, "The sandbox user").
@@ -131,6 +141,16 @@ jobs:
       # at the first that fails, as the book's CI does.
       - name: Checks, migrations, and tests (check.py)
         run: $AS_SANDBOX check.py
+
+      # Chapter 58: each browser test's trace, to open with
+      # playwright show-trace when the run failed.
+      - name: Keep the browser traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: traces/
+          if-no-files-found: ignore
 
       - name: Agent runner tests
         run: uv run python -m unittest factory/test_agent_runner.py
