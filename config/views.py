@@ -1,4 +1,4 @@
-"""Views for the whole project (Chapters 39 and 42)."""
+"""Views for the whole project (Chapters 39, 42, and 60)."""
 from django.conf import settings
 from django.contrib.auth.decorators import (
     login_not_required,
@@ -7,9 +7,9 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import default_storage
 from django.http import (
     FileResponse, Http404, HttpResponse,
-    HttpResponseServerError,
+    HttpResponseBadRequest, HttpResponseServerError,
 )
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.template import loader
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_safe
@@ -112,3 +112,38 @@ def media(request, folder, name):
     else:
         response['Cache-Control'] = 'private, no-cache'
     return response
+
+
+def csrf_failure(request, reason=''):
+    """Explain a refused form (Chapter 60): CSRF_FAILURE_VIEW.
+
+    Django calls this when a POST lacks a valid CSRF token.
+    Usually a page stayed open too long, or cookies are
+    off; rarely, another site posted. The link reopens the
+    page the form came from, if it was this site's. The
+    technical reason is shown only while developing.
+    """
+    again = request.META.get('HTTP_REFERER', '')
+    if not url_has_allowed_host_and_scheme(
+            again, allowed_hosts={request.get_host()},
+            require_https=request.is_secure()):
+        again = ''
+    return render(request, '403_csrf.html', {
+        'again': again,
+        'reason': reason if settings.DEBUG else '',
+    }, status=403)
+
+
+def bad_request(request, exception):
+    """Show the 400 page (Chapter 60): handler400.
+
+    Django answers 400 for a request it cannot trust, such
+    as a Host header not in ALLOWED_HOSTS. Like the 500
+    page, it renders without a RequestContext, since such a
+    request is unsafe to read further.
+    """
+    template = loader.get_template('400.html')
+    return HttpResponseBadRequest(template.render({
+        'site_name': settings.SITE_NAME,
+        'request_id': getattr(request, 'id', ''),
+    }))

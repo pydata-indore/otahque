@@ -112,5 +112,5 @@ a new chapter handles.
 ## Not covered here
 
 The database itself unreachable (every page answers 500;
-Chapter 65 alerts on it), attacks (Chapter 60), and load
-(Chapter 66).
+Chapter 66 alerts on it), attacks (Chapter 60), and load
+(Chapter 67).

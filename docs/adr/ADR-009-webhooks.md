@@ -59,7 +59,7 @@ A, in the integrations app.
 - Delivery is at least once: receivers must ignore a
   webhook-id they have seen.
 - The address checks cannot see a proxy's or a cloud's own
-  rules; Chapter 63 adds an outbound proxy that allows
+  rules; Chapter 64 adds an outbound proxy that allows
   only public addresses, as the specification and OWASP
   advise.
 - A slow partner holds a worker for up to 15 seconds per

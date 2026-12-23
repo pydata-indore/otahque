@@ -63,7 +63,7 @@ verification, encrypted secrets, two factors for staff.
   Chapter 59 (the staff gate, ADR-011). An authenticator
   app (TOTP, 30-second
   codes) and ten single-use recovery codes. Passkeys
-  later, after HTTPS (Chapter 63), as an optional
+  later, after HTTPS (Chapter 64), as an optional
   extra.
 - Turning it on asks for the password again and needs
   a confirmed email address.
@@ -82,7 +82,7 @@ verification, encrypted secrets, two factors for staff.
   with the key does (docs/runbooks/encryption-keys.md).
 - Used codes and rate limits live in the local-memory
   cache, one per process. Before more than one
-  process, a shared cache (Chapter 57, Redis in 62).
+  process, a shared cache (Chapter 57, Redis in 63).
 - A known address may still answer more slowly than an
   unknown one at sign-in; not measured (risk R3).
 

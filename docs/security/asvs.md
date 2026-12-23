@@ -30,9 +30,9 @@ States:
   each part; query strings come from urlencode.
 - 1.2.3 L1 Not verified. JSON only from DRF and
   JsonResponse; no data written into scripts.
-- 1.2.4 L1 Not verified. The ORM; the one raw
-  statement, SET LOCAL lock_timeout, takes a parameter.
-  Chapter 60 attacks it.
+- 1.2.4 L1 Met. The ORM; the one raw statement,
+  SET LOCAL lock_timeout, takes a parameter (60).
+  Test: test_quotes_in_words_are_only_words.
 - 1.2.5 L1 Met. No shell commands run anywhere.
   Test: none needed.
 - 1.3.2 L1 Met. No eval() or exec().
@@ -59,8 +59,8 @@ States:
   Test: HeaderTests.
 - 3.2.2 L1 Not verified. htmx swaps HTML the server
   escaped; site.js writes no HTML.
-- 3.3.1 L1 Planned: 63. Secure cookies need HTTPS.
-- 3.4.1 L1 Planned: 63. HSTS needs HTTPS.
+- 3.3.1 L1 Planned: 64. Secure cookies need HTTPS.
+- 3.4.1 L1 Planned: 64. HSTS needs HTTPS.
 - 3.4.2 L1 Met. Fixed origins; public reads only,
   no cookies (47).
   Test: CorsTests.
@@ -81,7 +81,7 @@ States:
 
 - 4.1.1 L1 Partly. HTML says charset=utf-8; the API's
   application/json has no charset, as RFC 8259 allows.
-- 4.4.1 L1 Planned: 63. Live updates use WebSockets;
+- 4.4.1 L1 Planned: 64. Live updates use WebSockets;
   wss:// comes with HTTPS.
 
 ## V5 File handling
@@ -220,8 +220,9 @@ States:
   Test: PermissionMatrixTests.
 - 8.2.2 L1 Met. Querysets by owner (24-26, 31).
   Test: PermissionMatrixTests, AccessTests.
-- 8.2.3 L2 Not verified. Forms and serializers name
-  their fields; Chapter 60 attacks them.
+- 8.2.3 L2 Met. Forms and serializers name their
+  fields (48); attacked in Chapter 60.
+  Test: test_unknown_and_read_only_fields_are_named.
 - 8.3.1 L1 Met. Rules in views and models, never in
   templates or scripts.
   Test: PermissionMatrixTests.
@@ -263,15 +264,15 @@ values: reset links and signing.dumps().
 
 ## V12 Secure communication
 
-- 12.1.1 L1 Planned: 63. TLS 1.2 and 1.3 only.
-- 12.2.1 L1 Planned: 63. HTTPS for every request.
-- 12.2.2 L1 Planned: 63. A publicly trusted
+- 12.1.1 L1 Planned: 64. TLS 1.2 and 1.3 only.
+- 12.2.1 L1 Planned: 64. HTTPS for every request.
+- 12.2.2 L1 Planned: 64. A publicly trusted
   certificate.
 
 ## V13 Configuration
 
-- 13.4.1 L1 Planned: 62. The image holds no .git.
-- 13.4.2 L2 Planned: 62. DJANGO_DEBUG off; W005 warns.
+- 13.4.1 L1 Planned: 63. The image holds no .git.
+- 13.4.2 L2 Planned: 63. DJANGO_DEBUG off; W005 warns.
 
 ## V14 Data protection
 
@@ -289,8 +290,9 @@ values: reset links and signing.dumps().
   Test: the CI audit jobs.
 - 15.3.1 L1 Met. The API returns named fields only.
   Test: DetailTests.
-- 15.3.3 L2 Not verified. Explicit form and serializer
-  fields; Chapter 60 attacks them.
+- 15.3.3 L2 Met. Explicit form and serializer fields
+  (48); attacked in Chapter 60.
+  Test: test_unknown_and_read_only_fields_are_named.
 
 ## Not applicable
 
@@ -303,7 +305,7 @@ values: reset links and signing.dumps().
   not trust a provider's.
 - 7.6.1: Otahque's session does not follow a
   provider's.
-- 8.4.1: one community, no tenants. Revisit at 67-68.
+- 8.4.1: one community, no tenants. Revisit at 68-69.
 - 10.4.1 to 10.4.5: Otahque is not an authorization
   server.
 - V16 and V17 have no Level 1 rows; WebRTC is not used.

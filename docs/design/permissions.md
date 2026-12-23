@@ -83,7 +83,7 @@ AuditEvent (app audit): actor, action, outcome (allowed
 or refused), target, detail (field names, member ids),
 time. Written in the action's own transaction. Rows are
 ordinary database rows, not tamper-proof. Retention,
-redaction, and alerts: Chapter 65.
+redaction, and alerts: Chapter 66.
 
 ## Registrations (Chapter 31)
 
@@ -151,7 +151,7 @@ api/tests/test_tokens.py.
 
 ## Planned rows
 
-- Chapter 70: volunteers, a role separate from
+- Chapter 71: volunteers, a role separate from
   organizers.
 
 ## Sign-in by default (Chapter 39)
@@ -200,4 +200,4 @@ same people. A check-in code never replaces these checks.
 - A member sees only their own code and waitlist entry:
   another member's is 404, recorded (view_code,
   leave_waitlist).
-- Volunteers, a separate role: Chapter 70.
+- Volunteers, a separate role: Chapter 71.

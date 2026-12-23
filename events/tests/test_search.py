@@ -86,6 +86,12 @@ class SearchTests(TestCase):
         self.assertNotIn('Python draft', self.found('draft'))
         self.assertEqual(self.found('cancelled'), [])
 
+    def test_quotes_in_words_are_only_words(self):
+        # Chapter 60: the injection that reached drafts in
+        # the practice copy is searched for as words here.
+        self.assertEqual(self.found("x' OR status = 'draft"),
+                         [])
+
     def test_close_matches_for_a_misspelling(self):
         response = self.client.get('/events/', {'q': 'pythn'})
         self.assertContains(response, 'No events match')

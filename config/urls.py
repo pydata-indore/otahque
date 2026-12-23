@@ -53,3 +53,6 @@ if settings.DEBUG_TOOLBAR:
 
 # The 500 page shows the request's reference (Chapter 39).
 handler500 = 'config.views.server_error'
+# Chapter 60: a request Django cannot trust, such as an
+# unknown Host, gets Otahque's 400 page.
+handler400 = 'config.views.bad_request'

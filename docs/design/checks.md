@@ -16,7 +16,7 @@ mail.E001 (a development-only mail backend, --deploy).
 
 A check that needs DEBUG off is a deploy check: tests
 always run with DEBUG off, so an ordinary check would
-stop every test run. Chapter 63 runs check --deploy
+stop every test run. Chapter 64 runs check --deploy
 with production settings as part of every release.
 
 ## Profiles

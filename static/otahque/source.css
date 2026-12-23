@@ -3531,6 +3531,21 @@
   .problem-card.check-email {
     border-left-color: var(--color-info);
   }
+  /* Chapter 60: a refused form. Its usual cause is
+     harmless, a page left open, so its edge is the colour
+     for information; the developer's reason, shown only
+     with DEBUG, is set apart and wraps on a phone. */
+  .problem-card.expired {
+    border-left-color: var(--color-info);
+  }
+  .problem-reason {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--color-base-300);
+    border-radius: var(--radius-field);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
   /* Chapter 59: account security, one row per way to sign
      in: what it is, its state as a word, one action. */
   .security-list {

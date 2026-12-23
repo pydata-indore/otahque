@@ -55,11 +55,11 @@ A and A.
   two-factor again and webhook secrets are rotated
   (docs/runbooks/encryption-keys.md).
 - The key must be set before migrate on every host, and
-  migrations run before the new code serves (Chapter 64
+  migrations run before the new code serves (Chapter 65
   orders the rollout).
 - dumpdata writes webhook secrets in plain text; a dump is
   a secret. Encrypted fields cannot be filtered on.
-- Members' two-factor stays optional; passkeys (63) must
+- Members' two-factor stays optional; passkeys (64) must
   count as the gate's second factor when added.
 - Not covered: the server's own disk, the .env file, and
-  backups (62-64); alerts on gate refusals (65).
+  backups (63-65); alerts on gate refusals (66).

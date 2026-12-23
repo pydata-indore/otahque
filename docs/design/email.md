@@ -66,4 +66,4 @@ tests use Django's locmem backend: mail.outbox.
 
 ## Not yet
 
-- A real provider, SPF, DKIM, and DMARC: Chapter 63.
+- A real provider, SPF, DKIM, and DMARC: Chapter 64.

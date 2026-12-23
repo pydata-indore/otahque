@@ -35,7 +35,7 @@ row is read, or ImproperlyConfigured at start-up.
 3. Run: uv run python manage.py rotate_encryption_key
 4. Remove OLD: OTAHQUE_ENCRYPTION_KEYS=NEW. Restart.
 5. Keep the old key's copy until the backups made before
-   step 3 have expired (Chapter 64), then destroy it.
+   step 3 have expired (Chapter 65), then destroy it.
 
 Rotate once a year, and at once if a key may have been
 seen by someone who should not have it.

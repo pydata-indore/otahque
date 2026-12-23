@@ -692,7 +692,7 @@ class Event(models.Model):
         """Return whether user may check members in (46).
 
         The event's current organizers, as for its other
-        pages; volunteers come in Chapter 70 (D46.4).
+        pages; volunteers come in Chapter 71 (D46.4).
         """
         return self.has_organizer(user)
 

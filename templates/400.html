@@ -1,0 +1,34 @@
+{% load static %}
+<!doctype html>
+{# Chapter 60: config.views.bad_request shows this for a  #}
+{# request Django cannot trust, such as an unknown Host.  #}
+{# Like 500.html, it is rendered without a RequestContext #}
+{# and no script.                                         #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>Bad request · {{ site_name }}</title>
+  <link rel="stylesheet"
+        href="{% static 'otahque/site.css' %}">
+</head>
+<body>
+  <main id="main"
+        class="mx-auto w-full max-w-6xl px-4 pt-6 pb-12">
+    <section class="problem-card"
+             aria-labelledby="problem">
+      <h1 id="problem">{{ site_name }} could not read this
+        request</h1>
+      <p>The address, or something your browser sent with
+        it, was not one {{ site_name }} accepts. Nothing was
+        changed.</p>
+      <p class="problem-actions">
+        <a href="/" class="btn btn-primary">Go to the home
+          page</a></p>
+      <p class="reference">Reference:
+        <code>{{ request_id }}</code></p>
+    </section>
+  </main>
+</body>
+</html>
