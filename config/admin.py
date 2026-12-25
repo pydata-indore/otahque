@@ -64,3 +64,24 @@ class OtahqueAdminSite(admin.AdminSite):
                 and not self.has_permission(request)):
             return redirect('accounts:two_factor_required')
         return super().login(request, extra_context)
+
+
+class ReadOnlySiteAdmin(admin.ModelAdmin):
+    """The Sites page shows the row; nobody edits it there.
+
+    The row follows SITE_URL (config/sites.py), so an edit
+    here would only be undone at the next migrate. Staff who
+    can view the page see it; no one can add, change, or
+    delete it.
+    """
+
+    list_display = ('domain', 'name')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

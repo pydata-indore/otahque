@@ -48,6 +48,31 @@ goes back through a pull request here first.
   with the sitemap, so it may add a `Sitemap:` line there. It
   was added for the Zerops preview first.
 
+## Where this code differs from the book, Chapters 58 to 66
+
+The book's code for these chapters came in on 25 December 2026. Where
+the two disagreed, this repository's version stayed. Each line is
+something the book's review may take from here, or decide against.
+
+- Every page keeps this repository's look. New pages use the Ledger
+  frame, passes, and pills in `docs/design/ui.md`.
+- Chapter 58: `createcachetable` runs before `migrate`, because
+  `otahque.E006` stops `migrate` while the cache tables are missing.
+- Chapter 61: compiled `.mo` files are committed; nothing compiles
+  them on CI or on Zerops.
+- Chapter 62: `Event.format` keeps its migration `0017_event_format`,
+  so the meeting link has its own, `0018_meeting_url`.
+- Chapter 62: `adopt_sites` upgrades a database made before the Sites
+  app was installed. The book asks the reader for a new database.
+- Chapter 62: `robots.txt` stays a template, lists the Hindi
+  addresses too, and never names the admin's address. The book's view
+  prints it.
+- Chapter 62: a page served in no language, such as `/developers/`,
+  has no `hreflang` links; the Hindi address would answer 404.
+- Chapter 62: the dashboard keeps a place until its event ends, not
+  until it starts, and links organizers to My events. The book links
+  Organizer access, which only administrators may open.
+
 ## Status words
 
 Merged code is reviewed and tested, not approved book content. Chapter

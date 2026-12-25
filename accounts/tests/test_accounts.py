@@ -393,7 +393,7 @@ class SignInTests(TestCase):
     def test_any_letter_case_signs_in(self):
         response = self.sign_in('Sai@EXAMPLE.org')
         self.assertRedirects(
-            response, reverse('accounts:profile'),
+            response, reverse('dashboard'),
             fetch_redirect_response=False,
         )
 
@@ -427,7 +427,7 @@ class SignInTests(TestCase):
             '/accounts/login/?next=https://elsewhere.example/',
             {'login': 'sai@example.org', 'password': PASSWORD})
         self.assertRedirects(
-            response, reverse('accounts:profile'),
+            response, reverse('dashboard'),
             fetch_redirect_response=False,
         )
 

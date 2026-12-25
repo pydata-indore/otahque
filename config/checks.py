@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache.backends.db import DatabaseCache
 from django.core.checks import Error, Tags, Warning, register
-from django.db import connections
+from django.db import DatabaseError, connections
 from django.utils.module_loading import import_string
 
 # Django's own default, from django/conf/global_settings.py.
@@ -88,6 +88,41 @@ def check_browsable_api(app_configs, **kwargs):
              'development (config/settings.py, Chapter 49).',
         id='otahque.W005',
     )]
+
+
+@register(Tags.database, deploy=True)
+def check_site_row(app_configs, databases=None, **kwargs):
+    """Warn when the Site row and SITE_URL disagree (62).
+
+    migrate sets the row from SITE_URL, so a disagreement
+    means someone changed the row by hand, or the row was
+    never synced. It reads the database, so it runs only
+    when a database is named, as the other database checks
+    do: check --deploy --database default, which a release
+    runs. With no table yet, it stays quiet.
+    """
+    from django.contrib.sites.models import Site
+    from config.sites import site_domain
+    if not databases:
+        return []
+    expected = site_domain()
+    warnings = []
+    for alias in databases:
+        try:
+            domain = (Site.objects.using(alias)
+                      .filter(pk=settings.SITE_ID)
+                      .values_list('domain', flat=True).first())
+        except DatabaseError:
+            continue  # not migrated yet
+        if domain not in (None, expected):
+            warnings.append(Warning(
+                f"The Site row says '{domain}', not "
+                f"'{expected}' from SITE_URL.",
+                hint='Run: python manage.py migrate, which sets '
+                     'the row from SITE_URL (Chapter 62).',
+                id='otahque.W008',
+            ))
+    return warnings
 
 
 @register(Tags.database)

@@ -81,7 +81,7 @@ class LanguageTests(TestCase):
         response = self.client.post('/accounts/login/', {
             'login': 'sai@example.org',
             'password': SAI_PASSWORD})
-        self.assertRedirects(response, '/hi/accounts/profile/',
+        self.assertRedirects(response, '/hi/dashboard/',
                              fetch_redirect_response=False)
 
     def test_a_next_link_still_wins(self):

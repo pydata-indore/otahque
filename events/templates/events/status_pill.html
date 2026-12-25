@@ -1,9 +1,13 @@
 {# An event's status, in words and colour (#132): never in #}
 {# colour alone, so it reads the same without it. #}
+{% load i18n %}
 {% if event.status == 'draft' %}
-  <span class="status-pill status-draft">Draft</span>
+  <span class="status-pill status-draft"
+    >{% translate "Draft" %}</span>
 {% elif event.status == 'published' %}
-  <span class="status-pill status-published">Published</span>
+  <span class="status-pill status-published"
+    >{% translate "Published" %}</span>
 {% else %}
-  <span class="status-pill status-cancelled">Cancelled</span>
+  <span class="status-pill status-cancelled"
+    >{% translate "Cancelled" %}</span>
 {% endif %}

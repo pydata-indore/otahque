@@ -4,6 +4,11 @@
 {% block title %}{{ event.title }} | Otahque{% endblock %}
 
 {% block scripts %}
+  {# Chapter 62: schema.org data, for search engines; the #}
+  {# meeting link is never in it.                          #}
+  {% if jsonld %}
+    <script type="application/ld+json">{{ jsonld }}</script>
+  {% endif %}
   {# Only published events have live places or news. #}
   {% if event.status == 'published' %}
     <script src="{% static 'live/live.js' %}" defer></script>
@@ -89,6 +94,13 @@
       <h2 id="event-facts-title" class="sr-only">
         {% translate "The details" %}</h2>
       {% include "events/facts.html" %}
+      {# Chapter 62: a draft has no calendar file yet. #}
+      {% if event.status != 'draft' %}
+        <a class="btn btn-sm calendar-link" download
+           href="{% url 'events:calendar' event.pk %}">
+          {% icon "calendar" %}
+          {% translate "Add to calendar" %}</a>
+      {% endif %}
     </section>
     <div class="event-detail-grid">
       <div class="event-detail-content">
@@ -98,6 +110,18 @@
             <h2 id="event-about">
               {% translate "About this event" %}</h2>
             <p>{{ event.description|linebreaksbr }}</p>
+          </section>
+        {% endif %}
+        {# Chapter 62: outside the cache; for this viewer. #}
+        {% if meeting %}
+          <section class="meeting-link"
+                   aria-labelledby="meeting">
+            <h2 id="meeting">{% translate "Join online" %}</h2>
+            <a href="{{ meeting }}" rel="noopener">
+              {% icon "link" %} <span>{{ meeting }}</span></a>
+            <p class="text-sm">{% blocktranslate trimmed %}
+Only members with a place, and the organizers, see this link.
+{% endblocktranslate %}</p>
           </section>
         {% endif %}
         {% if user.is_authenticated %}

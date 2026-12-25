@@ -21,7 +21,7 @@ WRITABLE = [
     'title', 'description', 'starts_at', 'ends_at',
     'timezone', 'location', 'format', 'capacity',
     'registration_opens_at', 'registration_closes_at',
-    'cancellation_deadline',
+    'cancellation_deadline', 'meeting_url',
 ]
 # A rule on two fields, checked by the database, belongs to
 # the field a person would change to fix it.

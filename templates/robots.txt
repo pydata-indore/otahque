@@ -1,5 +1,12 @@
 User-agent: *
 Disallow: /accounts/
+Disallow: /dashboard/
 Disallow: /events/new/
 Disallow: /events/manage/
 Disallow: /api/
+Disallow: /hi/accounts/
+Disallow: /hi/dashboard/
+Disallow: /hi/events/new/
+Disallow: /hi/events/manage/
+
+Sitemap: {{ site_url }}/sitemap.xml
