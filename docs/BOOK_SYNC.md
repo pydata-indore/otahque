@@ -93,6 +93,12 @@ something the book's review may take from here, or decide against.
   only with `DJANGO_S3_BUCKET`, which nothing here sets.
 - Chapter 64: the Zerops demo takes WhiteNoise from `uv.lock`, so its
   own `requirements.txt` is gone.
+- Chapter 65: its code is not here, and that is a decision for the
+  maintainer. `venue`, `notes`, and the squashed migration practise
+  an expand and contract rename on `Event`, and would change every
+  database for two fields no page uses. `deploy.yml` deploys over SSH
+  to a server of our own; Zerops builds from the repository instead.
+  The migration check it adds to CI already runs in `check.py`.
 
 ## Status words
 
