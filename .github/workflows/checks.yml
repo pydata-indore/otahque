@@ -116,13 +116,17 @@ jobs:
              LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'"
 
       # Chapter 58: the browser tests need Chromium, in a place
-      # the sandbox user can read.
+      # the sandbox user can read. Not run as root: that would
+      # leave root's files in .venv. Playwright calls sudo for
+      # the system packages itself.
       - name: Install Chromium for the browser tests
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
         run: |
-          sudo env PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers \
-            .venv/bin/python -m playwright install \
+          sudo install -d -o "$USER" "$PLAYWRIGHT_BROWSERS_PATH"
+          .venv/bin/python -m playwright install \
             --with-deps chromium
-          sudo chmod -R a+rX /opt/pw-browsers
+          chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"
 
       # Generated code runs as this user and cannot read the
       # job's secrets (factory/README.md, "The sandbox user").
