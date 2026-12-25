@@ -9,13 +9,14 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .images import cleaned_image
 from .models import (
     CAPACITY_MESSAGE, REMINDER_CHOICES, Announcement, Event,
 )
 
-ZONE_CHOICES = [('', 'Choose a time zone')] + [
+ZONE_CHOICES = [('', _('Choose a time zone'))] + [
     (name, name) for name in sorted(available_timezones())
 ]
 
@@ -366,7 +367,7 @@ class PartsForm(forms.Form):
     """
 
     show = forms.MultipleChoiceField(
-        label='Show', required=False,
+        label=_('Show'), required=False,
         widget=forms.CheckboxSelectMultiple,
     )
 
@@ -392,8 +393,8 @@ class EventFilterForm(PartsForm):
     """
 
     places = forms.ChoiceField(
-        choices=[('0', 'All events'),
-                 ('1', 'Only events with places left')],
+        choices=[('0', _('All events')),
+                 ('1', _('Only events with places left'))],
         required=False,
     )
     q = forms.CharField(label='Search', max_length=100,
@@ -407,9 +408,9 @@ class EventFilterForm(PartsForm):
         """Name the event list's parts."""
         super().__init__(*args, **kwargs)
         self.fields['show'].choices = [
-            ('ongoing', 'On now'),
-            ('upcoming', 'Upcoming'),
-            ('past', 'Past'),
+            ('ongoing', _('On now')),
+            ('upcoming', _('Upcoming')),
+            ('past', _('Past')),
         ]
 
     def chosen(self, name):

@@ -18,6 +18,7 @@ from cryptography.fernet import Fernet
 from decouple import Csv, UndefinedValueError, config
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
+from django.utils.translation import gettext_lazy as _
 
 from config.mailers import mailers
 
@@ -175,6 +176,8 @@ MIDDLEWARE = [
     # Chapter 59: the Content Security Policy header.
     'config.middleware.CSPMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Chapter 61: the language, from the address (/hi/).
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -319,7 +322,20 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+# Chapter 61: English and Hindi. English is the default
+# and keeps every address; Hindi pages live under /hi/.
+LANGUAGE_CODE = 'en'
+LANGUAGES = [
+    ('en', _('English')),
+    ('hi', _('Hindi')),
+]
+# Otahque's own translations first, then the ones it adds
+# for its packages: allauth's pages, which allauth has no
+# Hindi for, and a few of Django's that its Hindi lacks.
+LOCALE_PATHS = [
+    BASE_DIR / 'locale',
+    BASE_DIR / 'locale' / 'packages',
+]
 
 TIME_ZONE = 'UTC'
 

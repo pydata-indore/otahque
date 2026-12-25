@@ -5,7 +5,9 @@
 // 30-second polling is skipped; when it fails, polling
 // carries on, and the label says so.
 const root = document.querySelector('[data-live]');
-const FALLBACK = 'Updating every 30 s';
+// Chapter 61: the words, in the page's language, from the
+// page itself (events/detail.html).
+const words = root ? root.dataset : {};
 let failures = 0;
 
 function say(text, mode) {
@@ -23,7 +25,7 @@ function places(message) {
   const shown = document.createElement('span');
   if (message.status === 'cancelled') {
     shown.className = 'places badge badge-error';
-    shown.textContent = 'Cancelled';
+    shown.textContent = words.sayCancelled;
   } else if (message.left > 0) {
     shown.className = 'places inline-flex items-center gap-2'
       + ' text-sm';
@@ -32,11 +34,12 @@ function places(message) {
     bar.value = message.left;
     bar.max = message.capacity;
     bar.setAttribute('aria-hidden', 'true');
-    shown.append(bar, `${message.left} of `
-      + `${message.capacity} places left`);
+    shown.append(bar, words.sayLeft
+      .replace('{left}', message.left)
+      .replace('{total}', message.capacity));
   } else {
     shown.className = 'places badge badge-warning';
-    shown.textContent = 'Full';
+    shown.textContent = words.sayFull;
   }
   target.replaceChildren(shown);
   changed(target);
@@ -49,7 +52,7 @@ function announcement(message) {
     return;
   }
   const title = document.createElement('strong');
-  title.textContent = 'New from the organizers';
+  title.textContent = words.sayNew;
   const body = document.createElement('p');
   body.textContent = message.body;
   banner.replaceChildren(title, body);
@@ -83,7 +86,7 @@ function connect() {
   socket.addEventListener('open', () => {
     failures = 0;
     document.body.dataset.live = 'on';
-    say('Updates live', 'live');
+    say(words.sayLive, 'live');
   });
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);
@@ -95,7 +98,7 @@ function connect() {
   socket.addEventListener('close', () => {
     delete document.body.dataset.live;
     failures += 1;
-    say(FALLBACK, 'poll');
+    say(words.sayPoll, 'poll');
     // Wait longer after each failure, up to a minute,
     // with jitter, so pages do not all return at once.
     const wait = Math.min(60000, 1000 * 2 ** failures);

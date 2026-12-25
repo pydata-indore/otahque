@@ -23,6 +23,7 @@ from django.shortcuts import (
 )
 from django.template.defaultfilters import pluralize
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.utils.cache import patch_vary_headers
 from django.utils.decorators import method_decorator
 from django.views.generic import (
@@ -151,7 +152,7 @@ def when_tabs(form):
     parts = form.parts()
     choices = form.fields['show'].choices
     every = len(parts) in (0, len(choices))
-    tabs = [Tab('All', list_address(form, show=[]), every)]
+    tabs = [Tab(_('All'), list_address(form, show=[]), every)]
     for value, label in choices:
         tabs.append(Tab(label, list_address(form, show=[value]),
                         parts == [value]))
@@ -165,14 +166,14 @@ def filter_chips(form):
     labels = dict(form.fields['show'].choices)
     if 0 < len(parts) < len(labels):
         chips.append(Chip(
-            ', '.join(labels[part] for part in parts),
+            ', '.join(str(labels[part]) for part in parts),
             list_address(form, show=[])))
     if form.chosen_format():
         chips.append(Chip(
             Event.Format(form.chosen_format()).label,
             list_address(form, format='')))
     if form.places_only():
-        chips.append(Chip('Has places left',
+        chips.append(Chip(_('Has places left'),
                           list_address(form, places='0')))
     if form.search():
         chips.append(Chip(f'“{form.search()}”',

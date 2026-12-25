@@ -78,6 +78,9 @@ class DoorJourneyTests(BrowserTestCase):
                   f'{event.pk}/check-in/')
         page.get_by_label('Find by name').fill('Sai')
         page.get_by_role('button', name='Search').click()
+        # The first page has a Check in button too; wait for
+        # the searched one, or the click is lost with it.
+        page.wait_for_url('**q=Sai**')
         row = page.locator(f'#place-{place.pk}')
         row.get_by_role('button', name='Check in').click()
         row.get_by_text('Checked in').wait_for()

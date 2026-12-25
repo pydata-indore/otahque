@@ -69,14 +69,22 @@ class BrowserMixin:
         self.contexts = []
         self.csp_messages = []
 
-    def new_page(self):
+    def new_page(self, width=1280, bypass_csp=False):
         """Return a page in a new context, traced.
 
         Chapter 59: every message the browser prints about
         the Content Security Policy is kept, and tearDown
-        fails the test if there is one.
+        fails the test if there is one. Chapter 61: width
+        sets the window's width; bypass_csp lets a test add
+        its own script (axe) to Otahque's pages. Only tests
+        may do that: the site's policy is unchanged.
+        Motion is reduced, so axe reads a page at rest and
+        not text that is still fading in.
         """
-        context = self.browser.new_context()
+        context = self.browser.new_context(
+            viewport={'width': width, 'height': 720},
+            reduced_motion='reduce',
+            bypass_csp=bypass_csp)
         context.tracing.start(screenshots=True, snapshots=True)
         self.contexts.append(context)
         page = context.new_page()

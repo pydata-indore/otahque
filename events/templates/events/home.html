@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static otahque_icons %}
+{% load i18n static otahque_icons %}
 
 {% block description %}
   <meta name="description" content="Otahque helps
@@ -19,27 +19,30 @@
       <div class="hero-copy">
         {# Each line slides up inside its own mask. #}
         <h1 id="hero-title" class="hero-title">
-          <span class="hero-line"><span>Find your
-            people.</span></span>
-          <span class="hero-line"><span>Save your
-            place.</span></span>
+          <span class="hero-line"><span>
+            {% translate "Find your people." %}</span></span>
+          <span class="hero-line"><span>
+            {% translate "Save your place." %}</span></span>
         </h1>
         <div class="hero-side" data-hero-part>
           <p class="hero-lede">
-            Find a community event and save your place in a
-            minute. Volunteers host, everyone is welcome,
-            and there is nothing to pay.</p>
+            {% blocktranslate trimmed %}
+              Find a community event and save your place in a
+              minute. Volunteers host, everyone is welcome, and
+              there is nothing to pay.
+            {% endblocktranslate %}</p>
           <form class="home-search" method="get"
                 role="search" action="{% url 'events:list' %}">
             <label class="search-field">
               {% icon "magnifying-glass" %}
-              <span class="sr-only">Search events</span>
+              <span class="sr-only">
+                {% translate "Search events" %}</span>
               <input type="search" name="q" maxlength="100"
                      autocomplete="off"
-                     placeholder="Title or place">
+                  placeholder="{% translate 'Title or place' %}">
             </label>
             <button type="submit" class="btn btn-primary">
-              Search</button>
+              {% translate "Search" %}</button>
           </form>
         </div>
       </div>
@@ -68,10 +71,12 @@
                aria-labelledby="upcoming-title">
         <div class="home-section-head">
           <h2 id="upcoming-title">
-            {% if next_event %}Also coming up{% else %}Coming
-            up{% endif %}</h2>
+            {% if next_event %}
+              {% translate "Also coming up" %}{% else %}
+              {% translate "Coming up" %}{% endif %}</h2>
           <a class="link-arrow" href="{% url 'events:list' %}">
-            See all events {% icon "arrow-right" %}</a>
+            {% translate "See all events" %}
+            {% icon "arrow-right" %}</a>
         </div>
         {% if more_events %}
           <ul class="event-grid event-list home-more">
@@ -83,10 +88,13 @@
           <div class="empty-state">
             {% icon "calendar" "icon icon-lg" %}
             <p class="empty-state-title">
-              No upcoming events yet</p>
-            <p>Check back soon.
-              <a href="{% url 'events:list' %}">Browse all
-              events</a> to see ones that have ended.</p>
+              {% translate "No upcoming events yet" %}</p>
+            <p>{% translate "Check back soon, or" %}
+              <a href="{% url 'events:list' %}">
+                {% translate "Browse all events" %}</a>
+                  {% blocktranslate trimmed %}
+                    , including ones that have ended.
+                  {% endblocktranslate %}</p>
           </div>
         {% endif %}
       </section>
@@ -96,13 +104,18 @@
 
     <section class="home-belief" aria-labelledby="belief-title">
       <div class="belief-inner">
-        <h2 id="belief-title">Communities are made by the
-          people who show up.</h2>
+        <h2 id="belief-title">
+          {% blocktranslate trimmed %}
+            Communities are made by the people who show up.
+          {% endblocktranslate %}</h2>
         <div class="belief-text">
-          <p>Otahque is for the volunteers behind meetups,
-            workshops, and study groups: the people who book
-            the room, welcome the newcomers, and stay to stack
-            the chairs.</p>
+          <p>
+            {% blocktranslate trimmed %}
+              Otahque is for the volunteers behind meetups,
+              workshops, and study groups: the people who book
+              the room, welcome the newcomers, and stay to stack
+              the chairs.
+            {% endblocktranslate %}</p>
         </div>
       </div>
     </section>
@@ -110,55 +123,74 @@
     <div class="home-close">
       <section class="home-questions"
                aria-labelledby="questions-title">
-        <h2 id="questions-title">Good to know</h2>
+        <h2 id="questions-title">
+          {% translate "Good to know" %}</h2>
         <div class="question-list">
           <details>
-            <summary>Do I need an account?
+            <summary>{% translate "Do I need an account?" %}
               {% icon "plus" %}</summary>
-            <p>Not to browse or search. You need one to
-              register, so your place and your check-in code
-              are kept for you.</p>
+            <p>
+              {% blocktranslate trimmed %}
+                Not to browse or search. You need one to
+                register, so your place and your check-in code
+                are kept for you.
+              {% endblocktranslate %}</p>
           </details>
           <details>
-            <summary>What does it cost?
+            <summary>{% translate "What does it cost?" %}
               {% icon "plus" %}</summary>
-            <p>Nothing. There is no ticket price and no
-              payment step. A place is kept for whoever
-              registers.</p>
+            <p>
+              {% blocktranslate trimmed %}
+                Nothing. There is no ticket price and no payment
+                step. A place is kept for whoever registers.
+              {% endblocktranslate %}</p>
           </details>
           <details>
-            <summary>What if an event is full?
+            <summary>
+              {% translate "What if an event is full?" %}
               {% icon "plus" %}</summary>
-            <p>Join the waitlist. If someone cancels, the
-              first person waiting gets the place, and we
-              email them.</p>
+            <p>
+              {% blocktranslate trimmed %}
+                Join the waitlist. If someone cancels, the first
+                person waiting gets the place, and we email
+                them.
+              {% endblocktranslate %}</p>
           </details>
           <details>
-            <summary>Who can see that I am coming?
+            <summary>
+              {% translate "Who can see that I am coming?" %}
               {% icon "plus" %}</summary>
-            <p>Only an event's own organizers see who is
-              coming.</p>
+            <p>
+              {% blocktranslate trimmed %}
+                Only an event's own organizers see who is
+                coming.
+              {% endblocktranslate %}</p>
           </details>
         </div>
       </section>
       <section class="home-organizers"
                aria-labelledby="organizers-title">
-        <h2 id="organizers-title">For organizers</h2>
-        <p>Publish an event, take registrations with a
-          waitlist, and check people in at the door from a
-          phone. A site administrator gives organizer access.
+        <h2 id="organizers-title">
+          {% translate "For organizers" %}</h2>
+        <p>
+          {% blocktranslate trimmed %}
+            Publish an event, take registrations with a
+            waitlist, and check people in at the door from a
+            phone. A site administrator gives organizer access.
+          {% endblocktranslate %}
         </p>
         {% if perms.events.change_event %}
           <a class="btn btn-primary"
-             href="{% url 'events:manage' %}">My events</a>
+             href="{% url 'events:manage' %}">
+               {% translate "My events" %}</a>
         {% elif user.is_authenticated %}
           <a class="btn btn-primary"
              href="{% url 'events:about' %}">
-            How organizer access works</a>
+            {% translate "How organizer access works" %}</a>
         {% else %}
           <a class="btn btn-primary"
              href="{% url 'account_login' %}">
-            Sign in to organize</a>
+            {% translate "Sign in to organize" %}</a>
         {% endif %}
       </section>
     </div>

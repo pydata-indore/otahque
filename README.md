@@ -66,6 +66,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Advanced testing and failure scenarios | 58 | Synced from the book; chapter drafted |
 | Security review, threat modelling, and hardening | 59 | Synced from the book; chapter drafted |
 | Preventing web and API attacks | 60 | Synced from the book; chapter drafted |
+| Accessibility and localization | 61 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

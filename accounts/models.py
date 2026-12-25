@@ -83,6 +83,12 @@ class Profile(models.Model):
     announcement_emails = models.BooleanField(
         'email me announcements', default=True,
     )
+    # Chapter 61: the language of the member's emails and of
+    # the page after sign-in; one of settings.LANGUAGES.
+    language = models.CharField(
+        max_length=8, default='en',
+        choices=settings.LANGUAGES,
+    )
 
     def __str__(self):
         return f'Profile of {self.user}'

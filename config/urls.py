@@ -1,6 +1,7 @@
 """URL configuration for the Otahque project."""
 from allauth.account.decorators import secure_admin_login
 from django.conf import settings
+from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.contrib.auth.decorators import login_not_required
 from django.urls import include, path
@@ -18,12 +19,13 @@ from . import views
 # (config/admin.py), which also asks for a second factor.
 admin.site.login = secure_admin_login(admin.site.login)
 
+# Chapter 61: addresses for programs, staff, and files stay
+# as they are, in no language.
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
-    path('', include('accounts.urls')),
-    path('accounts/', include('allauth.urls')),
-    path('', include('events.urls')),
-    path('', include('registrations.urls')),
+    # Chapter 61: the language form posts here.
+    path('language/', views.choose_language,
+         name='set_language'),
     path('', include('integrations.urls')),
     path('api/v1/', include('api.urls')),
     path('developers/', api_views.developers,
@@ -45,6 +47,16 @@ urlpatterns = [
     path('csp-report/', audit_views.csp_report,
          name='csp_report'),
 ]
+
+# Chapter 61: the pages members read, in each language.
+# English keeps today's addresses; Hindi adds /hi/ in front.
+urlpatterns += i18n_patterns(
+    path('', include('accounts.urls')),
+    path('accounts/', include('allauth.urls')),
+    path('', include('events.urls')),
+    path('', include('registrations.urls')),
+    prefix_default_language=False,
+)
 
 # Chapter 57: the debug toolbar's pages, only when it is on.
 if settings.DEBUG_TOOLBAR:

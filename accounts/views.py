@@ -7,6 +7,8 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.generic import FormView
 
 from config.admin import signed_in_with_two_factor
@@ -18,8 +20,10 @@ from .forms import ProfileForm
 from .models import Profile
 
 # What events may ask for (Chapters 31 and 38), in order.
-ASKED = [('phone', 'phone number'), ('company', 'company'),
-         ('college', 'college'), ('website', 'website')]
+ASKED = [('phone', gettext_lazy('phone number')),
+         ('company', gettext_lazy('company')),
+         ('college', gettext_lazy('college')),
+         ('website', gettext_lazy('website'))]
 
 
 class ProfileView(FormView):
@@ -36,6 +40,7 @@ class ProfileView(FormView):
         return {
             'display_name': user.display_name,
             'timezone': profile.timezone,
+            'language': profile.language,
             'phone': profile.phone,
             'company': profile.company,
             'college': profile.college,
@@ -64,7 +69,7 @@ class ProfileView(FormView):
     def form_valid(self, form):
         """Save the profile, then show it again."""
         form.save(self.request.user)
-        messages.success(self.request, 'Profile saved.')
+        messages.success(self.request, _('Profile saved.'))
         return redirect('accounts:profile')
 
 
@@ -85,7 +90,7 @@ class ProfilePhotoView(FormView):
         """Remove the photo, or check and save a new one."""
         if request.POST.get('action') == 'remove':
             replace(Profile.of(request.user), 'photo', None)
-            messages.success(request, 'Photo removed.')
+            messages.success(request, _('Photo removed.'))
             return redirect('accounts:profile')
         return super().post(request, *args, **kwargs)
 
@@ -93,7 +98,7 @@ class ProfilePhotoView(FormView):
         """Save Otahque's copy; the old file goes after."""
         replace(Profile.of(self.request.user), 'photo',
                 form.cleaned_data['image'])
-        messages.success(self.request, 'Photo saved.')
+        messages.success(self.request, _('Photo saved.'))
         return redirect('accounts:profile')
 
 

@@ -1,0 +1,463 @@
+# Hindi that Otahque adds for its packages (Chapter 61):
+# allauth's member-journey messages, which allauth has no
+# Hindi for, and Django's password rules, which Django's
+# Hindi lacks. Django reads it because LOCALE_PATHS names
+# it. A draft, to be reviewed by a native speaker.
+msgid ""
+msgstr ""
+"Project-Id-Version: Otahque\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "This account is currently inactive."
+msgstr "यह खाता अभी निष्क्रिय है।"
+
+msgid ""
+"The email address and/or password you specified are not "
+"correct."
+msgstr "आपका दिया ईमेल पता और/या पासवर्ड सही नहीं है।"
+
+msgid "A user is already registered with this email address."
+msgstr "इस ईमेल पते से एक उपयोगकर्ता पहले से पंजीकृत है।"
+
+msgid "Incorrect code."
+msgstr "कोड गलत है।"
+
+msgid "Invalid or expired key."
+msgstr "कुंजी अमान्य है या उसकी समय-सीमा खत्म हो गई है।"
+
+msgid "The password reset token was invalid."
+msgstr "पासवर्ड रीसेट टोकन अमान्य था।"
+
+msgid "Too many failed login attempts. Try again later."
+msgstr ""
+"साइन इन की बहुत सारी कोशिशें विफल रहीं। बाद में फिर कोशिश "
+"करें।"
+
+msgid "The email address is not assigned to any user account."
+msgstr "यह ईमेल पता किसी उपयोगकर्ता खाते से जुड़ा नहीं है।"
+
+msgid "Be patient, you are sending too many requests."
+msgstr "थोड़ा रुकें, आप बहुत सारे अनुरोध भेज रहे हैं।"
+
+msgid "Use your password"
+msgstr "अपना पासवर्ड इस्तेमाल करें"
+
+msgid "Send me a sign-in code"
+msgstr "मुझे साइन इन कोड भेजें"
+
+msgid "Use authenticator app or code"
+msgstr "ऑथेंटिकेटर ऐप या कोड इस्तेमाल करें"
+
+msgid "Email"
+msgstr "ईमेल"
+
+msgid "Email address"
+msgstr "ईमेल पता"
+
+msgid "Forgot your password?"
+msgstr "पासवर्ड भूल गए?"
+
+msgid "You must type the same password each time."
+msgstr "आपको हर बार वही पासवर्ड लिखना होगा।"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Remember Me"
+msgstr "मुझे याद रखें"
+
+msgctxt "field label"
+msgid "Login"
+msgstr "साइन इन"
+
+msgid "Email address confirmation"
+msgstr "ईमेल पते की पुष्टि"
+
+msgid "Password (again)"
+msgstr "पासवर्ड (फिर से)"
+
+msgid "New Password"
+msgstr "नया पासवर्ड"
+
+msgid "New Password (again)"
+msgstr "नया पासवर्ड (फिर से)"
+
+msgid "Code"
+msgstr "कोड"
+
+msgid ""
+"An account already exists with this email address. Please "
+"sign in to that account first, then connect your %s account."
+msgstr ""
+"इस ईमेल पते से एक खाता पहले से है। कृपया पहले उस खाते में "
+"साइन इन करें, फिर अपना %s खाता जोड़ें।"
+
+msgid "Invalid token."
+msgstr "टोकन अमान्य है।"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "Account Inactive"
+msgstr "खाता निष्क्रिय"
+
+msgid "This account is inactive."
+msgstr "यह खाता निष्क्रिय है।"
+
+msgid ""
+"We've sent a code to %(recipient)s. The code expires shortly, "
+"so please enter it soon."
+msgstr ""
+"हमने %(recipient)s पर एक कोड भेजा है। कोड जल्दी समाप्त हो "
+"जाता है, इसलिए कृपया उसे जल्दी लिखें।"
+
+msgid "Confirm"
+msgstr "पुष्टि करें"
+
+msgid "Request new code"
+msgstr "नया कोड माँगें"
+
+msgid "Alternative options"
+msgstr "दूसरे विकल्प"
+
+msgid "Sign In"
+msgstr "साइन इन"
+
+msgid "Enter Sign-In Code"
+msgstr "साइन इन कोड लिखें"
+
+msgid "Password Reset"
+msgstr "पासवर्ड रीसेट"
+
+msgid ""
+"You are receiving this email because you or someone else "
+"tried to signup for an\n"
+"account using email address:\n"
+"\n"
+"%(email)s\n"
+"\n"
+"However, an account using that email address already exists.  "
+"In case you have\n"
+"forgotten about this, please use the password forgotten "
+"procedure to recover\n"
+"your account:\n"
+"\n"
+"%(password_reset_url)s"
+msgstr ""
+"आपको यह ईमेल इसलिए मिल रहा है क्योंकि आपने या किसी और ने इस "
+"ईमेल पते से\n"
+"खाता बनाने की कोशिश की:\n"
+"\n"
+"%(email)s\n"
+"\n"
+"पर इस ईमेल पते से एक खाता पहले से है। अगर आप यह\n"
+"भूल गए हों, तो अपना खाता वापस पाने के लिए पासवर्ड भूलने का "
+"तरीका\n"
+"अपनाएँ:\n"
+"\n"
+"%(password_reset_url)s"
+
+msgid "Account Already Exists"
+msgstr "खाता पहले से है"
+
+msgid "Hello from %(site_name)s!"
+msgstr "%(site_name)s की ओर से नमस्ते!"
+
+msgid ""
+"Thank you for using %(site_name)s!\n"
+"%(site_domain)s"
+msgstr ""
+"%(site_name)s इस्तेमाल करने के लिए धन्यवाद!\n"
+"%(site_domain)s"
+
+msgid ""
+"You're receiving this email because user %(user_display)s has "
+"given your email address to register an account on %"
+"(site_domain)s."
+msgstr ""
+"आपको यह ईमेल इसलिए मिल रहा है क्योंकि उपयोगकर्ता "
+"%(user_display)s ने %(site_domain)s पर खाता बनाने के लिए आपका "
+"ईमेल पता दिया है।"
+
+msgid ""
+"Your email verification code is listed below. Please enter it "
+"in your open browser window."
+msgstr ""
+"आपका ईमेल पुष्टि कोड नीचे है। कृपया उसे अपनी खुली ब्राउज़र "
+"विंडो में लिखें।"
+
+msgid "To confirm this is correct, go to %(activate_url)s"
+msgstr "यह सही है, इसकी पुष्टि के लिए %(activate_url)s पर जाएँ"
+
+msgid "Please Confirm Your Email Address"
+msgstr "कृपया अपने ईमेल पते की पुष्टि करें"
+
+msgid ""
+"Your sign-in code is listed below. Please enter it in your "
+"open browser window."
+msgstr ""
+"आपका साइन इन कोड नीचे है। कृपया उसे अपनी खुली ब्राउज़र विंडो "
+"में लिखें।"
+
+msgid ""
+"This mail can be safely ignored if you did not initiate this "
+"action."
+msgstr ""
+"अगर यह काम आपने शुरू नहीं किया, तो इस ईमेल को अनदेखा किया जा "
+"सकता है।"
+
+msgid "Sign-In Code"
+msgstr "साइन इन कोड"
+
+msgid ""
+"You're receiving this email because you or someone else has "
+"requested a password reset for your user account.\n"
+"It can be safely ignored if you did not request a password "
+"reset. Click the link below to reset your password."
+msgstr ""
+"आपको यह ईमेल इसलिए मिल रहा है क्योंकि आपने या किसी और ने आपके "
+"खाते के पासवर्ड रीसेट का अनुरोध किया है।\n"
+"अगर आपने अनुरोध नहीं किया, तो इसे अनदेखा किया जा सकता है। "
+"पासवर्ड रीसेट करने के लिए नीचे दिए लिंक पर क्लिक करें।"
+
+msgid "Password Reset Email"
+msgstr "पासवर्ड रीसेट ईमेल"
+
+msgid "Confirm Email Address"
+msgstr "ईमेल पते की पुष्टि करें"
+
+msgid ""
+"Please confirm that <a href=\"mailto:%(email)s\">%(email)s</"
+"a> is an email address for user %(user_display)s."
+msgstr ""
+"कृपया पुष्टि करें कि <a "
+"href=\"mailto:%(email)s\">%(email)s</a> उपयोगकर्ता "
+"%(user_display)s का ईमेल पता है।"
+
+msgid ""
+"Unable to confirm %(email)s because it is already confirmed "
+"by a different account."
+msgstr ""
+"%(email)s की पुष्टि नहीं हो सकी क्योंकि किसी दूसरे खाते ने "
+"इसकी पुष्टि पहले ही कर दी है।"
+
+msgid ""
+"This email confirmation link expired or is invalid. Please <a "
+"href=\"%(email_url)s\">issue a new email confirmation "
+"request</a>."
+msgstr ""
+"ईमेल पुष्टि का यह लिंक समाप्त हो गया है या अमान्य है। कृपया "
+"<a href=\"%(email_url)s\">पुष्टि का नया अनुरोध भेजें</a>।"
+
+msgid ""
+"If you have not created an account yet, then please %"
+"(link)ssign up%(end_link)s first."
+msgstr ""
+"अगर आपने अभी तक खाता नहीं बनाया है, तो कृपया पहले "
+"%(link)sसाइन अप%(end_link)s करें।"
+
+msgid "Sign Out"
+msgstr "साइन आउट"
+
+msgid "Are you sure you want to sign out?"
+msgstr "क्या आप सच में साइन आउट करना चाहते हैं?"
+
+msgid "Confirmation email sent to %(email)s."
+msgstr "%(email)s पर पुष्टि का ईमेल भेजा गया।"
+
+msgid "You have confirmed %(email)s."
+msgstr "आपने %(email)s की पुष्टि कर दी है।"
+
+msgid "Successfully signed in as %(name)s."
+msgstr "%(name)s के रूप में साइन इन हो गया।"
+
+msgid "You have signed out."
+msgstr "आप साइन आउट हो गए हैं।"
+
+msgid "A sign-in code has been sent to %(recipient)s."
+msgstr "%(recipient)s पर साइन इन कोड भेजा गया है।"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and "
+"we'll send you an email allowing you to reset it."
+msgstr ""
+"पासवर्ड भूल गए? नीचे अपना ईमेल पता लिखें, और हम आपको पासवर्ड "
+"रीसेट करने के लिए एक ईमेल भेजेंगे।"
+
+msgid "Reset My Password"
+msgstr "मेरा पासवर्ड रीसेट करें"
+
+msgid ""
+"Please contact us if you have any trouble resetting your "
+"password."
+msgstr ""
+"पासवर्ड रीसेट करने में कोई परेशानी हो, तो कृपया हमसे संपर्क "
+"करें।"
+
+msgid ""
+"We have sent you an email. If you have not received it please "
+"check your spam folder. Otherwise contact us if you do not "
+"receive it in a few minutes."
+msgstr ""
+"हमने आपको एक ईमेल भेजा है। अगर यह नहीं मिला, तो कृपया अपना "
+"स्पैम फ़ोल्डर देखें। कुछ मिनटों में भी न मिले, तो हमसे संपर्क "
+"करें।"
+
+msgid "Bad Token"
+msgstr "गलत टोकन"
+
+msgid ""
+"The password reset link was invalid, possibly because it has "
+"already been used.  Please request a <a href=\"%"
+"(passwd_reset_url)s\">new password reset</a>."
+msgstr ""
+"पासवर्ड रीसेट लिंक अमान्य था, शायद क्योंकि उसका इस्तेमाल हो "
+"चुका है। कृपया <a href=\"%(passwd_reset_url)s\">नया पासवर्ड "
+"रीसेट</a> माँगें।"
+
+msgid "Your password is now changed."
+msgstr "आपका पासवर्ड अब बदल गया है।"
+
+msgid ""
+"You will receive a special code for a password-free sign-in."
+msgstr "बिना पासवर्ड साइन इन के लिए आपको एक खास कोड मिलेगा।"
+
+msgid "Request Code"
+msgstr "कोड माँगें"
+
+msgid "Other sign-in options"
+msgstr "साइन इन के दूसरे विकल्प"
+
+msgid "Signup"
+msgstr "साइन अप"
+
+msgid "Sign Up"
+msgstr "साइन अप"
+
+msgid ""
+"Already have an account? Then please %(link)ssign in%"
+"(end_link)s."
+msgstr ""
+"पहले से खाता है? तो कृपया %(link)sसाइन इन%(end_link)s करें।"
+
+msgid "Note"
+msgstr "ध्यान दें"
+
+msgid "You are already logged in as %(user_display)s."
+msgstr "आप पहले से %(user_display)s के रूप में साइन इन हैं।"
+
+msgid "Verify Your Email Address"
+msgstr "अपने ईमेल पते की पुष्टि करें"
+
+msgid ""
+"This part of the site requires us to verify that\n"
+"you are who you claim to be. For this purpose, we require "
+"that you\n"
+"verify ownership of your email address. "
+msgstr ""
+"साइट के इस हिस्से के लिए हमें यह पुष्टि करनी होती है कि\n"
+"आप वही हैं जो आप बताते हैं। इसके लिए हम चाहते हैं कि आप\n"
+"अपने ईमेल पते के स्वामित्व की पुष्टि करें। "
+
+msgid ""
+"We have sent an email to you for\n"
+"verification. Please click on the link inside that email. If "
+"you do not see the verification email in your main inbox, "
+"check your spam folder. Otherwise\n"
+"contact us if you do not receive it within a few minutes."
+msgstr ""
+"हमने पुष्टि के लिए आपको\n"
+"एक ईमेल भेजा है। कृपया उस ईमेल में दिए लिंक पर क्लिक करें। "
+"अगर पुष्टि का ईमेल आपके मुख्य इनबॉक्स में न दिखे, तो अपना "
+"स्पैम फ़ोल्डर देखें। कुछ मिनटों में भी\n"
+"न मिले, तो हमसे संपर्क करें।"
+
+msgid ""
+"<strong>Note:</strong> you can still <a href=\"%"
+"(email_url)s\">change your email address</a>."
+msgstr ""
+"<strong>ध्यान दें:</strong> आप अब भी <a "
+"href=\"%(email_url)s\">अपना ईमेल पता बदल सकते हैं</a>।"
+
+msgid "Two-Factor Authentication"
+msgstr "दो-चरणीय सत्यापन"
+
+msgid "Continue"
+msgstr "जारी रखें"
+
+msgid ""
+"Your account is protected by two-factor authentication. "
+"Please enter an authenticator code:"
+msgstr ""
+"आपका खाता दो-चरणीय सत्यापन से सुरक्षित है। कृपया ऑथेंटिकेटर "
+"कोड लिखें:"
+
+msgid "Sign In Via %(provider)s"
+msgstr "%(provider)s से साइन इन"
+
+msgid ""
+"You are about to sign in using a third-party account from %"
+"(provider)s."
+msgstr ""
+"आप %(provider)s के तृतीय-पक्ष खाते से साइन इन करने वाले हैं।"
+
+msgid ""
+"You are about to use your %(provider_name)s account to login "
+"to\n"
+"%(site_name)s. As a final step, please complete the following "
+"form:"
+msgstr ""
+"आप %(site_name)s में साइन इन करने के लिए अपना\n"
+"%(provider_name)s खाता इस्तेमाल करने वाले हैं। आखिरी कदम के "
+"रूप में, कृपया यह फ़ॉर्म भरें:"
+
+msgid "Or use a third-party"
+msgstr "या किसी तृतीय-पक्ष से"
+
+msgid ""
+"Your password can’t be too similar to your other personal "
+"information."
+msgstr ""
+"आपका पासवर्ड आपकी दूसरी निजी जानकारी से बहुत मिलता-जुलता नहीं "
+"हो सकता।"
+
+msgid "Your password can’t be a commonly used password."
+msgstr ""
+"आपका पासवर्ड आम तौर पर इस्तेमाल होने वाला पासवर्ड नहीं हो "
+"सकता।"
+
+msgid "Your password can’t be entirely numeric."
+msgstr "आपका पासवर्ड केवल अंकों का नहीं हो सकता।"
+
+msgid ""
+"Your password must contain at least %(min_length)d character."
+msgid_plural ""
+"Your password must contain at least %(min_length)d characters."
+msgstr[0] ""
+"आपके पासवर्ड में कम से कम %(min_length)d अक्षर होना चाहिए।"
+msgstr[1] ""
+"आपके पासवर्ड में कम से कम %(min_length)d अक्षर होने चाहिए।"
+
+msgid ""
+"This password is too short. It must contain at least %d "
+"character."
+msgid_plural ""
+"This password is too short. It must contain at least %d "
+"characters."
+msgstr[0] ""
+"यह पासवर्ड बहुत छोटा है। इसमें कम से कम %d अक्षर होना चाहिए।"
+msgstr[1] ""
+"यह पासवर्ड बहुत छोटा है। इसमें कम से कम %d अक्षर होने चाहिए।"
+
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "पासवर्ड %(verbose_name)s से बहुत मिलता-जुलता है।"
+
+msgid "This password is too common."
+msgstr "यह पासवर्ड बहुत आम है।"
+
+msgid "This password is entirely numeric."
+msgstr "यह पासवर्ड केवल अंकों का है।"

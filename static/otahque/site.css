@@ -5441,8 +5441,8 @@
       outline: 2px solid var(--action);
     }
   }
-  .event-past .event-card {
-    opacity: 0.72;
+  .event-past .event-card-title {
+    color: var(--muted);
   }
   .event-past .event-card-cover, .event-past .poster {
     filter: grayscale(1);

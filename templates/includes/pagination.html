@@ -1,12 +1,14 @@
+{% load i18n %}
 {% if page_obj.has_other_pages %}
+{% translate "Pages" as pages %}
 <nav class="pagination"
-     aria-label="{{ pagination_label|default:'Pages' }}">
+     aria-label="{{ pagination_label|default:pages }}">
   <ul class="pagination-list">
     {% if page_obj.has_previous %}
       {% with number=page_obj.previous_page_number %}
         <li><a class="btn btn-sm" rel="prev"
                href="{% querystring page=number %}"
-          >Previous</a></li>
+          >{% translate "Previous" %}</a></li>
       {% endwith %}
     {% endif %}
     {% for number in page_numbers %}
@@ -16,9 +18,12 @@
       {% elif number == page_obj.paginator.ELLIPSIS %}
         <li><span aria-hidden="true">{{ number }}</span></li>
       {% else %}
+        {% blocktranslate trimmed asvar label %}
+          Page {{ number }}
+        {% endblocktranslate %}
         <li><a class="btn btn-sm"
                href="{% querystring page=number %}"
-               aria-label="Page {{ number }}"
+               aria-label="{{ label }}"
           >{{ number }}</a></li>
       {% endif %}
     {% endfor %}
@@ -26,7 +31,7 @@
       {% with number=page_obj.next_page_number %}
         <li><a class="btn btn-sm" rel="next"
                href="{% querystring page=number %}"
-          >Next</a></li>
+          >{% translate "Next" %}</a></li>
       {% endwith %}
     {% endif %}
   </ul>
