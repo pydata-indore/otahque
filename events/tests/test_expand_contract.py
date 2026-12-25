@@ -40,6 +40,12 @@ def old_release_adds(model, location):
 class ExpandStepTests(TransactionTestCase):
     """The old release keeps working at every step."""
 
+    # Put back the rows migrations made, as every class that
+    # commits does. If one leaves this out, Django makes the
+    # rows again under new ids, and the next class to put
+    # them back in the same process fails (Chapter 58).
+    serialized_rollback = True
+
     def setUp(self):
         self.old = event_at(BEFORE)
 

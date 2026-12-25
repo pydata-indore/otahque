@@ -951,6 +951,12 @@ class RaceTests(TransactionTestCase):
     threads see them, and the tables are emptied after it.
     """
 
+    # Put back the rows migrations made, as every class that
+    # commits does. If one leaves this out, Django makes the
+    # rows again under new ids, and the next class to put
+    # them back in the same process fails (Chapter 58).
+    serialized_rollback = True
+
     def setUp(self):
         self.event = soon(capacity=1)
         self.now = timezone.now()
