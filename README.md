@@ -194,8 +194,8 @@ npm run build
 ```
 
 `npm run build` writes two things into the repository:
-`static/otahque/site.css` and the three.js files in
-`static/otahque/vendor/`, which the homepage uses. Both are committed,
+`static/otahque/site.css` and the homepage's motion script in
+`static/otahque/build/`. Both are committed,
 so an unchanged build leaves `git status` clean. Another Node.js
 version prints an `EBADENGINE` warning; use 26.13.0 for a stylesheet
 you commit, so it matches CI and the book.

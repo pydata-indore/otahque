@@ -71,7 +71,10 @@ def main(args):
                           'http://127.0.0.1:8000')
     faults = 0
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        # Playwright's Chromium 149 stops painting after an
+        # animated page change; browsers people use do not.
+        browser = p.chromium.launch(args=[
+            '--disable-features=ViewTransitionOnNavigation'])
         page = browser.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

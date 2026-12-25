@@ -1,0 +1,28 @@
+{# The next event, set as the pass a member would hold. #}
+{# The stub's date is for the eye; the time below says it #}
+{# in words. The title is the one link, over the whole.   #}
+<article class="pass hero-pass" data-hero-pass
+         aria-labelledby="pass-title">
+  <p class="pass-stub" aria-hidden="true">
+    <span class="pass-day">
+      {{ event.starts_at|date:"j" }}</span>
+    <span class="pass-month">
+      {{ event.starts_at|date:"F" }}</span>
+  </p>
+  <div class="pass-body">
+    <p class="pass-label">Next event</p>
+    <h2 id="pass-title" class="pass-heading">
+      <a href="{% url 'events:detail' event.id %}">
+        {{ event.title }}</a></h2>
+    <p class="pass-line">
+      {% include "events/when.html" %}</p>
+    <p class="pass-line">
+      {% if event.format != 'online' %}{{ event.location }}
+      {% endif %}{% include "events/format.html" %}</p>
+    <div>{% include "events/places.html" %}</div>
+  </div>
+  {% if event.cover %}
+    <img class="pass-cover" src="{{ event.cover.url }}"
+         alt="" width="240" height="240" decoding="async">
+  {% endif %}
+</article>

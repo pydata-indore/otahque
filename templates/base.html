@@ -8,16 +8,25 @@
   <title>{% block title %}Otahque{% endblock %}</title>
   {% block description %}{% endblock %}
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff"
+  <meta name="theme-color" content="#f5f4ee"
         media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b1a17"
+  <meta name="theme-color" content="#10131e"
         media="(prefers-color-scheme: dark)">
   {# A chosen theme applies before the first paint, so the #}
   {# page never flashes the other one. No choice: follow  #}
   {# the system. Only "otahque" or "otahque-dark" is used. #}
   {# "motion" lets an entrance start hidden instead of   #}
-  {# flashing; the page's script removes it.             #}
+  {# flashing; the page's script removes it. "js" folds #}
+  {# the phone menu before the first paint, so the page  #}
+  {# does not jump; without site.js it unfolds again.    #}
   <script>
+    document.documentElement.classList.add('js');
+    addEventListener('load', () => {
+      const root = document.documentElement;
+      if (!root.dataset.ready) {
+        root.classList.remove('js');
+      }
+    });
     try {
       const theme = localStorage.getItem('otahque-theme');
       if (theme === 'otahque' || theme === 'otahque-dark') {
@@ -34,8 +43,9 @@
   {# The two faces every page uses, fetched early. #}
   <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{% static 'otahque/fonts/manrope.woff2' %}">
+  {% static 'otahque/fonts/newsreader-display.woff2' as serif %}
   <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{% static 'otahque/fonts/space-grotesk.woff2' %}">
+        href="{{ serif }}">
   <link rel="stylesheet"
         href="{% static 'otahque/site.css' %}">
   {# Chapter 45: htmx, served by Otahque and pinned; no  #}

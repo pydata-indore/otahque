@@ -1,8 +1,10 @@
 // Otahque's script for every page (Chapter 28).
 
 // Chapter 45: controls marked needs-js show only when
-// this script runs.
+// this script runs. The page's head adds "js" early, and
+// takes it away again unless "ready" is set here.
 document.documentElement.classList.add('js');
+document.documentElement.dataset.ready = 'true';
 
 // Tell the server this browser's time zone. The cookie is
 // a display preference: the server checks it is a real
@@ -49,41 +51,62 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 markScrolled();
 
-// Light or dark. The footer's switch saves a choice in this
-// browser; with no choice the page follows the system. The
-// head applies a saved choice before the first paint.
-const darkSystem = window.matchMedia(
-  '(prefers-color-scheme: dark)');
-
-function isDark() {
-  const chosen = htmlRoot.dataset.theme;
-  return chosen ? chosen === 'otahque-dark' : darkSystem.matches;
-}
+// Light, dark, or as the system says. The footer's switch
+// saves a choice in this browser; System forgets it, and the
+// page follows the system again. The head applies a saved
+// choice before the first paint.
+const themeButtons = document.querySelectorAll(
+  '[data-theme-choice]');
 
 function showTheme() {
-  for (const button of
-       document.querySelectorAll('[data-theme-toggle]')) {
-    button.setAttribute('aria-pressed', String(isDark()));
+  const chosen = htmlRoot.dataset.theme || '';
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed',
+      String(button.dataset.themeChoice === chosen));
   }
 }
 
-document.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-theme-toggle]');
-  if (!button) {
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    const theme = button.dataset.themeChoice;
+    try {
+      if (theme) {
+        htmlRoot.dataset.theme = theme;
+        localStorage.setItem('otahque-theme', theme);
+      } else {
+        delete htmlRoot.dataset.theme;
+        localStorage.removeItem('otahque-theme');
+      }
+    } catch (error) {
+      // Private windows may refuse storage; the choice then
+      // lasts for this page only.
+    }
+    showTheme();
+  });
+}
+showTheme();
+
+// Opening an event from a list: name its picture, so the
+// browser grows it into the event page's own (the name is in
+// the stylesheet). Without page transitions, nothing happens.
+window.addEventListener('pageswap', (event) => {
+  const next = event.activation?.entry?.url;
+  if (!event.viewTransition || !next) {
     return;
   }
-  const theme = isDark() ? 'otahque' : 'otahque-dark';
-  htmlRoot.dataset.theme = theme;
-  try {
-    localStorage.setItem('otahque-theme', theme);
-  } catch (error) {
-    // Private windows may refuse storage; the choice then
-    // lasts for this page only.
+  const path = new URL(next).pathname;
+  for (const card of document.querySelectorAll('.event-card')) {
+    const link = card.querySelector('.event-card-title');
+    const media = card.querySelector('.event-card-media');
+    if (link?.pathname === path && media) {
+      media.style.viewTransitionName = 'event-cover';
+      event.viewTransition.finished.finally(() => {
+        media.style.viewTransitionName = '';
+      });
+      return;
+    }
   }
-  showTheme();
 });
-darkSystem.addEventListener('change', showTheme);
-showTheme();
 
 // Close a message. The server has already used it up;
 // this only hides it on the page in front of you.

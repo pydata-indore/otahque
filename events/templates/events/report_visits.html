@@ -1,24 +1,28 @@
-{% extends "base.html" %}
-{% load humanize %}
+{% extends "ledger.html" %}
+{% load humanize otahque_icons %}
 
 {% block title %}Who came, visit by visit |
   Otahque{% endblock %}
 
-{% block content %}
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Organizer workspace</p>
-      <h1>Who came, visit by visit</h1>
-      <p class="page-intro">Each member's visits to the events
-        you organize, counted in the order the events started;
-        events that start at the same time are counted in the
-        order they were made.</p>
-    </div>
-  </header>
-  <p class="report-lead">
-    <a href="{% url 'events:report' %}">Back to the
-      report</a>
-  </p>
+{% block heading %}
+  <h1>Who came, visit by visit</h1>
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">Each member's visits to the
+    events you organize, counted in the order the events
+    started; events that start at the same time are counted
+    in the order they were made.</p>
+{% endblock %}
+
+{% block actions %}
+  <div class="editor-actions">
+    <a class="btn" href="{% url 'events:report' %}">Back to
+      the report</a>
+  </div>
+{% endblock %}
+
+{% block main %}
   {% if places %}
     <div class="table-card" role="region" tabindex="0"
          aria-labelledby="visits-caption">
@@ -57,7 +61,10 @@
     </div>
     {% include "includes/pagination.html" %}
   {% else %}
-    <p class="event-empty event-card">Nobody has been
-      checked in at your events yet.</p>
+    <div class="empty-state">
+      {% icon "users" "icon icon-lg" %}
+      <p class="empty-state-title">Nobody has been checked in
+        at your events yet.</p>
+    </div>
   {% endif %}
 {% endblock %}

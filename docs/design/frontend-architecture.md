@@ -10,10 +10,11 @@ JavaScript only enhances, and every page works without it.
 |---|---|---|
 | `static/otahque/source.css` | All styles: themes, tokens, base, components | hand |
 | `static/otahque/site.css` | Generated CSS (commit it; never edit) | `npm run css` |
-| `static/otahque/site.js` | Every page: menu, Escape, nav compaction, theme switch | hand, no build |
+| `static/otahque/site.js` | Every page: menu, Escape, nav line, theme switch, page-change picture | hand, no build |
 | `static/live/live.js` | WebSocket live counts (event page, door) | hand |
-| `frontend/home.js` | Home page motion (GSAP) and the scene loader | esbuild |
-| `frontend/gathering.js` | The Three.js artwork | esbuild (own chunk) |
+| `frontend/home.js` | Home page motion (GSAP) | esbuild |
+| `static/otahque/img/` | The home and sign-in photograph, AVIF and WebP | made from `events/demo_covers/` |
+| `static/otahque/mark.svg` | The pass mark, used as a CSS mask | hand |
 | `static/otahque/build/` | Generated bundles and `*.LEGAL.txt` | `npm run js` |
 | `static/otahque/fonts/` | Self-hosted WOFF2 + OFL licences | copied from fontsource |
 | `static/otahque/icons/` | Heroicons outline SVGs | copied |
@@ -27,32 +28,43 @@ pinned version (`package.json` engines).
 | Package | Version | Kind | Why |
 |---|---|---|---|
 | `gsap` | 3.15.1 | runtime (bundled) | Home hero timeline and scroll-linked flow, as the brief asks |
-| `esbuild` | 0.28.2 | dev | Tree-shakes and minifies three and GSAP; splits the scene into a lazy chunk |
+| `esbuild` | 0.28.2 | dev | Tree-shakes and minifies GSAP |
 
-`three` 0.187.0 was already pinned; the hand-vendored
-unminified copies in `static/otahque/vendor/` (2.1 MB) and
-`scripts/vendor_three.mjs` were removed in favour of the
-bundle.
+`three` was removed on 24 December 2026 with the 3D artwork
+it drew (a 551 KB script). Lenis and Vanta were considered
+and not added: `ui-redesign-report.md` says why.
 
 ## Loading the home page
 
-1. HTML and `site.css` (30 KB gzip) render the whole page,
-   including the SVG drawing of The Gathering.
-2. `build/home.js` (46 KB gzip, `type="module"`, so
-   deferred) runs the hero timeline and scroll motion.
-3. Only if the viewport is at least 48rem wide, Save-Data
-   is off, and WebGL starts, `requestIdleCallback` imports
-   the scene chunk (138 KB gzip). The canvas crossfades over
-   the drawing (`.is-live`) once its first frame is drawn.
-4. No other page loads either script
-   (`test_other_pages_do_not_load_the_scene`).
+1. HTML and `site.css` (30 KB gzip) render the whole page.
+2. The photograph comes as AVIF or WebP at 720 or 1440 px.
+3. `build/home.js` (46 KB gzip, deferred) plays the hero
+   once and drives the scroll motion. No other page loads
+   it (`test_other_pages_do_not_load_its_script`).
+
+## Moving between pages
+
+Pages are ordinary documents. `@view-transition` in the
+stylesheet asks the browser to cross-fade them, and
+`site.js` names the clicked event's picture so it grows
+into the event page's cover. Browsers without support, and
+people who prefer reduced motion, get a normal page load.
+
+Playwright's Chromium 149 stops painting after such a page
+change, on any site; Chrome and Edge 159 do not, nor does
+149 started normally. Screenshot scripts that click links
+need `--disable-features=ViewTransitionOnNavigation`, as
+`ui_check.py` does.
 
 ## Themes
 
 An inline script in `<head>`, before the stylesheet, reads
 `localStorage['otahque-theme']` and sets `data-theme`, and
-adds `html.motion` when motion is allowed. It touches no
-other storage and no secrets. `site.js` wires the footer
+adds `html.motion` when motion is allowed. It also adds
+`html.js`, so the phone menu is folded before the first
+paint; if `site.js` never runs, the class goes again on
+`load` and the links unfold. It touches no other storage
+and no secrets. `site.js` wires the footer
 switch (`aria-pressed`) and follows system changes while
 no choice is saved.
 

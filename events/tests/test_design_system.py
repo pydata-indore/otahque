@@ -1,4 +1,4 @@
-"""The Terracotta & Ink look: posters, theme, and footer."""
+"""The Reading Room look: posters, theme, and footer."""
 from datetime import timedelta
 from pathlib import Path
 
@@ -56,6 +56,14 @@ class ThemeTests(TestCase):
             page, 'class="theme-toggle needs-js"')
         self.assertContains(page, 'aria-pressed="false"')
 
+    def test_the_switch_offers_light_dark_and_system(self):
+        page = self.client.get(reverse('events:list'))
+        for choice in ('otahque', 'otahque-dark', ''):
+            with self.subTest(choice=choice):
+                self.assertContains(
+                    page, f'data-theme-choice="{choice}"',
+                    count=1)
+
     def test_the_stylesheet_has_both_themes(self):
         css = Path(finders.find('otahque/site.css')).read_text(
             encoding='utf-8')
@@ -74,6 +82,18 @@ class ThemeTests(TestCase):
                 break
             depth += line.count('{') - line.count('}')
         self.assertEqual(dark_depth, 0)
+
+
+class MotionTests(TestCase):
+    """Moving between pages respects reduced motion."""
+
+    def test_page_transitions_need_motion_to_be_welcome(self):
+        css = Path(finders.find('otahque/source.css'))
+        text = css.read_text(encoding='utf-8')
+        before = text.split('@view-transition')[0]
+        self.assertIn(
+            '(prefers-reduced-motion: no-preference)',
+            before.rsplit('@media', 1)[1])
 
 
 class FooterTests(TestCase):

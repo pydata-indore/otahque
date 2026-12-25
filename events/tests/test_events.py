@@ -119,25 +119,32 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'For organizers')
         self.assertNotContains(response, 'class="kicker')
 
-    def test_home_has_the_gathering_and_its_drawing(self):
-        # 9 Dec 2026 (docs/design/ui-upgrade-plan.md): the
-        # 3D piece returns, as decoration with a drawing
-        # that shows without WebGL or JavaScript.
+    def test_home_shows_the_next_event_as_a_pass(self):
+        # 24 Dec 2026 (docs/design/ui-redesign-report.md):
+        # the next event's pass replaces the 3D piece.
+        event = save_event(
+            title='Garden lunch',
+            starts_at=timezone.now() + timedelta(days=2))
         response = self.client.get('/')
+        self.assertTemplateUsed(
+            response, 'events/hero_pass.html')
         self.assertContains(
-            response, 'data-gathering aria-hidden="true"')
-        self.assertContains(
-            response, 'class="gathering-fallback"')
+            response, f'href="{event.get_absolute_url()}"',
+            count=1)
         self.assertContains(response, 'otahque/build/home.js')
+        self.assertNotContains(response, '<canvas')
 
-    def test_other_pages_do_not_load_the_scene(self):
+    def test_home_has_no_pass_without_an_event(self):
+        response = self.client.get('/')
+        self.assertTemplateNotUsed(
+            response, 'events/hero_pass.html')
+
+    def test_other_pages_do_not_load_its_script(self):
         for address in ('/events/', '/about/',
                         '/accounts/login/'):
             with self.subTest(address=address):
                 response = self.client.get(address)
                 self.assertNotContains(response, 'build/home.js')
-                self.assertNotContains(
-                    response, 'data-gathering')
 
     def test_home_shows_three_soonest_public_events(self):
         now = timezone.now()
