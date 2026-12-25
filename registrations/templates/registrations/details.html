@@ -1,13 +1,15 @@
 {% extends "ledger.html" %}
+{% load i18n %}
 
-{% block title %}Your details | Otahque{% endblock %}
+{% block title %}{% translate "Your details" %} | Otahque
+{% endblock %}
 
 {% block width %}ledger-narrow{% endblock %}
 
 {% block crumbs %}
   <p class="editor-crumbs">
-    <a href="{{ event.get_absolute_url }}">Back to the
-      event</a></p>
+    <a href="{{ event.get_absolute_url }}">
+      {% translate "Back to the event" %}</a></p>
 {% endblock %}
 
 {% block heading %}
@@ -22,8 +24,9 @@
     {% endif %}
     <div class="band band-foot form-actions">
       <button type="submit" class="btn btn-primary">
-        {% if joining %}Save and join the waitlist{% else %}
-        Save and register{% endif %}</button>
+        {% if joining %}
+          {% translate "Save and join the waitlist" %}{% else %}
+        {% translate "Save and register" %}{% endif %}</button>
     </div>
   </form>
 {% endblock %}

@@ -2162,8 +2162,10 @@
     }
   }
 
-  .event-past .event-card {
-    opacity: 0.72;
+  /* Chapter 61: fading an ended event took its text below
+     4.5:1; the grey picture and quieter title say it. */
+  .event-past .event-card-title {
+    color: var(--muted);
   }
 
   .event-past .event-card-cover,

@@ -69,8 +69,10 @@ coverage.xml
 .pytest_cache/
 cover/
 
-# Translations
+# Translations. locale/'s own .mo files are committed, as
+# site.css is: neither CI nor the deploy compiles them.
 *.mo
+!/locale/**/*.mo
 *.pot
 
 # Django stuff:

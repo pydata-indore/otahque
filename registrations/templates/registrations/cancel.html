@@ -1,39 +1,51 @@
 {% extends "ledger.html" %}
+{% load i18n %}
 
-{% block title %}Cancel your place | Otahque{% endblock %}
+{% block title %}{% translate "Cancel your place" %} | Otahque
+{% endblock %}
 
 {% block width %}ledger-narrow{% endblock %}
 
 {% block crumbs %}
   <p class="editor-crumbs">
-    <a href="{% url 'registrations:mine' %}">Back to my
-      registrations</a></p>
+    <a href="{% url 'registrations:mine' %}">
+      {% translate "Back to my registrations" %}</a></p>
 {% endblock %}
 
 {% block heading %}
-  <h1>Cancel your place at {{ event.title }}?</h1>
+  {% with title=event.title %}
+  <h1>{% blocktranslate trimmed %}
+    Cancel your place at {{ title }}?
+  {% endblocktranslate %}</h1>
+  {% endwith %}
 {% endblock %}
 
 {% block main %}
   {% if registration.status == 'cancelled' %}
-    <p class="sheet band">This place is already cancelled.</p>
+    <p class="sheet band">
+      {% translate "This place is already cancelled." %}</p>
   {% elif started %}
-    <p class="sheet band">The event has started, so this
-      place can no longer be cancelled.</p>
+    <p class="sheet band">{% blocktranslate trimmed %}
+The event has started, so this place can no longer be
+cancelled.
+{% endblocktranslate %}</p>
   {% else %}
     <form method="post" class="danger-zone">
       {% csrf_token %}
-      <p>Your place is released for someone else. If
-        registration has closed, you cannot take it
-        back.</p>
+      <p>{% blocktranslate trimmed %}
+Your place is released for someone else. If
+registration has closed, you cannot take it back.
+{% endblocktranslate %}</p>
       {% if late %}
         <p class="notice-card">
-          The cancellation deadline has passed, so this
-          counts as a late cancellation.</p>
+          {% blocktranslate trimmed %}
+The cancellation deadline has passed, so this counts as
+a late cancellation.
+{% endblocktranslate %}</p>
       {% endif %}
       <div class="form-actions">
         <button type="submit" class="btn btn-error">
-          Cancel my place</button>
+          {% translate "Cancel my place" %}</button>
       </div>
     </form>
   {% endif %}

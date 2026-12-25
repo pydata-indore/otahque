@@ -23,6 +23,7 @@ from django.db.models.functions import Cast, Coalesce, NullIf
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from audit.models import AuditEvent, record
 from live import groups as live
@@ -76,24 +77,27 @@ REMOVED = AuditEvent.Action.REMOVE_ORGANIZER
 REFUSED = AuditEvent.Outcome.REFUSED
 
 # Why a member cannot register, by code (Chapter 31).
+# Chapter 61: marked lazily, so each is translated when it
+# is shown, in the language of that page.
 REASONS = {
-    'not_published': 'This event is not open for '
-                     'registration.',
-    'not_open': 'Registration has not opened yet.',
-    'closed': 'Registration has closed.',
-    'full': 'This event is full.',
-    'already_registered': 'You already have a place.',
-    'unverified': 'Confirm your email address to '
-                  'register.',
-    'phone_missing': 'This event asks for your phone '
-                     'number.',
-    'busy': 'Otahque is busy. Please try again.',
-    'answers_needed': 'This event asks a few questions '
-                      'first.',
-    'started': 'This event has started.',
+    'not_published': _('This event is not open for '
+                       'registration.'),
+    'not_open': _('Registration has not opened yet.'),
+    'closed': _('Registration has closed.'),
+    'full': _('This event is full.'),
+    'already_registered': _('You already have a place.'),
+    'unverified': _('Confirm your email address to '
+                    'register.'),
+    'phone_missing': _('This event asks for your phone '
+                       'number.'),
+    'busy': _('Otahque is busy. Please try again.'),
+    'answers_needed': _('This event asks a few questions '
+                        'first.'),
+    'started': _('This event has started.'),
     # The waitlist (Chapter 46).
-    'already_waiting': 'You are already on the waitlist.',
-    'not_full': 'Places are left: register instead.',
+    'already_waiting': _('You are already on the '
+                         'waitlist.'),
+    'not_full': _('Places are left: register instead.'),
 }
 
 # Profile facts an event may ask for (Chapter 38).
@@ -403,9 +407,9 @@ class Event(models.Model):
     class Format(models.TextChoices):
         """How people take part: in the room, online, both."""
 
-        IN_PERSON = 'in_person', 'In person'
-        ONLINE = 'online', 'Online'
-        HYBRID = 'hybrid', 'Hybrid'
+        IN_PERSON = 'in_person', _('In person')
+        ONLINE = 'online', _('Online')
+        HYBRID = 'hybrid', _('Hybrid')
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)

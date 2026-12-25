@@ -1,14 +1,16 @@
-{% load static %}
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
 {# Rendered without a RequestContext (config/views.py): #}
 {# no user, no navigation, only what the view passes. #}
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Something went wrong · {{ site_name }}</title>
+  <title>{% translate "Something went wrong" %} ·
+    {{ site_name }}</title>
   <link rel="stylesheet"
         href="{% static 'otahque/site.css' %}">
 </head>
@@ -18,15 +20,20 @@
                px-4 pt-4 pb-12">
     <a href="/" class="problem-mark">{{ site_name }}</a>
     <section class="problem-card" aria-labelledby="problem">
-      <h1 id="problem">Something went wrong</h1>
-      <p>{{ site_name }} could not finish this page. Nothing
-        you did caused it. Please try again in a minute.</p>
-      <p>If it happens again, write to
-        <a href="mailto:{{ support_email }}">
-          {{ support_email }}</a> and quote this reference:</p>
+      <h1 id="problem">
+        {% translate "Something went wrong" %}</h1>
+      <p>{% blocktranslate trimmed %}
+        {{ site_name }} could not finish this page. Nothing
+        you did caused it. Please try again in a minute.
+      {% endblocktranslate %}</p>
+      <p>{% blocktranslate trimmed with email=support_email %}
+        If it happens again, write to
+        <a href="mailto:{{ email }}">{{ email }}</a> and
+        quote this reference:
+      {% endblocktranslate %}</p>
       <p class="reference"><code>{{ request_id }}</code></p>
-      <a href="/" class="btn btn-primary">Go to the home
-        page</a>
+      <a href="/" class="btn btn-primary">
+        {% translate "Go to the home page" %}</a>
     </section>
   </main>
 </body>

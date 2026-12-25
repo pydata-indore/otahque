@@ -1,71 +1,99 @@
-{% load otahque_icons %}
+{% load i18n otahque_icons %}
 {# How it works: three real steps in order. The piece     #}
 {# beside each is made from the site's own parts, for the  #}
 {# eye only; home.js plays it once as it arrives.          #}
 <section class="home-flow" aria-labelledby="flow-title">
   <div class="flow-intro">
-    <h2 id="flow-title">From the first listing to the last
-      hello.</h2>
-    <p>Finding an event, running one, and welcoming people
-      in all happen in the same place.</p>
+    <h2 id="flow-title">
+      {% blocktranslate trimmed %}
+        From the first listing to the last hello.
+      {% endblocktranslate %}</h2>
+    <p>
+      {% blocktranslate trimmed %}
+        Finding an event, running one, and welcoming people in
+        all happen in the same place.
+      {% endblocktranslate %}</p>
   </div>
   <ol class="flow-steps">
     <li class="flow-step">
       <div>
-        <h3>Find something good</h3>
-        <p>Search by title or place, choose in person or
-          online, and see how many places are left before you
-          decide.</p>
+        <h3>{% translate "Find something good" %}</h3>
+        <p>
+          {% blocktranslate trimmed %}
+            Search by title or place, choose in person or
+            online, and see how many places are left before you
+            decide.
+          {% endblocktranslate %}</p>
       </div>
       <div class="piece" aria-hidden="true" data-piece>
         <span class="piece-search" data-play>
-          {% icon "magnifying-glass" %} python</span>
+          {% icon "magnifying-glass" %}
+          {% translate "python" %}</span>
         <span class="piece-row" data-play>
-          <span><strong>Python study group</strong>
-            <span>Thursday evening, town library</span></span>
-          <span>6 left</span></span>
+          <span><strong>
+            {% translate "Python study group" %}</strong>
+            <span>
+              {% blocktranslate trimmed %}
+                Thursday evening, town library
+              {% endblocktranslate %}</span></span>
+          <span>{% translate "6 left" %}</span></span>
         <span class="piece-row" data-play>
-          <span><strong>First steps in Python</strong>
-            <span>Saturday morning, online</span></span>
-          <span>14 left</span></span>
+          <span><strong>
+            {% translate "First steps in Python" %}</strong>
+            <span>
+              {% blocktranslate trimmed %}
+                Saturday morning, online
+              {% endblocktranslate %}</span></span>
+          <span>{% translate "14 left" %}</span></span>
       </div>
     </li>
     <li class="flow-step">
       <div>
-        <h3>Organize without the chasing</h3>
-        <p>Draft an event, work through the publish
-          checklist, ask your own registration questions, and
-          keep a waitlist when places run out.</p>
+        <h3>{% translate "Organize without the chasing" %}</h3>
+        <p>
+          {% blocktranslate trimmed %}
+            Draft an event, work through the publish checklist,
+            ask your own registration questions, and keep a
+            waitlist when places run out.
+          {% endblocktranslate %}</p>
       </div>
       <div class="piece" aria-hidden="true" data-piece>
         <span class="piece-check">
           <span class="piece-tick" data-play>
-            {% icon "check" %}</span> Description added</span>
+            {% icon "check" %}</span>
+              {% translate "Description added" %}</span>
         <span class="piece-check">
           <span class="piece-tick" data-play>
-            {% icon "check" %}</span> Closing time set</span>
+            {% icon "check" %}</span>
+              {% translate "Closing time set" %}</span>
         <span class="piece-check">
           <span class="piece-tick" data-play>
-            {% icon "check" %}</span> Organizer added</span>
-        <span class="piece-button" data-play>Publish</span>
+            {% icon "check" %}</span>
+              {% translate "Organizer added" %}</span>
+        <span class="piece-button" data-play>
+          {% translate "Publish" %}</span>
       </div>
     </li>
     <li class="flow-step">
       <div>
-        <h3>Welcome people in</h3>
-        <p>Every member gets a check-in code. On the day,
-          organizers check people in from a phone while the
-          counts update live.</p>
+        <h3>{% translate "Welcome people in" %}</h3>
+        <p>
+          {% blocktranslate trimmed %}
+            Every member gets a check-in code. On the day,
+            organizers check people in from a phone while the
+            counts update live.
+          {% endblocktranslate %}</p>
       </div>
       <div class="piece" aria-hidden="true" data-piece>
         <span class="pass">
           {% icon "qr-code" %}
           <span class="pass-body">
-            <strong>Garden lunch</strong>
-            <span class="pass-line">One place, held for
-              you</span>
+            <strong>{% translate "Garden lunch" %}</strong>
+            <span class="pass-line">
+              {% translate "One place, held for you" %}</span>
             <span class="piece-in" data-play>
-              {% icon "check" %} Checked in</span>
+              {% icon "check" %}
+              {% translate "Checked in" %}</span>
           </span>
         </span>
       </div>

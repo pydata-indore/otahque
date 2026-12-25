@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from django.core.cache import caches
 from django.core.cache.utils import make_template_fragment_key
 from django.test import TestCase, override_settings
+from django.utils import translation
 
 from accounts.models import Profile
 from config.helpers import in_group, save_event
@@ -41,7 +42,7 @@ class FactsTests(TestCase):
     def test_the_facts_are_kept(self):
         self.page()
         key = make_template_fragment_key('facts', [
-            self.event.id, self.event.version, 'UTC'])
+            self.event.id, self.event.version, 'UTC', 'en'])
         self.assertIn('Leeds Central',
                       caches['pages'].get(key))
 
@@ -59,6 +60,16 @@ class FactsTests(TestCase):
         self.assertContains(self.page(self.raj), 'Your time')
         self.assertNotContains(self.page(self.sai),
                                'Your time')
+
+    def test_each_language_has_its_own_facts(self):
+        # A Hindi page leaves Hindi active in this thread, so
+        # the next reverse() would build a /hi/ address.
+        self.addCleanup(translation.deactivate)
+        self.page()
+        hindi = self.client.get(
+            '/hi' + self.event.get_absolute_url())
+        self.assertContains(hindi, 'शुरू')
+        self.assertNotContains(hindi, '<dt>Starts</dt>')
 
     def test_places_left_are_not_cached(self):
         self.assertContains(self.page(),

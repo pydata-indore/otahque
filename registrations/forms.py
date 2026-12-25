@@ -4,6 +4,7 @@ from django.core.validators import URLValidator
 from django.forms.models import (
     BaseInlineFormSet, inlineformset_factory,
 )
+from django.utils.translation import gettext_lazy as _
 from phonenumber_field.formfields import PhoneNumberField
 
 from accounts.forms import PHONE_HELP
@@ -27,9 +28,9 @@ class MyPlacesForm(PartsForm):
         """Name My registrations' parts."""
         super().__init__(*args, **kwargs)
         self.fields['show'].choices = [
-            ('registered', 'Registered'),
-            ('cancelled', 'Cancelled'),
-            ('past', 'Past'),
+            ('registered', _('Registered')),
+            ('cancelled', _('Cancelled')),
+            ('past', _('Past')),
         ]
 
 
@@ -188,7 +189,7 @@ def field_for(question):
             widget=forms.CheckboxSelectMultiple, **common)
     if kind == Kind.YES_NO:
         return forms.ChoiceField(
-            choices=[('yes', 'Yes'), ('no', 'No')],
+            choices=[('yes', _('Yes')), ('no', _('No'))],
             widget=forms.RadioSelect, **common)
     if kind == Kind.NUMBER:
         return forms.IntegerField(min_value=0, **common)
@@ -204,11 +205,11 @@ def field_for(question):
 
 FACT_FIELDS = {
     'company': lambda: forms.CharField(
-        label='Company', max_length=100),
+        label=_('Company'), max_length=100),
     'college': lambda: forms.CharField(
-        label='College', max_length=100),
+        label=_('College'), max_length=100),
     'website': lambda: forms.URLField(
-        label='Website', assume_scheme='https',
+        label=_('Website'), assume_scheme='https',
         validators=[WEB_ONLY]),
 }
 
@@ -263,7 +264,7 @@ class DetailsForm(forms.Form):
         ).first() or Profile()
         if event.phone_required:
             self.fields['phone'] = PhoneNumberField(
-                label='Phone number', help_text=PHONE_HELP,
+                label=_('Phone number'), help_text=PHONE_HELP,
                 initial=profile.phone,
             )
         for name in event.asked_facts():

@@ -1,13 +1,18 @@
 {% extends "ledger.html" %}
-{% load otahque_icons %}
+{% load i18n otahque_icons %}
 
-{% block title %}My registrations | Otahque{% endblock %}
+{% block title %}{% translate "My registrations" %} | Otahque
+{% endblock %}
 
-{% block heading %}<h1>My registrations</h1>{% endblock %}
+{% block heading %}
+  <h1>{% translate "My registrations" %}</h1>
+{% endblock %}
 
 {% block meta %}
-  <p class="editor-meta">Your places, the code to show at the
-    door, and the events you are waiting for.</p>
+  <p class="editor-meta">{% blocktranslate trimmed %}
+Your places, the code to show at the door, and the
+events you are waiting for.
+{% endblocktranslate %}</p>
 {% endblock %}
 
 {% block main %}
@@ -15,14 +20,15 @@
   <form method="get" class="toolbar place-filter">
     {% include "includes/show.html" %}
     <button type="submit" class="btn btn-sm">
-      {% icon "funnel" %} Filter</button>
+      {% icon "funnel" %} {% translate "Filter" %}</button>
   </form>
   {% if waiting %}
     {# Chapter 46: events this member is waiting for. #}
     {% load humanize %}
-    <h2 class="list-heading">Waiting for a place</h2>
+    <h2 class="list-heading">
+      {% translate "Waiting for a place" %}</h2>
     {% with page_obj=waiting %}
-      {% with one="waitlist entry" %}
+      {% with one=_("waitlist entry") %}
         {% with many="waitlist entries" %}
           {% include "includes/result_count.html" %}
         {% endwith %}
@@ -40,21 +46,25 @@
               >{{ entry.event.title }}</a>
           </div>
           <span class="badge badge-info turn-badge">
-            {{ entry.position|ordinal }} in line</span>
+            {% with turn=entry.position|ordinal %}
+            {% blocktranslate trimmed %}{{ turn }} in line
+            {% endblocktranslate %}{% endwith %}</span>
         </li>
       {% endfor %}
     </ul>
     {% include "registrations/waiting_pages.html" %}
   {% endif %}
-  {% with one="place" many="places" %}
+  {% with one=_("place") many=_("places") %}
     {% include "includes/result_count.html" %}
   {% endwith %}
   {% regroup page_obj by earlier as groups %}
   {% for group in groups %}
     {% if group.grouper %}
-      <h2 class="list-heading">Earlier and cancelled</h2>
+      <h2 class="list-heading">
+        {% translate "Earlier and cancelled" %}</h2>
     {% else %}
-      <h2 class="list-heading">Upcoming</h2>
+      <h2 class="list-heading">
+        {% translate "Upcoming" %}</h2>
     {% endif %}
     <ul class="sheet ledger-rows place-list
                {% if group.grouper %}event-past{% endif %}">
@@ -67,13 +77,15 @@
       {% icon "ticket" "icon icon-lg" %}
       {% if form.parts %}
         <p class="empty-state-title">
-          No places match these filters.</p>
+          {% translate "No places match these filters." %}</p>
         <a class="btn" href="{% url 'registrations:mine' %}"
-          >Clear filters</a>
+          >{% translate "Clear filters" %}</a>
       {% else %}
-        <p class="empty-state-title">No places yet.</p>
+        <p class="empty-state-title">
+          {% translate "No places yet." %}</p>
         <a class="btn btn-primary"
-           href="{% url 'events:list' %}">Find an event</a>
+           href="{% url 'events:list' %}">
+             {% translate "Find an event" %}</a>
       {% endif %}
     </div>
   {% endfor %}

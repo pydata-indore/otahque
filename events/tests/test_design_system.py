@@ -111,4 +111,5 @@ class FooterTests(TestCase):
         page = self.client.get(reverse('events:list'))
         footer = page.content.decode().split(
             '<footer class="site-footer">')[1]
-        self.assertNotIn('aria-current', footer)
+        # The language buttons mark the current language.
+        self.assertNotIn('aria-current="page"', footer)

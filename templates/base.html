@@ -1,6 +1,7 @@
-{% load static %}
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport"
@@ -52,8 +53,8 @@
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {# First on the page: Tab once, Enter, and the keyboard #}
   {# skips the navigation (Chapter 34). #}
-  <a href="#main" class="skip-link">Skip to the main
-    content</a>
+  <a href="#main" class="skip-link">
+    {% translate "Skip to the main content" %}</a>
   {% include "includes/site_nav.html" %}
   <main id="main" tabindex="-1"
         class="site-main mx-auto w-full max-w-(--page-max)
@@ -71,7 +72,7 @@
             <span>{{ message }}</span>
             <button type="button" data-close
                     class="btn btn-ghost btn-sm ml-auto">
-              Close</button>
+              {% translate "Close" %}</button>
           </div>
         {% endfor %}
       </div>

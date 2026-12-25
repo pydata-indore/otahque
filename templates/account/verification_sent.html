@@ -1,31 +1,37 @@
 {% extends "account/base_entrance.html" %}
+{% load i18n %}
 {# Chapter 59: shown after every sign-up, and to anyone  #}
 {# who signs in before confirming. It says the same for  #}
 {# a new address and one already in use, so it reveals   #}
 {# nothing: the email itself tells a member they have an #}
 {# account.                                              #}
 
-{% block head_title %}Check your email{% endblock %}
+{% block head_title %}{% translate "Check your email" %}
+{% endblock %}
 
 {% block content %}
   <section class="problem-card check-email"
            aria-labelledby="check">
-    <h1 id="check">Check your email</h1>
-    <p>We have sent a message to the address you gave.
-      Open the link in it to confirm the address, then
-      sign in.</p>
+    <h1 id="check">{% translate "Check your email" %}</h1>
+    <p>{% blocktranslate trimmed %}
+      We have sent a message to the address you gave. Open
+      the link in it to confirm the address, then sign in.
+    {% endblocktranslate %}</p>
     <ol class="gate-steps">
-      <li class="done"><span>Done</span>
-        Your details are saved.</li>
-      <li class="now"><span>Next</span>
-        Open the link in our email.</li>
-      <li><span>Then</span> Sign in.</li>
+      <li class="done"><span>{% translate "Done" %}</span>
+        {% translate "Your details are saved." %}</li>
+      <li class="now"><span>{% translate "Next" %}</span>
+        {% translate "Open the link in our email." %}</li>
+      <li><span>{% translate "Then" %}</span>
+        {% translate "Sign in." %}</li>
     </ol>
-    <p class="text-sm">No email after a few minutes? Look in
-      your spam folder. Signing in again sends a new
-      link.</p>
+    <p class="text-sm">{% blocktranslate trimmed %}
+      No email after a few minutes? Look in your spam
+      folder. Signing in again sends a new link.
+    {% endblocktranslate %}</p>
     <p class="problem-actions">
       <a href="{% url 'account_login' %}"
-         class="btn btn-primary">Go to sign in</a></p>
+         class="btn btn-primary">
+        {% translate "Go to sign in" %}</a></p>
   </section>
 {% endblock %}

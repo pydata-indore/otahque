@@ -90,8 +90,7 @@ class RegisterJumpTests(TestCase):
         self.assertNotContains(page, self.jump)
         self.assertNotContains(page, 'data-live=')
         self.assertContains(page, 'Event cancelled')
-        self.assertContains(
-            page, 'Registration is\n      closed.')
+        self.assertContains(page, 'Registration is closed.')
 
 
 class OnlineCardTests(TestCase):

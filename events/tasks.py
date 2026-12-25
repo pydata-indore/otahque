@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from django.db import OperationalError, connection, transaction
 from django.tasks import task
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.text import Truncator
 
 from . import emails
@@ -116,8 +116,10 @@ def rewrite_reminder(delivery):
     time zone may have changed since it was queued.
     """
     hours, _ = delivery.reminder_of()
-    subject, delivery.lines = emails.reminder_text(
-        delivery.event, hours)
+    language = emails.language_of(delivery.member)
+    with translation.override(language):
+        subject, delivery.lines = emails.reminder_text(
+            delivery.event, hours)
     delivery.subject = one_line(subject)
 
 

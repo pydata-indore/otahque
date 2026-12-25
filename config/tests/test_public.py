@@ -26,7 +26,9 @@ from config.helpers import save_event
 PUBLIC = {'events:home', 'events:about', 'events:list',
           'events:detail', 'media', 'developers',
           'api:event_list', 'api:event_detail', 'api:openapi',
-          'api:not_found', 'robots_txt', 'csp_report'}
+          'api:not_found', 'robots_txt', 'csp_report',
+          # Chapter 61: visitors choose a language too.
+          'set_language'}
 
 
 def own_pages():

@@ -2,68 +2,80 @@
 {# On every page (Chapter 39): who to ask for help, and #}
 {# the reference that finds this page's request in logs. #}
 {# Every link here goes somewhere that already exists.   #}
+{% load i18n %}
 <footer class="site-footer">
   <div class="footer-top">
     <div class="footer-brand">
       <span class="footer-wordmark">Otahque</span>
-      <p>Community events, organized by the volunteers
-        who host them and open to everyone who comes.</p>
+      <p>{% blocktranslate trimmed %}
+        Community events, organized by the volunteers
+        who host them and open to everyone who comes.
+      {% endblocktranslate %}</p>
     </div>
-    <nav class="footer-lists" aria-label="Footer">
+    <nav class="footer-lists"
+         aria-label="{% translate 'Footer' %}">
       <div>
-        <h2>Explore</h2>
+        <h2>{% translate "Explore" %}</h2>
         <ul>
-          <li><a href="{% url 'events:home' %}">Home</a></li>
-          <li><a href="{% url 'events:list' %}">Events</a></li>
-          <li><a href="{% url 'events:about' %}">About</a></li>
+          <li><a href="{% url 'events:home' %}">
+            {% translate "Home" %}</a></li>
+          <li><a href="{% url 'events:list' %}">
+            {% translate "Events" %}</a></li>
+          <li><a href="{% url 'events:about' %}">
+            {% translate "About" %}</a></li>
         </ul>
       </div>
       <div>
-        <h2>Your account</h2>
+        <h2>{% translate "Your account" %}</h2>
         <ul>
           {% if user.is_authenticated %}
             <li><a href="{% url 'registrations:mine' %}">
-              My registrations</a></li>
+              {% translate "My registrations" %}</a></li>
             <li><a href="{% url 'accounts:profile' %}">
-              Profile</a></li>
+              {% translate "Profile" %}</a></li>
           {% else %}
             <li><a href="{% url 'account_login' %}">
-              Sign in</a></li>
+              {% translate "Sign in" %}</a></li>
             <li><a href="{% url 'account_signup' %}">
-              Sign up</a></li>
+              {% translate "Sign up" %}</a></li>
           {% endif %}
         </ul>
       </div>
       <div>
-        <h2>Help</h2>
+        <h2>{% translate "Help" %}</h2>
         <ul>
           <li><a href="mailto:{{ support_email }}">
-            Email support</a></li>
+            {% translate "Email support" %}</a></li>
           <li><a href="{% url 'developers' %}">
-            For developers</a></li>
+            {% translate "For developers" %}</a></li>
         </ul>
       </div>
     </nav>
   </div>
   <div class="footer-base">
-    <p>Need help? Email
-      <a href="mailto:{{ support_email }}">
-        {{ support_email }}</a>.</p>
+    <p>{% blocktranslate trimmed with email=support_email %}
+      Need help? Write to
+      <a href="mailto:{{ email }}">{{ email }}</a>.
+      {% endblocktranslate %}</p>
+    {% include "includes/language_form.html" %}
     {% if request_id %}
-      <p>Reference <code>{{ request_id }}</code></p>
+      <p>
+        {% translate "Reference" %}
+        <code>{{ request_id }}</code></p>
     {% endif %}
     {# Hidden without the script: it only sets a choice #}
     {# that the script applies. #}
     <div class="theme-toggle needs-js" role="group"
-         aria-label="Theme">
+         aria-label="{% translate 'Theme' %}">
       <button type="button" data-theme-choice="otahque"
               aria-pressed="false">
-        {% icon "sun" %} Light</button>
+        {% icon "sun" %} {% translate "Light" %}</button>
       <button type="button" data-theme-choice="otahque-dark"
               aria-pressed="false">
-        {% icon "moon" %} Dark</button>
+        {% icon "moon" %} {% translate "Dark" %}</button>
       <button type="button" data-theme-choice=""
-              aria-pressed="false">System</button>
+              aria-pressed="false">
+        {% translate "System" %}</button>
     </div>
   </div>
 </footer>

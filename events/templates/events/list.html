@@ -1,13 +1,18 @@
 {% extends "ledger.html" %}
-{% load humanize otahque_icons search_marks %}
+{% load i18n humanize otahque_icons search_marks %}
 
-{% block title %}Events | Otahque{% endblock %}
+{% block title %}{% translate "Events" %} | Otahque
+{% endblock %}
 
-{% block heading %}<h1>Events</h1>{% endblock %}
+{% block heading %}
+  <h1>{% translate "Events" %}</h1>
+{% endblock %}
 
 {% block meta %}
-  <p class="editor-meta">What is on, soonest first; open one
-    to see where it is and save your place.</p>
+  <p class="editor-meta">{% blocktranslate trimmed %}
+What is on, soonest first; open one to see where it is
+and save your place.
+{% endblocktranslate %}</p>
 {% endblock %}
 
 {% block main %}
@@ -27,17 +32,18 @@
     {# request replaces one still on its way.            #}
     <label class="search-field" for="q">
       {% icon "magnifying-glass" %}
-      <span class="sr-only">Search events</span>
+      <span class="sr-only">
+        {% translate "Search events" %}</span>
       <input type="search" id="q" name="q" maxlength="100"
              value="{{ words }}" autocomplete="off"
-             placeholder="Search: python, -online"
+          placeholder="{% translate 'Search: python, -online' %}"
              hx-get="{% url 'events:list' %}"
              hx-include="closest form"
              hx-trigger="input changed delay:400ms, search"
              hx-sync="closest form:replace">
     </label>
     <label class="toolbar-field">
-      <span class="sr-only">Format</span>
+      <span class="sr-only">{% translate "Format" %}</span>
       <select name="format">
         {% with chosen=form.chosen_format %}
         {% for value, label in form.fields.format.choices %}
@@ -53,26 +59,34 @@
       <input type="checkbox" name="places" value="1"
              class="checkbox checkbox-sm"
              {% if form.places_only %}checked{% endif %}>
-      Has places left
+      {% translate "Has places left" %}
     </label>
     <button type="submit" class="btn">
       <span id="filter-spinner" aria-hidden="true"
             class="htmx-indicator loading loading-spinner
                    loading-xs"></span>
-      Search</button>
+      {% translate "Search" %}</button>
   </form>
 
   {% partialdef results inline %}
   <div id="results" class="results">
     <div class="results-head">
-      <nav class="when-tabs" aria-label="When">
+      <nav class="when-tabs" aria-label="{% translate 'When' %}">
         {% for tab in tabs %}
           <a class="when-tab" href="{{ tab.address }}"
              {% if tab.current %}aria-current="true"{% endif %}
             >{{ tab.label }}</a>
         {% endfor %}
       </nav>
-      {% with one="event" many="events" %}
+      {% if words and paginator.count %}
+{% blocktranslate trimmed count n=paginator.count asvar found %}
+          {{ n }} event matches &ldquo;{{ words }}&rdquo;.
+        {% plural %}
+          {{ n }} events match &ldquo;{{ words }}&rdquo;.
+        {% endblocktranslate %}
+        <p class="sr-only">{{ found }}</p>
+      {% endif %}
+      {% with one=_("event") many=_("events") %}
         {% include "includes/result_count.html" %}
       {% endwith %}
     </div>
@@ -80,34 +94,40 @@
     {# after an htmx swap, screen readers hear it too.  #}
     {% if words and request.htmx %}
       {% with n=paginator.count %}
-      <p id="live" hx-swap-oob="innerHTML">
-        {{ n|intcomma }} event{{ n|pluralize }}
-        match{{ n|pluralize:'es,' }} &ldquo;{{ words }}&rdquo;.
-      </p>
+      {% blocktranslate trimmed count counter=n asvar matched %}
+        {{ counter }} event matches &ldquo;{{ words }}&rdquo;.
+      {% plural %}
+        {{ counter }} events match &ldquo;{{ words }}&rdquo;.
+      {% endblocktranslate %}
+      <p id="live" hx-swap-oob="innerHTML">{{ matched }}</p>
       {% endwith %}
     {% endif %}
     {% if chips %}
-      <ul class="chips" aria-label="Filters">
+      <ul class="chips" aria-label="{% translate 'Filters' %}">
         {% for chip in chips %}
           <li><a class="chip" href="{{ chip.address }}">
             {{ chip.label }}
             {% icon "x-mark" %}
-            <span class="sr-only">Remove this filter</span>
+            <span class="sr-only">
+              {% translate "Remove this filter" %}</span>
           </a></li>
         {% endfor %}
         <li><a class="chip-clear" href="{{ clear_address }}"
-          >Clear all</a></li>
+          >{% translate "Clear all" %}</a></li>
       </ul>
     {% endif %}
     {% if form.places_only %}
       <p class="filter-note">
-        Showing only upcoming events with places left.
-        <a href="?places=0">Show all</a></p>
+        {% blocktranslate trimmed %}
+Showing only upcoming events with places left.
+{% endblocktranslate %}
+        <a href="?places=0">{% translate "Show all" %}</a></p>
     {% endif %}
     {% regroup page_obj by over as groups %}
     {% for group in groups %}
       {% if group.grouper %}
-        <h2 class="list-heading">Past events</h2>
+        <h2 class="list-heading">
+          {% translate "Past events" %}</h2>
       {% endif %}
       <ul class="event-grid event-list
                  {% if group.grouper %}event-past{% endif %}">
@@ -122,27 +142,32 @@
         {% icon "calendar" "icon icon-lg" %}
         {% if words %}
           <p class="empty-state-title">
-            No events match “{{ words }}”.</p>
+            {% blocktranslate trimmed %}
+              No events match &ldquo;{{ words }}&rdquo;.
+            {% endblocktranslate %}</p>
           <a class="btn" href="{{ clear_address }}"
-            >Clear filters</a>
+            >{% translate "Clear filters" %}</a>
         {% elif chips %}
           <p class="empty-state-title">
-            No events match these filters.</p>
+            {% translate "No events match these filters." %}</p>
           <a class="btn" href="{{ clear_address }}"
-            >Clear filters</a>
+            >{% translate "Clear filters" %}</a>
         {% else %}
-          <p class="empty-state-title">No upcoming events.</p>
-          <p>New events appear here when organizers
-            publish them.</p>
+          <p class="empty-state-title">
+            {% translate "No upcoming events." %}</p>
+          <p>{% blocktranslate trimmed %}
+New events appear here when organizers publish them.
+{% endblocktranslate %}</p>
         {% endif %}
       </div>
     {% endfor %}
     {% if close %}
       <section class="close-matches" aria-labelledby="close">
         <h2 id="close" class="list-heading">
-          Close matches</h2>
-        <p class="text-sm">Titles with a word like
-          &ldquo;{{ words }}&rdquo;:</p>
+          {% translate "Close matches" %}</h2>
+        <p class="text-sm">{% blocktranslate trimmed %}
+          Titles with a word like &ldquo;{{ words }}&rdquo;:
+        {% endblocktranslate %}</p>
         <ul>
           {% for event in close %}
             <li><a href="{% url 'events:detail' event.id %}"

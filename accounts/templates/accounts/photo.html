@@ -1,14 +1,18 @@
 {% extends "ledger.html" %}
+{% load i18n %}
 
-{% block title %}Your photo | Otahque{% endblock %}
+{% block title %}{% translate "Your photo" %} | Otahque
+{% endblock %}
 
 {% block crumbs %}
   <p class="editor-crumbs">
     <a href="{% url 'accounts:profile' %}">
-      Back to your profile</a></p>
+      {% translate "Back to your profile" %}</a></p>
 {% endblock %}
 
-{% block heading %}<h1>Your photo</h1>{% endblock %}
+{% block heading %}
+  <h1>{% translate "Your photo" %}</h1>
+{% endblock %}
 
 {% block meta %}
   <p class="editor-meta">Your photo is shown beside your name
@@ -25,10 +29,11 @@
     {% if profile.photo %}
       <img class="avatar avatar-large"
            src="{{ profile.photo.url }}"
-           alt="Your current photo">
+           alt="{% translate 'Your current photo' %}">
     {% else %}
-      <p class="text-sm">No photo yet: your initials are
-         shown instead.</p>
+      <p class="text-sm">{% blocktranslate trimmed %}
+        No photo yet: your initials are shown instead.
+      {% endblocktranslate %}</p>
     {% endif %}
     <form method="post" enctype="multipart/form-data"
           class="space-y-4">
@@ -36,14 +41,15 @@
       {{ form }}
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">
-          Save photo</button>
+          {% translate "Save photo" %}</button>
       </div>
     </form>
     {% if profile.photo %}
       <form method="post">
         {% csrf_token %}
         <button type="submit" name="action" value="remove"
-                class="btn btn-outline">Remove photo</button>
+                class="btn btn-outline">
+          {% translate "Remove photo" %}</button>
       </form>
     {% endif %}
   </section>

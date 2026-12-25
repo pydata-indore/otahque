@@ -1,4 +1,4 @@
-{% load otahque_icons search_marks %}
+{% load i18n otahque_icons search_marks %}
 {# One event in a list (the list and the home page), set  #}
 {# like a listing: the picture or a poster, a date stamp,  #}
 {# the title, then the facts. The stamp repeats the start  #}
@@ -43,12 +43,13 @@
   </div>
   <div class="event-card-foot">
     {% if event.starts_at <= now and now < event.ends_at %}
-      <span class="badge badge-now">Happening now</span>
+      <span class="badge badge-now">
+        {% translate "Happening now" %}</span>
     {% endif %}
     {% if now < event.ends_at %}
       {% include "events/places.html" %}
     {% else %}
-      <span class="muted">Ended</span>
+      <span class="muted">{% translate "Ended" %}</span>
     {% endif %}
     <span class="event-card-go" aria-hidden="true">
       {% icon "arrow-right" %}</span>

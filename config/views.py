@@ -12,7 +12,10 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.template import loader
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import (
+    require_POST, require_safe,
+)
+from django.views.i18n import set_language
 
 from accounts.models import Profile
 from api.problems import problem
@@ -147,3 +150,23 @@ def bad_request(request, exception):
         'site_name': settings.SITE_NAME,
         'request_id': getattr(request, 'id', ''),
     }))
+
+
+@login_not_required
+@require_POST
+def choose_language(request):
+    """Show the page in the language chosen (Chapter 61).
+
+    Django's set_language sends the visitor back to the
+    page they were on, at its address in that language, and
+    remembers the choice in a cookie. A member's choice is
+    also kept on their profile: emails and the page after
+    sign-in use it.
+    """
+    response = set_language(request)
+    language = request.POST.get('language')
+    if (request.user.is_authenticated
+            and language in dict(settings.LANGUAGES)):
+        Profile.objects.filter(user=request.user).update(
+            language=language)
+    return response

@@ -1,4 +1,4 @@
-{% load tz %}
+{% load i18n tz %}
 {% with moment=at|default:event.starts_at %}
 {% with shape=format|default:"D j M Y, H:i T" %}
   {% timezone event.timezone %}
@@ -6,10 +6,10 @@
   {% endtimezone %}
   {% if at and event.end_differs %}
     <span class="your-time block text-sm">
-      Your time: {{ moment|date:shape }}</span>
+      {% translate "Your time:" %} {{ moment|date:shape }}</span>
   {% elif not at and event.start_differs %}
     <span class="your-time block text-sm">
-      Your time: {{ moment|date:shape }}</span>
+      {% translate "Your time:" %} {{ moment|date:shape }}</span>
   {% endif %}
 {% endwith %}
 {% endwith %}

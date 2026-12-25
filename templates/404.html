@@ -1,6 +1,11 @@
 {% extends "problem.html" %}
+{% load i18n %}
 
-{% block title %}Not found · Otahque{% endblock %}
-{% block heading %}This page is not here{% endblock %}
-{% block advice %}The address may be mistyped, or the event
-  may have been removed.{% endblock %}
+{% block title %}{% translate "Not found" %} · Otahque
+{% endblock %}
+{% block heading %}{% translate "This page is not here" %}
+{% endblock %}
+{% block advice %}{% blocktranslate trimmed %}
+  The address may be mistyped, or the event may have been
+  removed.
+{% endblocktranslate %}{% endblock %}
