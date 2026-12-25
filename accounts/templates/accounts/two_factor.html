@@ -6,7 +6,8 @@
   Otahque{% endblock %}
 
 {% block content %}
-  <section class="problem-card gate"
+  <div class="editor ledger ledger-narrow">
+  <section class="problem-card sheet"
            aria-labelledby="gate">
     <h1 id="gate">Two-factor sign-in required</h1>
     <p>The admin opens only when you have signed in with
@@ -38,4 +39,5 @@
       <a href="{% url 'accounts:profile' %}"
          class="btn btn-ghost">Back to your profile</a></p>
   </section>
+  </div>
 {% endblock %}

@@ -12,6 +12,10 @@
     <li><a href="{% url 'accounts:photo' %}"
       {% if here %}aria-current="page"{% endif %}>
       {% translate "Photo" %}</a></li>
+    {% is_here 'accounts:security' as here %}
+    <li><a href="{% url 'accounts:security' %}"
+      {% if here %}aria-current="page"{% endif %}>
+      {% translate "Account security" %}</a></li>
     {% is_here 'account_email' as here %}
     <li><a href="{% url 'account_email' %}"
       {% if here %}aria-current="page"{% endif %}>

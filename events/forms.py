@@ -401,7 +401,7 @@ class EventFilterForm(PartsForm):
                         required=False)
     format = forms.ChoiceField(
         label='Format', required=False,
-        choices=[('', 'Any format'), *Event.Format.choices],
+        choices=[('', _('Any format')), *Event.Format.choices],
     )
 
     def __init__(self, *args, **kwargs):

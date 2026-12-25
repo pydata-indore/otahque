@@ -1,13 +1,22 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
 {# Chapter 59: each way to sign in, its state in words, #}
 {# and the one thing to do about it.                   #}
 
 {% block title %}Account security | Otahque{% endblock %}
 
-{% block content %}
-  <h1>Account security</h1>
-  <p>How you sign in to Otahque, and how to change it.</p>
-  <ul class="security-list">
+{% block heading %}<h1>Account security</h1>{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">How you sign in to Otahque, and how
+    to change it.</p>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/account_rail.html" %}
+{% endblock %}
+
+{% block main %}
+  <ul class="sheet security-list">
     {% for method in methods %}
       <li>
         <div>

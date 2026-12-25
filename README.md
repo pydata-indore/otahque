@@ -160,8 +160,8 @@ make symlinks, and that is expected.
 ### 5. Run it, with sample data
 
 ```
-uv run python manage.py migrate
 uv run python manage.py createcachetable
+uv run python manage.py migrate
 uv run python manage.py seed_demo
 uv run python manage.py runserver
 ```
