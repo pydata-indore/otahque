@@ -54,10 +54,16 @@
     {% endif %}
     {# Hidden without the script: it only sets a choice #}
     {# that the script applies. #}
-    <button type="button" class="theme-toggle needs-js"
-            data-theme-toggle aria-pressed="false">
-      {% icon "moon" "icon icon-light" %}
-      {% icon "sun" "icon icon-dark" %}
-      <span data-theme-label>Dark theme</span></button>
+    <div class="theme-toggle needs-js" role="group"
+         aria-label="Theme">
+      <button type="button" data-theme-choice="otahque"
+              aria-pressed="false">
+        {% icon "sun" %} Light</button>
+      <button type="button" data-theme-choice="otahque-dark"
+              aria-pressed="false">
+        {% icon "moon" %} Dark</button>
+      <button type="button" data-theme-choice=""
+              aria-pressed="false">System</button>
+    </div>
   </div>
 </footer>

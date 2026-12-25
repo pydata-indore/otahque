@@ -1,38 +1,42 @@
-{% extends "base.html" %}
+{% extends "ledger.html" %}
+{% load otahque_icons %}
 
 {% block title %}{% if everyone %}All events{% else %}Your
   events{% endif %}: attendance | Otahque{% endblock %}
 
-{% block content %}
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">
-        {% if everyone %}Administration{% else %}Organizer
-        workspace{% endif %}</p>
-      <h1>{% if everyone %}Attendance across all
-        events{% else %}Attendance at your events{% endif %}</h1>
-      <p class="page-intro">
-        {% if everyone %}
-          Every published or cancelled event, as numbers only.
-        {% else %}
-          Events you organize. Returning counts visits to your
-          own events only.
-        {% endif %}
-      </p>
-    </div>
-  </header>
-  <p class="report-lead">
+{% block heading %}
+  <h1>{% if everyone %}Attendance across all
+    events{% else %}Attendance at your events{% endif %}</h1>
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">
     {% if everyone %}
-      <a href="{% url 'events:report' %}">Your events</a>
+      Every published or cancelled event, as numbers only.
     {% else %}
-      <a href="{% url 'events:visits' %}">Who came, visit by
-        visit</a>
-      {% if perms.registrations.view_registration %}
-        <a href="{% url 'events:report_all' %}">All
-          events</a>
-      {% endif %}
+      Events you organize. Returning counts visits to your
+      own events only.
     {% endif %}
   </p>
+{% endblock %}
+
+{% block actions %}
+  <div class="editor-actions">
+    {% if everyone %}
+      <a class="btn" href="{% url 'events:report' %}">Your
+        events</a>
+    {% else %}
+      <a class="btn" href="{% url 'events:visits' %}">Who
+        came, visit by visit</a>
+      {% if perms.registrations.view_registration %}
+        <a class="btn" href="{% url 'events:report_all' %}"
+          >All events</a>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block main %}
   {% if page_obj.object_list %}
     <div class="table-card" role="region" tabindex="0"
          aria-labelledby="report-caption">
@@ -85,9 +89,14 @@
     {% include "includes/pagination.html" %}
     {% include "events/report_terms.html" %}
   {% else %}
-    <p class="event-empty event-card">
-      {% if everyone %}No events have been published
-      yet.{% else %}You do not organize any published events
-      yet.{% endif %}</p>
+    <div class="empty-state">
+      {% icon "users" "icon icon-lg" %}
+      <p class="empty-state-title">
+        {% if everyone %}No events have been published
+        yet.{% else %}You do not organize any published events
+        yet.{% endif %}</p>
+      <p>Attendance appears here once an event is
+        published.</p>
+    </div>
   {% endif %}
 {% endblock %}

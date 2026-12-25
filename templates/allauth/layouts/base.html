@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{% block head_title %}{% endblock %} |
   Otahque{% endblock %}
@@ -20,9 +21,11 @@
         <aside class="editor-aside auth-aside"
                aria-labelledby="account-help">
           <section class="editor-panel publish-effects">
-            {# The home page's rings, drawn: no WebGL here. #}
-            <div class="auth-art" aria-hidden="true">
-              {% include "events/gathering.svg" %}
+            {# The home page's photograph; decoration. #}
+            <div class="auth-art">
+              {% static 'otahque/img/gathering-720.webp' as im %}
+              <img alt="" width="720" height="405"
+                   src="{{ im }}">
             </div>
             <h2 id="account-help">
               Your community, all in one place</h2>

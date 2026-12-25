@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block scripts %}
-  {# GSAP and The Gathering: this page only (frontend/). #}
+  {# GSAP, for this page's entrance only (frontend/). #}
   <script type="module"
           src="{% static 'otahque/build/home.js' %}"></script>
 {% endblock %}
@@ -17,134 +17,132 @@
   <div class="home">
     <section class="home-hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-eyebrow" data-hero-part>
-          Community events, free to join</p>
         {# Each line slides up inside its own mask. #}
         <h1 id="hero-title" class="hero-title">
-          <span class="hero-line"><span>Good things</span></span>
-          <span class="hero-line"><span>happen when</span></span>
-          <span class="hero-line"><span>people come</span></span>
-          <span class="hero-line"><span>together.</span></span>
+          <span class="hero-line"><span>Find your
+            people.</span></span>
+          <span class="hero-line"><span>Save your
+            place.</span></span>
         </h1>
-        <p class="hero-lede" data-hero-part>
-          Discover meaningful gatherings, bring your
-          community together, and make every event count.</p>
-        <div class="hero-actions" data-hero-part>
-          <a class="btn btn-primary btn-lg"
-             href="{% url 'events:list' %}">
-            Explore events {% icon "arrow-right" %}</a>
-          <a class="btn btn-lg btn-quiet"
-             href="{% url 'events:about' %}">
-            How Otahque works</a>
+        <div class="hero-side" data-hero-part>
+          <p class="hero-lede">
+            Find a community event and save your place in a
+            minute. Volunteers host, everyone is welcome,
+            and there is nothing to pay.</p>
+          <form class="home-search" method="get"
+                role="search" action="{% url 'events:list' %}">
+            <label class="search-field">
+              {% icon "magnifying-glass" %}
+              <span class="sr-only">Search events</span>
+              <input type="search" name="q" maxlength="100"
+                     autocomplete="off"
+                     placeholder="Title or place">
+            </label>
+            <button type="submit" class="btn btn-primary">
+              Search</button>
+          </form>
         </div>
       </div>
-      {# Decoration: the words beside it carry the meaning. #}
-      {# The drawing shows until the 3D piece is ready, and #}
-      {# stays where WebGL, the screen, or data say no.     #}
-      <div class="gathering" data-gathering aria-hidden="true">
-        {% include "events/gathering.svg" %}
-        <canvas class="gathering-canvas"></canvas>
+      <div class="hero-stage">
+        {# Decoration: the words around it carry the meaning. #}
+        <picture class="hero-photo block" data-hero-photo>
+          {% static 'otahque/img/gathering-720.avif' as small %}
+          {% static 'otahque/img/gathering-1440.avif' as wide %}
+          {% static 'otahque/img/gathering-1440.webp' as webp %}
+          <source type="image/avif" sizes="100vw"
+            srcset="{{ small }} 720w, {{ wide }} 1440w">
+          <img src="{{ webp }}"
+               alt="" width="1440" height="810"
+               fetchpriority="high" decoding="async">
+        </picture>
+        {% if next_event %}
+          {% with event=next_event %}
+            {% include "events/hero_pass.html" %}
+          {% endwith %}
+        {% endif %}
       </div>
     </section>
 
-    <section class="home-finder" aria-labelledby="home-title"
-             data-reveal>
-      <h2 id="home-title">Find a community event and save
-        your place.</h2>
-      <p class="home-lede">
-        Volunteer-run communities publish their meetups,
-        workshops, and picnics on Otahque. Register in a
-        minute; on the day, show your code at the door.
-      </p>
-      <form class="home-search" method="get" role="search"
-            action="{% url 'events:list' %}">
-        <label class="search-field">
-          {% icon "magnifying-glass" %}
-          <span class="sr-only">Search events</span>
-          <input type="search" name="q" maxlength="100"
-                 autocomplete="off"
-                 placeholder="Search by title or place…">
-        </label>
-        <button type="submit" class="btn btn-primary">
-          Search events</button>
-      </form>
-    </section>
-
-    <section class="home-upcoming"
-             aria-labelledby="upcoming-title">
-      <div class="home-section-head" data-reveal>
-        <h2 id="upcoming-title">Coming up</h2>
-        <a class="link-arrow" href="{% url 'events:list' %}">
-          See all events {% icon "arrow-right" %}</a>
-      </div>
-      {% if next_event %}
-        {% with event=next_event %}
-          {% include "events/feature_event.html" %}
-        {% endwith %}
+    {% if more_events or not next_event %}
+      <section class="home-upcoming"
+               aria-labelledby="upcoming-title">
+        <div class="home-section-head">
+          <h2 id="upcoming-title">
+            {% if next_event %}Also coming up{% else %}Coming
+            up{% endif %}</h2>
+          <a class="link-arrow" href="{% url 'events:list' %}">
+            See all events {% icon "arrow-right" %}</a>
+        </div>
         {% if more_events %}
           <ul class="event-grid event-list home-more">
             {% for event in more_events %}
               {% include "events/event_card.html" %}
             {% endfor %}
           </ul>
+        {% else %}
+          <div class="empty-state">
+            {% icon "calendar" "icon icon-lg" %}
+            <p class="empty-state-title">
+              No upcoming events yet</p>
+            <p>Check back soon.
+              <a href="{% url 'events:list' %}">Browse all
+              events</a> to see ones that have ended.</p>
+          </div>
         {% endif %}
-      {% else %}
-        <div class="empty-state" data-reveal>
-          {% icon "calendar" "icon icon-lg" %}
-          <p class="empty-state-title">
-            No upcoming events yet</p>
-          <p>Check back soon, or <a
-            href="{% url 'events:list' %}">Browse all
-            events</a>, including ones that have ended.</p>
-        </div>
-      {% endif %}
-    </section>
+      </section>
+    {% endif %}
 
     {% include "events/home_flow.html" %}
 
     <section class="home-belief" aria-labelledby="belief-title">
       <div class="belief-inner">
-        <h2 id="belief-title" data-reveal>Communities are made
-          by the people who show up.</h2>
-        <div class="belief-text" data-reveal>
+        <h2 id="belief-title">Communities are made by the
+          people who show up.</h2>
+        <div class="belief-text">
           <p>Otahque is for the volunteers behind meetups,
             workshops, and study groups: the people who book
             the room, welcome the newcomers, and stay to stack
             the chairs.</p>
-          <p>There is no ticket price and no payment step. A
-            place is kept for whoever registers.</p>
         </div>
-        <dl class="belief-points">
-          <div data-reveal>
-            <dt>Open to everyone</dt>
-            <dd>Anyone can browse and search events without an
-              account.</dd>
-          </div>
-          <div data-reveal>
-            <dt>Fair when it is full</dt>
-            <dd>A waitlist offers a freed place to the next
-              person in line.</dd>
-          </div>
-          <div data-reveal>
-            <dt>Careful with people's details</dt>
-            <dd>Only an event's own organizers see who is
-              coming.</dd>
-          </div>
-        </dl>
       </div>
     </section>
 
-    <section class="home-close" aria-labelledby="close-title">
-      <div class="close-find" data-reveal>
-        <h2 id="close-title">Find your next gathering.</h2>
-        <p>Meetups, workshops, and socials near you or
-          online.</p>
-        <a class="btn btn-primary btn-lg"
-           href="{% url 'events:list' %}">
-          Browse all events {% icon "arrow-right" %}</a>
-      </div>
-      <div class="home-organizers" data-reveal
-           aria-labelledby="organizers-title" role="group">
+    <div class="home-close">
+      <section class="home-questions"
+               aria-labelledby="questions-title">
+        <h2 id="questions-title">Good to know</h2>
+        <div class="question-list">
+          <details>
+            <summary>Do I need an account?
+              {% icon "plus" %}</summary>
+            <p>Not to browse or search. You need one to
+              register, so your place and your check-in code
+              are kept for you.</p>
+          </details>
+          <details>
+            <summary>What does it cost?
+              {% icon "plus" %}</summary>
+            <p>Nothing. There is no ticket price and no
+              payment step. A place is kept for whoever
+              registers.</p>
+          </details>
+          <details>
+            <summary>What if an event is full?
+              {% icon "plus" %}</summary>
+            <p>Join the waitlist. If someone cancels, the
+              first person waiting gets the place, and we
+              email them.</p>
+          </details>
+          <details>
+            <summary>Who can see that I am coming?
+              {% icon "plus" %}</summary>
+            <p>Only an event's own organizers see who is
+              coming.</p>
+          </details>
+        </div>
+      </section>
+      <section class="home-organizers"
+               aria-labelledby="organizers-title">
         <h2 id="organizers-title">For organizers</h2>
         <p>Publish an event, take registrations with a
           waitlist, and check people in at the door from a
@@ -154,13 +152,15 @@
           <a class="btn btn-primary"
              href="{% url 'events:manage' %}">My events</a>
         {% elif user.is_authenticated %}
-          <a class="btn" href="{% url 'events:about' %}">
+          <a class="btn btn-primary"
+             href="{% url 'events:about' %}">
             How organizer access works</a>
         {% else %}
-          <a class="btn" href="{% url 'account_login' %}">
+          <a class="btn btn-primary"
+             href="{% url 'account_login' %}">
             Sign in to organize</a>
         {% endif %}
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
 {% endblock %}
