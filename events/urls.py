@@ -24,6 +24,9 @@ urlpatterns = [
          name='report_all'),
     path('events/<int:event_id>/',
          views.EventDetailView.as_view(), name='detail'),
+    # Chapter 62: the event as a calendar file (.ics).
+    path('events/<int:event_id>/calendar.ics',
+         views.event_calendar, name='calendar'),
     path('events/<int:event_id>/edit/',
          views.EventUpdateView.as_view(), name='edit'),
     path('events/<int:event_id>/questions/new/',

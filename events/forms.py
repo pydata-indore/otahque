@@ -31,7 +31,7 @@ TIMES = ['starts_at', 'ends_at', 'registration_opens_at',
 SECTIONS = [
     ('about', 'About the event',
      ['title', 'capacity', 'format', 'location',
-      'description']),
+      'meeting_url', 'description']),
     ('when', 'When',
      ['timezone', 'confirm_zone', 'starts_at', 'ends_at']),
     ('registration', 'Registration',
@@ -128,7 +128,7 @@ class EventForm(UtcCleaning, forms.ModelForm):
         model = Event
         fields = ['title', 'description', 'timezone',
                   'starts_at', 'ends_at', 'format',
-                  'location',
+                  'location', 'meeting_url',
                   'capacity', 'registration_opens_at',
                   'registration_closes_at',
                   'cancellation_deadline', 'phone_required',

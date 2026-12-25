@@ -1,7 +1,7 @@
 """Views for the whole project (Chapters 39, 42, and 60)."""
 from django.conf import settings
 from django.contrib.auth.decorators import (
-    login_not_required,
+    login_not_required, login_required,
 )
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import default_storage
@@ -10,7 +10,9 @@ from django.http import (
     HttpResponseBadRequest, HttpResponseServerError,
 )
 from django.shortcuts import get_object_or_404, render
+from django.db.models import Q
 from django.template import loader
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import (
     require_POST, require_safe,
@@ -19,7 +21,8 @@ from django.views.i18n import set_language
 
 from accounts.models import Profile
 from api.problems import problem
-from events.models import Event, EventPhoto
+from events.models import Announcement, Event, EventPhoto
+from registrations.models import Registration
 
 
 # Seconds a busy client is asked to wait (Chapter 58).
@@ -170,3 +173,40 @@ def choose_language(request):
         Profile.objects.filter(user=request.user).update(
             language=language)
     return response
+
+
+@login_required
+def dashboard(request):
+    """Show a member's places, events they run, and news.
+
+    Chapter 62: each list stops at five rows; the See all
+    links open the full pages. News comes from events the
+    member holds a place at or organizes.
+    """
+    user = request.user
+    now = timezone.now()
+    # Until the end: during the event they need the code.
+    places = list(
+        Registration.objects.active().filter(member=user)
+        .select_related('event')
+        .filter(event__status=Event.Status.PUBLISHED,
+                event__ends_at__gte=now)
+        .order_by('event__starts_at', 'event_id')[:5]
+    )
+    # Events that are over stay behind the See all link.
+    organized = list(Event.objects.organized_by(user)
+                     .filter(ends_at__gte=now)[:5])
+    held = Registration.objects.active().filter(
+        member=user).values('event_id')
+    run = Event.objects.organized_by(user).values('id')
+    news = list(
+        Announcement.objects.filter(
+            Q(event_id__in=held) | Q(event_id__in=run)
+        ).select_related('event', 'author')[:5]
+    )
+    return render(request, 'dashboard.html', {
+        'places': places,
+        'organized': organized,
+        'news': news,
+        'now': now,
+    })

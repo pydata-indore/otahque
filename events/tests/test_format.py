@@ -1,16 +1,18 @@
-"""An event's format: in person, online, or hybrid."""
-from datetime import timedelta
+"""An event's format, and its meeting link (Chapter 62)."""
+from datetime import UTC, datetime, timedelta
 from importlib import import_module
 
 from django.apps import apps
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from config.helpers import RUN_TASKS_NOW, as_sent, in_group
-from config.helpers import save_event
+from config.helpers import (
+    RUN_TASKS_NOW, as_sent, event_form, in_group, save_event,
+)
 from events.forms import EventForm
 from events.models import Event
 from registrations.tests.test_registrations import (
@@ -19,6 +21,9 @@ from registrations.tests.test_registrations import (
 
 Format = Event.Format
 STEP = import_module('events.migrations.0017_event_format')
+# Chapter 62: what publishing asks of an online event.
+LINK_NEEDED = ('Add an https meeting link for an online '
+               'or hybrid event.')
 
 
 def soon_draft(**changes):
@@ -179,3 +184,96 @@ class LeftOutTests(TestCase):
                          instance=event)
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().format, Format.HYBRID)
+
+
+def draft(**changes):
+    """Save a described draft, with any changes."""
+    fields = {'description': 'A talk.',
+              'status': Event.Status.DRAFT}
+    fields.update(changes)
+    return save_event(**fields)
+
+
+class FormatDefaultTests(TestCase):
+    """In person is the default, and nothing else is required."""
+
+    def test_the_default_is_in_person(self):
+        event = save_event()
+        self.assertEqual(event.format, Event.Format.IN_PERSON)
+        self.assertEqual(event.meeting_url, '')
+
+    def test_an_in_person_draft_needs_no_link(self):
+        event = draft(format=Event.Format.IN_PERSON)
+        self.assertNotIn(
+            LINK_NEEDED,
+            event.readiness_problems(),
+        )
+
+
+class MeetingLinkRuleTests(TestCase):
+    """Online and hybrid events must say where they meet."""
+
+    def test_an_online_draft_without_a_link_cannot_publish(self):
+        event = draft(format=Event.Format.ONLINE)
+        self.assertIn(
+            LINK_NEEDED,
+            event.readiness_problems(),
+        )
+        with self.assertRaises(ValidationError):
+            event.publish()
+
+    def test_a_hybrid_draft_with_plain_http_is_refused(self):
+        event = draft(format=Event.Format.HYBRID,
+                      meeting_url='http://meet.example.org/x')
+        self.assertIn(
+            LINK_NEEDED,
+            event.readiness_problems(),
+        )
+
+    def test_an_https_link_lets_an_online_draft_publish(self):
+        event = draft(format=Event.Format.ONLINE,
+                      meeting_url='https://meet.example.org/x')
+        self.assertNotIn(
+            LINK_NEEDED,
+            event.readiness_problems(),
+        )
+
+
+class MeetingLinkFormTests(TestCase):
+    """The edit page refuses http and keeps https."""
+
+    def save_link(self, meeting_url):
+        """Post the edit page for a draft."""
+        sam = in_group('sam@example.org', 'Organizers')
+        start = datetime(2027, 1, 20, 18, 30, tzinfo=UTC)
+        event = draft(starts_at=start,
+                      ends_at=start + timedelta(hours=2))
+        event.add_organizer(sam)
+        self.client.force_login(sam)
+        # The form reads a time as one box, in its zone.
+        response = self.client.post(
+            reverse('events:edit', args=[event.pk]),
+            event_form(event, format=Event.Format.ONLINE,
+                       meeting_url=meeting_url,
+                       version=event.version,
+                       starts_at='2027-01-20T18:30',
+                       ends_at='2027-01-20T20:30'),
+        )
+        return event, response
+
+    def test_plain_http_is_refused_on_the_form(self):
+        event, response = self.save_link(
+            'http://meet.example.org/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('meeting_url',
+                      response.context['form'].errors)
+        event.refresh_from_db()
+        self.assertEqual(event.meeting_url, '')
+
+    def test_https_is_saved(self):
+        event, response = self.save_link(
+            'https://meet.example.org/')
+        self.assertEqual(response.status_code, 302)
+        event.refresh_from_db()
+        self.assertEqual(event.meeting_url,
+                         'https://meet.example.org/')

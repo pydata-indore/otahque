@@ -718,6 +718,16 @@ components:
           format: date-time
           description: Needed to publish; by the start. Later cancellations count
             as late.
+        meeting_url:
+          title: Meeting link
+          description: For an online or hybrid event. Only members with a place, and
+            the organizers, see it.
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
       required:
       - capacity
       - ends_at
@@ -836,6 +846,13 @@ components:
           readOnly: true
           description: Needed to publish; by the start. Later cancellations count
             as late.
+        meeting_url:
+          type: string
+          format: uri
+          readOnly: true
+          title: Meeting link
+          description: For an online or hybrid event. Only members with a place, and
+            the organizers, see it.
         url:
           type: string
           description: Return the full address of the event's page.
@@ -848,6 +865,7 @@ components:
       - format
       - id
       - location
+      - meeting_url
       - registration_closes_at
       - registration_opens_at
       - starts_at
@@ -944,6 +962,16 @@ components:
           format: date-time
           description: Needed to publish; by the start. Later cancellations count
             as late.
+        meeting_url:
+          title: Meeting link
+          description: For an online or hybrid event. Only members with a place, and
+            the organizers, see it.
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
     Problem:
       type: object
       description: A problem-details body, for the OpenAPI file only.

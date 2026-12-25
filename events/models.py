@@ -52,6 +52,14 @@ REMINDER_CHOICES = [(168, '7 days before'),
                     (2, '2 hours before')]
 
 
+def validate_https_link(value):
+    """Refuse a meeting link that is not https (Chapter 62)."""
+    if value and not value.startswith('https://'):
+        raise ValidationError(
+            'Use an https address, starting https://.'
+        )
+
+
 def default_reminders():
     """Return the reminders a new event starts with."""
     return [24]
@@ -424,6 +432,13 @@ class Event(models.Model):
         choices=Format,
         default=Format.IN_PERSON,
     )
+    meeting_url = models.URLField(
+        'meeting link',
+        max_length=200, blank=True,
+        validators=[validate_https_link],
+        help_text='For an online or hybrid event. Only members '
+                  'with a place, and the organizers, see it.',
+    )
     capacity = models.PositiveIntegerField()
     status = models.CharField(
         max_length=20,
@@ -705,6 +720,33 @@ class Event(models.Model):
         return (self.starts_at - self.checkin_opens,
                 self.ends_at + self.checkin_closes)
 
+    def meeting_link_for(self, user):
+        """Return the meeting link user may see, or blank.
+
+        Chapter 62: for its organizers, and members with an
+        active place. A visitor, a waitlisted member, a
+        cancelled place, and an in-person event get nothing.
+        """
+        if self.format == self.Format.IN_PERSON:
+            return ''
+        if not self.meeting_url or not user.is_authenticated:
+            return ''
+        if self.has_organizer(user) or self.registrations.active(
+        ).filter(member=user).exists():
+            return self.meeting_url
+        return ''
+
+    def in_relative_window(self, now):
+        """Return whether the page shows relative start text now.
+
+        Chapter 62: from 24 hours before the start until the end.
+        A cancelled event never shows it.
+        """
+        if self.status == self.Status.CANCELLED:
+            return False
+        opens = self.starts_at - timedelta(hours=24)
+        return opens <= now < self.ends_at
+
     def is_checkin_open(self, now):
         """Return whether members may be checked in now."""
         opens, closes = self.checkin_window()
@@ -734,7 +776,7 @@ class Event(models.Model):
         assigned = self.pk is not None and (
             self.organizer_assignments.filter(
                 revoked_at__isnull=True).exists())
-        return [
+        checks = [
             Check(bool(self.description.strip()),
                   'Description added', 'Add a description.',
                   'description'),
@@ -754,6 +796,14 @@ class Event(models.Model):
                   'Set a cancellation deadline.',
                   'cancellation_deadline'),
         ]
+        # Chapter 62: only an event people join from home.
+        if self.format != self.Format.IN_PERSON:
+            checks.append(Check(
+                self.meeting_url.startswith('https://'),
+                'Meeting link added',
+                'Add an https meeting link for an online '
+                'or hybrid event.', 'meeting_url'))
+        return checks
 
     def readiness_problems(self):
         """List what stops this draft being published."""

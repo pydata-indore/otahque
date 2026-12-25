@@ -134,7 +134,8 @@ class BusyPageTests(TestCase):
 
     def test_it_never_links_to_another_site(self):
         page = self.busy('//elsewhere.example/')
-        self.assertContains(page, 'href="/"', count=2,
+        # The name, Try again, and Go to the home page.
+        self.assertContains(page, 'href="/"', count=3,
                             status_code=503)
         self.assertNotContains(page, 'elsewhere',
                                status_code=503)

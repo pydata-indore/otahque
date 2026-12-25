@@ -67,6 +67,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Security review, threat modelling, and hardening | 59 | Synced from the book; chapter drafted |
 | Preventing web and API attacks | 60 | Synced from the book; chapter drafted |
 | Accessibility and localization | 61 | Synced from the book; chapter drafted |
+| The member dashboard, time zones, and discoverability | 62 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -161,13 +162,15 @@ make symlinks, and that is expected.
 
 ```
 uv run python manage.py createcachetable
+uv run python manage.py adopt_sites
 uv run python manage.py migrate
 uv run python manage.py seed_demo
 uv run python manage.py runserver
 ```
 
 `createcachetable` makes the two cache tables in PostgreSQL (Chapter
-57); run it again after a fresh database. `seed_demo` makes the same
+57); run it again after a fresh database. `adopt_sites` readies a
+database made before Chapter 62, and leaves a new one alone. `seed_demo` makes the same
 small community for every reader: 20 members, events in every state,
 and places. It runs only with `DJANGO_DEBUG=True`, as `.env.example`
 sets it. To sign in as one of its

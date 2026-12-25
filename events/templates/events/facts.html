@@ -1,4 +1,22 @@
 {% load cache i18n tz %}
+{% if relative %}
+  {# Chapter 62: not cached, so it moves with the clock. #}
+  <p class="relative-start">
+    {% if now < event.starts_at %}
+      {% with when=event.starts_at|timeuntil:now %}
+        {% blocktranslate trimmed %}
+          Starts in {{ when }}.
+        {% endblocktranslate %}
+      {% endwith %}
+    {% else %}
+      {% with when=event.starts_at|timesince:now %}
+        {% blocktranslate trimmed %}
+          Started {{ when }} ago.
+        {% endblocktranslate %}
+      {% endwith %}
+    {% endif %}
+  </p>
+{% endif %}
 <dl class="facts">
   {# Chapter 57: kept in the cache a day. The key names   #}
   {# all it shows: every change of the event is a new    #}

@@ -92,6 +92,8 @@ SUPPORT_EMAIL = config('DJANGO_SUPPORT_EMAIL',
 # a background task has no request to take it from.
 SITE_URL = config('DJANGO_SITE_URL',
                   default='http://127.0.0.1:8000')
+# Chapter 62: the Sites row with this ID follows SITE_URL.
+SITE_ID = 1
 
 
 # Application definition
@@ -108,6 +110,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Chapter 62: one Site row, kept equal to SITE_URL
+    # (config/sites.py); allauth and the sitemap read it.
+    'django.contrib.sites',
+    # Chapter 62: the sitemap (events/sitemaps.py).
+    'django.contrib.sitemaps',
     # Chapter 56: PostgreSQL's search, lookups, and
     # indexes.
     'django.contrib.postgres',
@@ -409,8 +416,8 @@ ACCOUNT_SIGNUP_FORM_CLASS = 'accounts.forms.SignupForm'
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 
 
-# After signing in, members land on their own profile.
-LOGIN_REDIRECT_URL = 'accounts:profile'
+# Chapter 62: sign-in lands on the dashboard.
+LOGIN_REDIRECT_URL = 'dashboard'
 
 
 ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'

@@ -31,6 +31,7 @@
     {% endif %}
     <span class="nav-end">
       {% if user.is_authenticated %}
+        {% nav_link 'dashboard' _('Dashboard') %}
         {% nav_link 'registrations:mine' _('My registrations') %}
         {% is_here 'accounts:profile' as here %}
         <a class="nav-member"

@@ -283,8 +283,12 @@ def reminder_text(event, hours):
         24: _('Reminder: %(event)s is tomorrow'),
         2: _('Reminder: %(event)s is in two hours'),
     }[hours] % f
-    return subject, [
-        _('%(event)s starts %(when)s, at %(where)s.') % f,
-        _('If you cannot come, cancel your place, so '
-          'someone else can have it.'),
-    ]
+    lines = [_('%(event)s starts %(when)s, at %(where)s.') % f]
+    # Chapter 62: only members with a place get a reminder.
+    if (event.format != event.Format.IN_PERSON
+            and event.meeting_url):
+        lines.append(_('Join online: %(link)s')
+                     % {'link': event.meeting_url})
+    lines.append(_('If you cannot come, cancel your place, so '
+                   'someone else can have it.'))
+    return subject, lines

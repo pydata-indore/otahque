@@ -57,6 +57,11 @@ zerops:
           zsc execOnce cache-${ZEROPS_appVersionId} --
           /home/zerops/venv/bin/python manage.py
           createcachetable
+        # A database from before Chapter 62 gains the Sites
+        # tables; on any other this changes nothing.
+        - >-
+          zsc execOnce sites-${ZEROPS_appVersionId} --
+          /home/zerops/venv/bin/python manage.py adopt_sites
         - >-
           zsc execOnce migrate-${ZEROPS_appVersionId} --
           /home/zerops/venv/bin/python manage.py migrate

@@ -77,5 +77,9 @@ class AccessibilityTests(BrowserTestCase):
                      '/accounts/login/', '/accounts/signup/'):
             self.check(path)
 
+    def test_dashboard(self):
+        # Chapter 62: the page members land on after sign-in.
+        self.check('/dashboard/', signed_in=True)
+
     def test_my_registrations(self):
         self.check('/registrations/', signed_in=True)

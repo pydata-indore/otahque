@@ -127,7 +127,7 @@ class EventAdmin(admin.ModelAdmin):
     fields = ['title', 'description', 'status',
               'starts_at', 'ends_at',
               'timezone', 'local_start', 'location',
-              'format',
+              'format', 'meeting_url',
               'capacity', 'registration_opens_at',
               'registration_closes_at',
               'cancellation_deadline', 'phone_required',

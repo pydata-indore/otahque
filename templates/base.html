@@ -1,4 +1,4 @@
-{% load i18n static %}
+{% load i18n static seo_links %}
 {% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
 <html lang="{{ LANGUAGE_CODE }}">
@@ -32,6 +32,8 @@
   {% static 'otahque/fonts/newsreader-display.woff2' as serif %}
   <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{{ serif }}">
+  {# Chapter 62: canonical and language addresses. #}
+  {% seo_links %}
   <link rel="stylesheet"
         href="{% static 'otahque/site.css' %}">
   {# Chapter 45: htmx, served by Otahque and pinned; no  #}

@@ -131,6 +131,7 @@ def event_form(event, **changes):
         'timezone': event.timezone,
         'location': event.location,
         'format': event.format,
+        'meeting_url': event.meeting_url,
         'capacity': event.capacity,
         'questions-TOTAL_FORMS': 0,
         'questions-INITIAL_FORMS': 0,

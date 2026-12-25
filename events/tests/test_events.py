@@ -1197,9 +1197,10 @@ class FormMarkupTests(TestCase):
         response = self.client.get(self.url)
         # Chapter 44: the reminders field makes 15; Chapter
         # 46's check-in window makes 17, with two selects;
-        # the format's radio buttons make 18.
-        for text, count in (('class="fieldset"', 18),
-                            ('class="input w-full"', 8),
+        # the format's radio buttons make 18, and Chapter
+        # 62's meeting link 19, with nine inputs.
+        for text, count in (('class="fieldset"', 19),
+                            ('class="input w-full"', 9),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 3)):
             self.assertContains(response, text, count=count)
