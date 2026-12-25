@@ -53,7 +53,8 @@ choice, and a member dashboard, meeting links for online events,
 calendar files, a sitemap, and structured data, and settings split
 into base, local, and production, with a container stack, and
 deployment behind a proxy over HTTPS, with hashed static files and an
-optional private bucket for pictures).
+optional private bucket for pictures, and JSON logs without
+secrets, a hash chain over the audit rows, and account closing).
 
 Data lives only in each reader's own database (PostgreSQL from
 Chapter 32, and required from Chapter 56), never in Git;

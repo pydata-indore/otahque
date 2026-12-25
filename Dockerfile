@@ -44,7 +44,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     DJANGO_HTTPS=False \
     DB_ENGINE=django.db.backends.postgresql DB_NAME=build \
     DB_USER=build DB_PASSWORD=build \
-    EMAIL_HOST=build.invalid \
+    DJANGO_EMAIL_HOST=build.invalid \
     python manage.py collectstatic --noinput
 # Uploads go to media/ (Chapter 42); the application user
 # owns it, so a new named volume starts writable.

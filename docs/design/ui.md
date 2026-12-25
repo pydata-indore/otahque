@@ -193,6 +193,21 @@ Template: `events/detail.html`.
 - Organizer tools: one card of pill links, then
   Publish or Cancel event.
 
+### The dashboard (Chapter 62)
+
+Where members land after signing in. It is a Ledger page:
+
+- Main column: the member's next places, as the same rows as My
+  registrations, each with its check-in code; then the events they
+  run, with status pills. Members who organize nothing do not see
+  the second part.
+- Beside it: recent announcements (`.news-list`), divided by thin
+  lines rather than cards.
+- An empty part says so in one sentence, with one icon.
+
+On the event page, `.meeting-link` shows where to join. Only place
+holders and organizers see it.
+
 ## Components
 
 - Sheet, band, rows, rails: see the Ledger frame.

@@ -189,9 +189,6 @@ services:
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       # The tests check the address 127.0.0.1:8000, whatever the laptop's .env.compose says.
       DJANGO_SITE_URL: http://127.0.0.1:8000
-      EMAIL_HOST: mailpit
-      EMAIL_PORT: "1025"
-      EMAIL_USE_TLS: "False"
     depends_on:
       db:
         condition: service_healthy

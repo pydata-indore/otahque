@@ -7,7 +7,7 @@ from django.test import SimpleTestCase
 ENVIRONMENT = {
     'DJANGO_ALLOWED_HOSTS': 'otahque.example',
     'DJANGO_SITE_URL': 'https://otahque.example',
-    'EMAIL_HOST': 'mail.example',
+    'DJANGO_EMAIL_HOST': 'mail.example',
     'DJANGO_PROXIES': '1',
     'DJANGO_S3_BUCKET': '',
 }
@@ -29,6 +29,15 @@ class ProductionSettingsTests(SimpleTestCase):
         self.assertTrue(found.SESSION_COOKIE_SECURE)
         self.assertTrue(found.CSRF_COOKIE_SECURE)
         self.assertTrue(found.SECURE_SSL_REDIRECT)
+
+    def test_email_is_sent_whatever_the_mailer_says(self):
+        """The names are the ones in .env.example."""
+        found = production(DJANGO_MAILER='console',
+                           DJANGO_EMAIL_PORT='2525')
+        options = found.MAILERS['default']['OPTIONS']
+        self.assertEqual(options['host'], 'mail.example')
+        self.assertEqual(options['port'], 2525)
+        self.assertTrue(options['use_tls'])
 
     def test_every_limit_counts_the_same_address(self):
         """Sign-in limits must not count the proxy's."""
