@@ -69,6 +69,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Accessibility and localization | 61 | Synced from the book; chapter drafted |
 | The member dashboard, time zones, and discoverability | 62 | Synced from the book; chapter drafted |
 | Production architecture and Docker | 63 | Synced from the book; chapter drafted |
+| Deployment, static and media delivery, and HTTPS | 64 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -193,7 +194,7 @@ machine and out of Git.
 
 The compiled stylesheet, `static/otahque/site.css`, is committed, so
 Django runs without Node.js. To change styles, edit
-`static/otahque/source.css` or a template, never `site.css`, then
+`assets/source.css` or a template, never `site.css`, then
 rebuild with Node.js 26.13.0 and npm 11.20.0:
 
 ```

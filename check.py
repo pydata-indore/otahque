@@ -15,7 +15,8 @@ CHECKS = [
     ['manage.py', 'check'],
     ['manage.py', 'makemigrations', '--check', '--dry-run'],
     ['manage.py', 'test', '--parallel',
-     '--exclude-tag', 'browser'],
+     '--exclude-tag', 'browser', '--exclude-tag', 'serial'],
+    ['manage.py', 'test', '--tag', 'serial'],
     ['manage.py', 'test', '--tag', 'browser'],
 ]
 

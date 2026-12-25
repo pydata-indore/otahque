@@ -1,11 +1,16 @@
-# Otahque's local stack (Chapter 63). Secrets come from
-# .env.compose, which is not in Git. Run:
-#   docker compose --env-file .env.compose up
+# Otahque's stack (Chapter 63; server-ready since Chapter 64).
+# Secrets and per-host values come from .env.compose, which is not
+# in Git. Run from the folder that holds this file:
+#   docker compose --env-file .env.compose up -d
+# The laptop-only parts (the AWS Emulator, its bucket, and the
+# local ports) are in compose.local.yaml; see Chapter 64, Step 9.
 x-app: &app
   build:
     context: .
     target: app
-  image: otahque:local
+    args:
+      RELEASE: ${RELEASE_TAG:-local}
+  image: otahque:${RELEASE_TAG:-local}
   env_file: .env.compose
   volumes:
     - mediadata:/app/media
@@ -16,12 +21,7 @@ x-app: &app
     DB_USER: otahque
     DB_HOST: db
     REDIS_URL: redis://redis:6379
-    DJANGO_HTTPS: "False"
-    DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
-    DJANGO_SITE_URL: http://localhost:8080
-    EMAIL_HOST: mailpit
-    EMAIL_PORT: "1025"
-    EMAIL_USE_TLS: "False"
+    DJANGO_HTTPS: "True"
   depends_on:
     db:
       condition: service_healthy
@@ -119,11 +119,54 @@ services:
       context: .
       target: proxy
     image: otahque-proxy:local
+    environment:
+      OTAHQUE_HOST: ${OTAHQUE_HOST:-localhost}
     ports:
-      - "8080:80"
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddydata:/data
     depends_on:
       web:
         condition: service_healthy
+
+  s3emu:
+    profiles: ["objects"]
+    restart: unless-stopped
+    build:
+      context: ./deploy/aws-emulator
+    image: otahque-objects:local
+    # The emulator writes its keys at each start, readable only by
+    # itself. The wrapper makes that one file readable by the app,
+    # then runs the emulator in the foreground.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        d=/home/emulator/.aws/emulator/9297;
+        f=$$d/emulator_credentials;
+        (until grep -q aws_secret_access_key "$$f" 2>/dev/null;
+         do sleep 0.2; done; chmod 755 "$$d"; chmod 644 "$$f") &
+        exec aws-emulator -p 9297
+    volumes:
+      # Its keys are written here at each start; the app reads them.
+      - s3emu:/home/emulator/.aws/emulator
+    healthcheck:
+      test: ["CMD", "curl", "-fsk", "https://127.0.0.1:9297/__admin/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  bucket:
+    profiles: ["objects"]
+    <<: *app
+    command: ["python", "manage.py", "create_local_bucket"]
+    restart: "no"
+    depends_on:
+      s3emu:
+        condition: service_healthy
+      proxy:
+        condition: service_started
 
   tests:
     profiles: ["test"]
@@ -144,6 +187,8 @@ services:
       # The browser tests' live servers answer on localhost; with
       # DEBUG off, an empty list refuses them (Chapter 58).
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      # The tests check the address 127.0.0.1:8000, whatever the laptop's .env.compose says.
+      DJANGO_SITE_URL: http://127.0.0.1:8000
       EMAIL_HOST: mailpit
       EMAIL_PORT: "1025"
       EMAIL_USE_TLS: "False"
@@ -169,3 +214,5 @@ volumes:
   pgdata:
   redisdata:
   mediadata:
+  s3emu:
+  caddydata:

@@ -83,6 +83,16 @@ something the book's review may take from here, or decide against.
   logs them; the book catches every exception.
 - Chapter 63: `factory/agent_runner.py`, which the book does not have,
   guards `base.py` and keeps `config/` as the project package.
+- Chapter 64: `ALLAUTH_TRUSTED_PROXY_COUNT` follows `DJANGO_PROXIES`.
+  In the book only the API's throttles do, so the sign-in limits
+  count every visitor behind Caddy as one address, and one person's
+  failed sign-ins lock everybody out.
+- Chapter 64: the tests have no `serial` group. They pass in parallel
+  here, and the book's Chapter 65 code drops the group again.
+- Chapter 64: pictures stay on the server's disk. The bucket turns on
+  only with `DJANGO_S3_BUCKET`, which nothing here sets.
+- Chapter 64: the Zerops demo takes WhiteNoise from `uv.lock`, so its
+  own `requirements.txt` is gone.
 
 ## Status words
 

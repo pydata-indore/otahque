@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from config.client import client_address
+
 from .csp import browser_of, reports_in
 from .models import CspReport
 
@@ -30,7 +32,7 @@ def within_limit(request):
     the address, for one minute. No address is stored in
     the database.
     """
-    address = request.META.get('REMOTE_ADDR', '')
+    address = client_address(request)
     digest = hashlib.sha256(address.encode()).hexdigest()
     key = f'csp-report:{digest[:32]}'
     throttles = caches['throttles']
