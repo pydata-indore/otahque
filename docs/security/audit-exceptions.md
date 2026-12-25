@@ -25,7 +25,8 @@ Run them on a laptop (uv run, from the project folder):
    days for the rest (ASVS v5.0.0-15.1.1).
 3. Only if no fix exists, or the vulnerable code is never
    used: add an exception below, then a --ignore-vuln
-   line in .github/workflows/ci.yml naming the same ID.
+   line in .github/workflows/checks.yml naming the same
+   ID, under a check of its last day.
 4. An exception ends on its expiry date. Then CI fails
    again, and someone decides afresh.
 
@@ -34,4 +35,10 @@ Run them on a laptop (uv run, from the project folder):
 Each exception: ID, package, reason, expiry (at most
 30 days ahead).
 
-None yet.
+- **CVE-2026-137940** (GHSA-rr9w-vmjp-9cg9), pillow 13.0.0,
+  moderate. Added 25 December 2026; last day 24 January 2027.
+  Dividing by -1 in `ImageMath` can crash the process on a
+  crafted TIFF. Pillow has no fixed release yet. Otahque never
+  calls `ImageMath`, and keeps only JPEG, PNG, and WebP
+  pictures (`events/images.py`). Upgrade and remove this
+  exception as soon as a fixed release is out.

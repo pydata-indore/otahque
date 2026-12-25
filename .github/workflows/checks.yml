@@ -89,13 +89,18 @@ jobs:
 
       # Chapter 59: stop on any known vulnerability. Each
       # exception is a --ignore-vuln line, recorded in
-      # docs/security/audit-exceptions.md first.
+      # docs/security/audit-exceptions.md first, and stops
+      # counting after its last day.
       - name: Audit the Python packages
         run: |
+          exceptions=()
+          if [[ ! "$(date -u +%F)" > 2027-01-24 ]]; then
+            exceptions+=(--ignore-vuln CVE-2026-137940)
+          fi
           uv export --frozen --format requirements-txt \
             --no-emit-project -o requirements-audit.txt
           uv run pip-audit --strict --disable-pip \
-            -r requirements-audit.txt
+            "${exceptions[@]}" -r requirements-audit.txt
 
       - name: Audit the npm packages
         run: npm audit --audit-level=low
