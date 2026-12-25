@@ -55,22 +55,12 @@ CHANNEL_LAYERS = {
     },
 }
 
-# Django 6.1 rejects the old EMAIL_* settings beside MAILERS,
-# so SMTP is configured through MAILERS from the environment.
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
-        'OPTIONS': {
-            'host': config('EMAIL_HOST'),
-            'port': config('EMAIL_PORT', default=587, cast=int),
-            'username': config('EMAIL_HOST_USER', default=''),
-            'password': config('EMAIL_HOST_PASSWORD',
-                               default=''),
-            'use_tls': config('EMAIL_USE_TLS',
-                              default='True') == 'True',
-        },
-    },
-}
+# Production always sends for real. The names are the ones in
+# .env.example (DJANGO_EMAIL_HOST and the rest), read by the
+# same code as everywhere else (config/mailers.py).
+MAILERS = mailers(  # noqa: F405
+    lambda name, default: 'smtp' if name == 'DJANGO_MAILER'
+    else config(name, default=default))
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

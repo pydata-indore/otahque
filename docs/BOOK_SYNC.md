@@ -87,6 +87,9 @@ something the book's review may take from here, or decide against.
   In the book only the API's throttles do, so the sign-in limits
   count every visitor behind Caddy as one address, and one person's
   failed sign-ins lock everybody out.
+- Chapter 64: production reads the `DJANGO_EMAIL_` names from
+  `.env.example`. The book's `EMAIL_HOST` and the rest are a second
+  set of names for the same values.
 - Chapter 64: the tests have no `serial` group. They pass in parallel
   here, and the book's Chapter 65 code drops the group again.
 - Chapter 64: pictures stay on the server's disk. The bucket turns on
