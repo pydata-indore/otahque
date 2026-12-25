@@ -17,7 +17,7 @@ SITES = ('0001_initial', '0002_alter_domain_unique')
 class Command(BaseCommand):
     """Run it before migrate; a second run changes nothing."""
 
-    help = 'Add the Sites tables to a database made without them.'
+    help = 'Add the Sites tables to an older database.'
 
     def handle(self, *args, **options):
         """Create the two tables, unless migrate will."""

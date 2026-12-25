@@ -8,7 +8,7 @@ import django
 def database():
     """Return the database Django uses here, and its version."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE',
-                          'config.settings')
+                          'config.settings.local')
     django.setup()
     from django.db import connection
 

@@ -32,7 +32,7 @@ goes back through a pull request here first.
 
 - #141, an `smtp` choice for `DJANGO_MAILER`:
   `config/mailers.py`, the `MAILERS` lines of
-  `config/settings.py`, and the `DJANGO_EMAIL_` names in
+  `config/settings/base.py`, and the `DJANGO_EMAIL_` names in
   `.env.example`. These are against Chapter 43, where `MAILERS`
   is set, and Chapter 63, which teaches the provider. They were
   added for the Zerops preview before Chapter 63.
@@ -72,6 +72,17 @@ something the book's review may take from here, or decide against.
 - Chapter 62: the dashboard keeps a place until its event ends, not
   until it starts, and links organizers to My events. The book links
   Organizer access, which only administrators may open.
+- Chapter 63: the Zerops demo keeps its own settings module, which
+  now builds on `config/settings/base.py`. It never reads the
+  `Dockerfile` or `compose.yaml`.
+- Chapter 63: a Redis failure in the forgiving cache answers with the
+  caller's default. In the book `get_or_set` then returned `None`, so
+  the attendance report lost its totals
+  (`config/tests/test_redis_caches.py`).
+- Chapter 63: `/ready/` catches database and cache errors only, and
+  logs them; the book catches every exception.
+- Chapter 63: `factory/agent_runner.py`, which the book does not have,
+  guards `base.py` and keeps `config/` as the project package.
 
 ## Status words
 

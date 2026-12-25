@@ -1,0 +1,171 @@
+# Otahque's local stack (Chapter 63). Secrets come from
+# .env.compose, which is not in Git. Run:
+#   docker compose --env-file .env.compose up
+x-app: &app
+  build:
+    context: .
+    target: app
+  image: otahque:local
+  env_file: .env.compose
+  volumes:
+    - mediadata:/app/media
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.production
+    DB_ENGINE: django.db.backends.postgresql
+    DB_NAME: otahque
+    DB_USER: otahque
+    DB_HOST: db
+    REDIS_URL: redis://redis:6379
+    DJANGO_HTTPS: "False"
+    DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
+    DJANGO_SITE_URL: http://localhost:8080
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    EMAIL_USE_TLS: "False"
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    restart: unless-stopped
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    env_file: .env.compose
+    environment:
+      POSTGRES_DB: otahque
+      POSTGRES_USER: otahque
+      POSTGRES_INITDB_ARGS: >-
+        --locale-provider=builtin
+        --builtin-locale=C.UTF-8
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./deploy/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U otahque -d otahque"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    restart: unless-stopped
+    image: redis:8@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+
+  web:
+    restart: unless-stopped
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request, sys;
+          sys.exit(0 if urllib.request.urlopen(
+          'http://127.0.0.1:8000/ready/').status == 200 else 1)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    restart: unless-stopped
+    <<: *app
+    command: ["python", "manage.py", "db_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    restart: unless-stopped
+    <<: *app
+    command: ["sh", "/app/deploy/scheduler.sh"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  proxy:
+    restart: unless-stopped
+    build:
+      context: .
+      target: proxy
+    image: otahque-proxy:local
+    ports:
+      - "8080:80"
+    depends_on:
+      web:
+        condition: service_healthy
+
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    image: otahque-test:local
+    env_file: .env.compose
+    environment:
+      # The suite is written for the development settings (the base,
+      # with database caches and the 127.0.0.1:8000 address). The
+      # production settings change both, so the suite runs with local.
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: otahque
+      DB_USER: otahque
+      DB_HOST: db
+      # The browser tests' live servers answer on localhost; with
+      # DEBUG off, an empty list refuses them (Chapter 58).
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+      EMAIL_USE_TLS: "False"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  memcached:
+    profiles: ["memcached"]
+    image: memcached:1.6-alpine@sha256:6cddaa7796e9322de7ca2778b48ed7878c51b6514acaa68773f3282a75c76f32
+    expose:
+      - "11211"
+
+  mailpit:
+    image: axllent/mailpit:v1.29.5
+    profiles: ["smtp"]
+    ports:
+      - "8025:8025"
+
+volumes:
+  pgdata:
+  redisdata:
+  mediadata:

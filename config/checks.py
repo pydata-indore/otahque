@@ -85,7 +85,8 @@ def check_browsable_api(app_configs, **kwargs):
     return [Warning(
         "DRF's browsable API is on.",
         hint='It shows a form for every address; keep it for '
-             'development (config/settings.py, Chapter 49).',
+             'development (config/settings/base.py, '
+             'Chapter 49).',
         id='otahque.W005',
     )]
 

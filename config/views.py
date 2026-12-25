@@ -1,16 +1,20 @@
 """Views for the whole project (Chapters 39, 42, and 60)."""
+import logging
+
 from django.conf import settings
 from django.contrib.auth.decorators import (
     login_not_required, login_required,
 )
 from django.contrib.auth.models import AnonymousUser
+from django.core.cache import caches
 from django.core.files.storage import default_storage
+from django.db import Error as DBError, connection
+from django.db.models import Q
 from django.http import (
     FileResponse, Http404, HttpResponse,
     HttpResponseBadRequest, HttpResponseServerError,
 )
 from django.shortcuts import get_object_or_404, render
-from django.db.models import Q
 from django.template import loader
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -24,6 +28,9 @@ from api.problems import problem
 from events.models import Announcement, Event, EventPhoto
 from registrations.models import Registration
 
+from .caches import CacheUnavailable
+
+logger = logging.getLogger(__name__)
 
 # Seconds a busy client is asked to wait (Chapter 58).
 BUSY_RETRY_AFTER = 60
@@ -210,3 +217,23 @@ def dashboard(request):
         'news': news,
         'now': now,
     })
+
+
+@login_not_required
+@require_safe
+def ready(request):
+    """Answer the container health check (Chapter 63).
+
+    200 only when the database and the cache Otahque needs
+    both respond. It says nothing about the user, so it
+    needs no sign-in.
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+        caches['default'].set('readiness', 'ok', 10)
+    except (DBError, CacheUnavailable) as error:
+        logger.error('Not ready: %s', error)
+        return HttpResponse('not ready\n', status=503,
+                            content_type='text/plain')
+    return HttpResponse('ready\n', content_type='text/plain')
