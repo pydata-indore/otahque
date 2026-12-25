@@ -12,7 +12,13 @@
           aria-expanded="false" aria-controls="nav-links">
     {% icon "bars-3" %} {% translate "Menu" %}</button>
   <div class="nav-links" id="nav-links">
-    {% nav_link 'events:home' _('Home') %}
+    {# Signed in, the dashboard is the first page; the name #}
+    {# beside it and the footer still open the home page.   #}
+    {% if user.is_authenticated %}
+      {% nav_link 'dashboard' _('Dashboard') %}
+    {% else %}
+      {% nav_link 'events:home' _('Home') %}
+    {% endif %}
     {% nav_link 'events:list' _('Events') %}
     {% nav_link 'events:about' _('About') %}
     {% if perms.events.change_event %}
@@ -31,7 +37,6 @@
     {% endif %}
     <span class="nav-end">
       {% if user.is_authenticated %}
-        {% nav_link 'dashboard' _('Dashboard') %}
         {% nav_link 'registrations:mine' _('My registrations') %}
         {% is_here 'accounts:profile' as here %}
         <a class="nav-member"
