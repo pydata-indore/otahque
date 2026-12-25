@@ -50,16 +50,17 @@ zerops:
         # DJANGO_SECRET_KEY and DJANGO_ADMIN_URL are secret
         # variables, set in the Zerops GUI, never here.
       initCommands:
-        # Once per deployed version, on one container.
-        - >-
-          zsc execOnce migrate-${ZEROPS_appVersionId} --
-          /home/zerops/venv/bin/python manage.py migrate
-          --no-input
-        # The cache tables (Chapter 57); existing ones stay.
+        # Once per deployed version, on one container. The
+        # cache tables come first: migrate refuses to run
+        # without them (Chapter 58); existing ones stay.
         - >-
           zsc execOnce cache-${ZEROPS_appVersionId} --
           /home/zerops/venv/bin/python manage.py
           createcachetable
+        - >-
+          zsc execOnce migrate-${ZEROPS_appVersionId} --
+          /home/zerops/venv/bin/python manage.py migrate
+          --no-input
         - >-
           zsc execOnce groups-${ZEROPS_appVersionId} --
           /home/zerops/venv/bin/python manage.py ensure_groups

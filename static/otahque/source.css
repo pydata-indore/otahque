@@ -3488,112 +3488,136 @@
     text-decoration: none;
   }
 
-  /* Chapter 58: the busy page asks the member to wait, so
-     its edge is the colour for information, not warning,
-     and its two links sit side by side. */
-  .problem-card.busy {
-    border-left-color: var(--color-info);
+  /* Chapter 59: numbered steps on the two-factor and
+     check-your-email pages. Each says its state in a word;
+     the one to do now sits on a fill. */
+  .check-email {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
   }
-  /* Chapter 59: the two-factor page shows two steps; the
-     one to do now is outlined, and each says its state in
-     a word, so colour is never the only sign. */
-  .problem-card.gate {
-    border-left-color: var(--color-primary);
-  }
+
   .gate-steps {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-1);
     width: 100%;
+    padding: 0;
     list-style: none;
   }
+
   .gate-steps li {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
     align-items: baseline;
-    gap: 0.5rem 0.75rem;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid var(--color-base-300);
+    gap: var(--space-3);
+    padding: 0.75rem 1rem;
     border-radius: var(--radius-field);
+    color: var(--muted);
   }
+
   .gate-steps li.now {
-    border: 2px solid var(--color-primary);
+    background-color: var(--action-soft);
+    color: var(--ink);
     font-weight: 600;
   }
-  .gate-steps li.done {
-    color: var(--color-base-content);
-    background-color: var(--color-base-200);
-  }
+
   .gate-steps span {
-    min-width: 3.5rem;
-    font-size: 0.875rem;
-    font-weight: 700;
-    text-transform: uppercase;
+    font-size: var(--text-small);
+    font-weight: 600;
   }
-  /* Chapter 59: check your email after signing up. */
-  .problem-card.check-email {
-    border-left-color: var(--color-info);
+
+  .gate-steps .done span {
+    color: var(--success);
   }
-  /* Chapter 60: a refused form. Its usual cause is
-     harmless, a page left open, so its edge is the colour
-     for information; the developer's reason, shown only
-     with DEBUG, is set apart and wraps on a phone. */
-  .problem-card.expired {
-    border-left-color: var(--color-info);
-  }
+
+  /* Chapter 60: the developer's reason for a refused form,
+     shown only with DEBUG. */
   .problem-reason {
     width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px dashed var(--color-base-300);
+    padding: 0.625rem 0.875rem;
     border-radius: var(--radius-field);
-    font-size: 0.875rem;
+    background-color: var(--surface-sunk);
+    font-size: var(--text-small);
     overflow-wrap: anywhere;
   }
+
   /* Chapter 59: account security, one row per way to sign
      in: what it is, its state as a word, one action. */
   .security-list {
-    display: grid;
-    gap: 0.75rem;
-    margin-top: 1rem;
+    padding: 0;
+    list-style: none;
   }
+
   .security-list li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) 8rem 11rem;
     align-items: center;
-    gap: 0.5rem 1rem;
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--color-base-300);
-    border-radius: var(--radius-box);
-    background-color: var(--color-base-100);
+    gap: var(--space-2) var(--space-4);
+    padding: 1.125rem 1.5rem;
   }
+
+  .security-list li + li {
+    border-top: 1px solid var(--line);
+  }
+
   .security-list h2 {
+    font-family: var(--font-sans);
     font-size: 1rem;
     font-weight: 600;
+    letter-spacing: 0;
   }
+
+  .security-list p {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
   .security-state {
+    justify-self: start;
     padding: 0.125rem 0.625rem;
-    border-radius: var(--radius-field);
-    font-size: 0.875rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--fill);
+    font-size: var(--text-small);
+    font-weight: 600;
   }
+
   .security-state.on {
-    background-color: var(--color-success);
-    color: var(--color-success-content);
+    background-color: var(--success-soft);
+    color: var(--success);
   }
-  .security-state.off {
-    background-color: var(--color-base-200);
+
+  .security-list .btn {
+    justify-self: end;
   }
-  @media (max-width: 40rem) {
+
+  @media (width < 48rem) {
     .security-list li {
       grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: 1rem;
     }
+
     .security-list li > div {
       grid-column: 1 / -1;
     }
   }
+
   .problem-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
   }
+
+  /* Chapter 61: the footer's languages; the current one is
+     marked by weight as well as its fill. */
+  .language-form {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .language-form [aria-current] {
+    font-weight: 700;
+  }
+
   .reference code {
     display: inline-block;
     padding: 0.25rem 0.5rem;
@@ -4205,6 +4229,35 @@
 
   .btn-ghost {
     background-color: transparent;
+  }
+
+  .language-form .btn {
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+  }
+
+  .language-form .btn[aria-current] {
+    background-color: var(--fill);
+  }
+
+  /* Hindi's letters carry marks above and below the line,
+     and joined letters must not be tightened. */
+  :is(h1, h2, h3, h4):lang(hi) {
+    line-height: 1.32;
+    letter-spacing: 0;
+  }
+
+  .hero-title:lang(hi) {
+    font-size: calc(var(--display-xl) * 0.72);
+  }
+
+  .hero-line:lang(hi) {
+    padding-block: 0.25em 0.2em;
+    margin-block: -0.25em -0.2em;
+  }
+
+  .when-tab:lang(hi) {
+    padding-inline: 0.75rem;
   }
 
   /* On the dark code block, the button takes its text. */
