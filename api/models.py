@@ -137,8 +137,8 @@ class PersonalAccessToken(models.Model):
             raise ValidationError(
                 'Only organizers may create tokens.')
         with transaction.atomic(), waits_limited():
-            get_user_model().objects.select_for_update().get(
-                pk=owner.pk)
+            get_user_model().objects.select_for_update(
+                no_key=True).get(pk=owner.pk)
             if cls.objects.filter(
                     owner=owner).active().count() >= MOST_ACTIVE:
                 raise ValidationError(

@@ -82,10 +82,18 @@ SERVER_EMAIL = config('DJANGO_SERVER_EMAIL',
                       default='errors@otahque.example')
 LOGGING = {
     **LOGGING,  # noqa: F405
+    'filters': {
+        **LOGGING['filters'],  # noqa: F405
+        # Chapter 66: the monitor reports a failed /ready/.
+        'not_readiness': {
+            '()': 'config.logging_format.NotReadiness',
+        },
+    },
     'handlers': {
         **LOGGING['handlers'],  # noqa: F405
         'mail_admins': {
             'level': 'ERROR',
+            'filters': ['not_readiness'],
             'class': 'django.utils.log.AdminEmailHandler',
         },
     },

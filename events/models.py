@@ -630,7 +630,7 @@ class Event(models.Model):
                 # removal take turns, and the group is read
                 # again here, after any removal.
                 member = type(member).objects.select_for_update(
-                ).get(pk=member.pk)
+                    no_key=True).get(pk=member.pk)
                 problem = organizer_problem(member)
                 if problem:
                     raise ValidationError(problem)
@@ -957,9 +957,12 @@ class Event(models.Model):
     def delete_by(self, by, dry_run=False):
         """Delete this draft at by's request, recorded first.
 
-        The record comes first: deleting clears self.pk.
+        The record comes first: deleting clears self.pk. The
+        event is locked before that, as everywhere else: the
+        record holds the audit chain until commit (66).
         """
         with transaction.atomic():
+            self.locked()
             record(by, AuditEvent.Action.DELETE_EVENT, self,
                    title=self.title)
             self.delete_draft()
@@ -1524,6 +1527,19 @@ class Delivery(models.Model):
                     member=self.member_id, status='active',
                     registered_at__lt=due,
                 ).exists())
+
+
+def lock_events_run_by(member):
+    """Lock the events member now runs, lowest id first.
+
+    For a change that ends several assignments: taken in one
+    order and before the first record(), the locks cannot
+    leave two requests waiting for each other (Chapter 66).
+    """
+    list(Event.objects.select_for_update().filter(
+        pk__in=member.organizer_assignments.filter(
+            revoked_at__isnull=True).values('event_id'),
+    ).order_by('pk').values_list('pk', flat=True))
 
 
 class OrganizerAssignment(models.Model):

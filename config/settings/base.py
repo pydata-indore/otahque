@@ -188,6 +188,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Chapter 66: one log line per request, naming the member.
+    'config.middleware.RequestLogMiddleware',
     # request.htmx: whether htmx sent the request (45).
     'django_htmx.middleware.HtmxMiddleware',
     # Every page needs sign-in unless its view is marked
@@ -496,6 +498,10 @@ LOGGING = {
         'request_id': {
             '()': 'config.middleware.RequestIDFilter',
         },
+        # Chapter 66: removes reset keys, emails and token pairs.
+        'redact': {
+            '()': 'config.logging_format.RedactionFilter',
+        },
     },
     'formatters': {
         'plain': {
@@ -503,18 +509,24 @@ LOGGING = {
                       '{message}',
             'style': '{',
         },
+        # Chapter 66: one JSON object per line.
+        'json': {'()': 'config.logging_format.JSONFormatter'},
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
-            'filters': ['request_id'],
-            'formatter': 'plain',
+            'filters': ['request_id', 'redact'],
+            'formatter': 'json',
         },
     },
     'loggers': {
         # Warnings and above, the level loggers inherit.
         'otahque': {
             'handlers': ['console'],
+        },
+        # Chapter 66: one INFO line per request.
+        'otahque.request': {
+            'level': 'INFO',
         },
         'django.request': {
             'handlers': ['console'],

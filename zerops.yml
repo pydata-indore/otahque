@@ -95,3 +95,18 @@ zerops:
           timing: "*/10 * * * *"
           allContainers: false
           workingDir: /var/www
+        # Emails the admins, if DJANGO_ADMIN_EMAIL is set,
+        # when a member is refused five times (66).
+        - command: >-
+            /home/zerops/venv/bin/python manage.py
+            check_refusals
+          timing: "*/10 * * * *"
+          allContainers: false
+          workingDir: /var/www
+        # Deletes CSP reports past their period (59).
+        - command: >-
+            /home/zerops/venv/bin/python manage.py
+            prune_csp_reports
+          timing: "30 3 * * *"
+          allContainers: false
+          workingDir: /var/www

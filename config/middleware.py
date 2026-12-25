@@ -1,6 +1,7 @@
 """Middleware for the whole project (Chapter 39)."""
 import logging
 import re
+import time
 import uuid
 from contextvars import ContextVar
 
@@ -12,6 +13,7 @@ from django.middleware.csp import (
     ContentSecurityPolicyMiddleware)
 from django.utils.csp import CSP
 from django.utils.deprecation import MiddlewareMixin
+from django.utils.functional import empty
 
 from .caches import CacheUnavailable
 
@@ -171,3 +173,67 @@ class CSPMiddleware(ContentSecurityPolicyMiddleware):
             response.headers.setdefault(
                 'Reporting-Endpoints', 'csp="/csp-report/"')
         return response
+
+
+request_log = logging.getLogger('otahque.request')
+
+
+def user_id(request):
+    """Return the member's id if the page looked at the user.
+
+    It never loads the user itself: that would add a query to
+    a public page, and Vary: Cookie to an answer shared by
+    every visitor.
+    """
+    user = getattr(request, 'user', None)
+    if getattr(user, '_wrapped', None) is empty:
+        user = getattr(request, '_acached_user', None)
+    if user is None or not user.is_authenticated:
+        return None
+    return user.pk
+
+
+class RequestLogMiddleware:
+    """Write one INFO line per request (Chapter 66).
+
+    It names the member by id only. Placed after the
+    authentication middleware, so request.user is set; async
+    as well as sync, like the others (Chapter 53).
+    """
+
+    sync_capable = True
+    async_capable = True
+
+    def __init__(self, get_response):
+        """Keep the next handler; match its kind."""
+        self.get_response = get_response
+        self.is_async = iscoroutinefunction(get_response)
+        if self.is_async:
+            markcoroutinefunction(self)
+
+    def __call__(self, request):
+        """Time the request, then write its line."""
+        if self.is_async:
+            return self.__acall__(request)
+        started = time.perf_counter()
+        response = self.get_response(request)
+        self.write(request, response, started)
+        return response
+
+    async def __acall__(self, request):
+        """Do the same, awaiting the rest of the chain."""
+        started = time.perf_counter()
+        response = await self.get_response(request)
+        self.write(request, response, started)
+        return response
+
+    def write(self, request, response, started):
+        """Write the fields the formatter keeps."""
+        took = (time.perf_counter() - started) * 1000
+        request_log.info('request finished', extra={
+            'user_id': user_id(request),
+            'method': request.method,
+            'path': request.path,
+            'status': response.status_code,
+            'duration_ms': round(took, 1),
+        })

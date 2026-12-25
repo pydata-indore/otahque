@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.utils.decorators import method_decorator
 
 from audit.models import AuditEvent, record
-from events.models import ORGANIZERS
+from events.models import ORGANIZERS, lock_events_run_by
 
 from .models import User
 
@@ -151,11 +151,14 @@ class UserAdmin(ReauthenticateFirst, admin.ModelAdmin):
         change and the revocations below.
         """
         member = form.instance
-        User.objects.select_for_update().get(pk=member.pk)
+        User.objects.select_for_update(
+            no_key=True).get(pk=member.pk)
         organizers = member.groups.filter(name=ORGANIZERS)
         before = organizers.exists()
         super().save_related(request, form, formsets, change)
         after = organizers.exists()
+        if before and not after:
+            lock_events_run_by(member)
         if before != after:
             action = (AuditEvent.Action.JOIN_ORGANIZERS
                       if after else
