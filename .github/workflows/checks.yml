@@ -47,6 +47,7 @@ jobs:
         sudo -n -u otahque-sandbox -- env -i
         PATH=/usr/local/bin:/usr/bin:/bin
         HOME=/home/otahque-sandbox LANG=C.UTF-8
+        PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
         .venv/bin/python
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +67,9 @@ jobs:
             echo "DJANGO_SECRET_KEY=$key"
             echo "DJANGO_DEBUG=True"
             echo "DJANGO_ALLOWED_HOSTS="
+            # Chapter 59: a Fernet key for this run only.
+            enc=$(openssl rand -base64 32 | tr '+/' '-_')
+            echo "OTAHQUE_ENCRYPTION_KEYS=$enc"
             echo "DB_ENGINE=django.db.backends.postgresql"
             echo "DB_NAME=otahque"
             echo "DB_USER=otahque"
@@ -73,6 +77,33 @@ jobs:
             echo "DB_HOST=localhost"
             echo "DB_PORT=5432"
           } > .env
+
+      # Chapter 59: the npm packages too, for npm audit and
+      # the test that compares the served htmx file.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.13.0"
+
+      - name: Install the npm packages
+        run: npm ci
+
+      # Chapter 59: stop on any known vulnerability. Each
+      # exception is a --ignore-vuln line, recorded in
+      # docs/security/audit-exceptions.md first, and stops
+      # counting after its last day.
+      - name: Audit the Python packages
+        run: |
+          exceptions=()
+          if [[ ! "$(date -u +%F)" > 2027-01-24 ]]; then
+            exceptions+=(--ignore-vuln CVE-2026-137940)
+          fi
+          uv export --frozen --format requirements-txt \
+            --no-emit-project -o requirements-audit.txt
+          uv run pip-audit --strict --disable-pip \
+            "${exceptions[@]}" -r requirements-audit.txt
+
+      - name: Audit the npm packages
+        run: npm audit --audit-level=low
 
       # The tests copy this database, so text sorts as it does
       # in Otahque's own (Chapter 32).
@@ -83,6 +114,19 @@ jobs:
           psql -h localhost -U otahque -d otahque -c \
             "CREATE DATABASE otahque_template TEMPLATE template0
              LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'"
+
+      # Chapter 58: the browser tests need Chromium, in a place
+      # the sandbox user can read. Not run as root: that would
+      # leave root's files in .venv. Playwright calls sudo for
+      # the system packages itself.
+      - name: Install Chromium for the browser tests
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+        run: |
+          sudo install -d -o "$USER" "$PLAYWRIGHT_BROWSERS_PATH"
+          .venv/bin/python -m playwright install \
+            --with-deps chromium
+          chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"
 
       # Generated code runs as this user and cannot read the
       # job's secrets (factory/README.md, "The sandbox user").
@@ -131,6 +175,16 @@ jobs:
       # at the first that fails, as the book's CI does.
       - name: Checks, migrations, and tests (check.py)
         run: $AS_SANDBOX check.py
+
+      # Chapter 58: each browser test's trace, to open with
+      # playwright show-trace when the run failed.
+      - name: Keep the browser traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: traces/
+          if-no-files-found: ignore
 
       - name: Agent runner tests
         run: uv run python -m unittest factory/test_agent_runner.py

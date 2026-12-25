@@ -1,6 +1,8 @@
 # Passwords, sign-in codes, and two factors: design
 
 Status: Drafted in Chapter 29, for review. Not approved.
+Chapter 59 changed: Argon2 hashes, mandatory email
+verification, encrypted secrets, two factors for staff.
 
 ## Passwords
 
@@ -14,7 +16,20 @@ Status: Drafted in Chapter 29, for review. Not approved.
 - Change: the browser that changes it stays signed in;
   every other browser is signed out.
 - A member with no password (a GitHub sign-up) may set
-  one from the profile, or through a reset.
+  one from the account security page, or through a reset.
+- Stored with Argon2id since Chapter 59 (Django's
+  defaults: 100 MiB, two passes, parallelism 8). Older
+  PBKDF2 hashes still work, and Django rewrites each as
+  Argon2 at its member's next sign-in.
+
+## Email verification
+
+- Mandatory since Chapter 59, as Chapter 27 decided for
+  once emails were really sent (Chapter 43, which missed
+  the switch). Members who signed up before kept their
+  access: their sign-up address was marked confirmed.
+- Sign-up answers the same for a new address and one in
+  use; the owner of one in use gets an email instead.
 
 ## Reset
 
@@ -44,10 +59,11 @@ Status: Drafted in Chapter 29, for review. Not approved.
 
 ## Two-factor sign-in
 
-- Optional for members; required for staff from
-  Chapter 59. An authenticator app (TOTP, 30-second
+- Optional for members; required for staff since
+  Chapter 59 (the staff gate, ADR-011). An authenticator
+  app (TOTP, 30-second
   codes) and ten single-use recovery codes. Passkeys
-  later, after HTTPS (Chapter 63), as an optional
+  later, after HTTPS (Chapter 64), as an optional
   extra.
 - Turning it on asks for the password again and needs
   a confirmed email address.
@@ -59,23 +75,20 @@ Status: Drafted in Chapter 29, for review. Not approved.
 
 ## Known risks
 
-- The authenticator secret, and the seed the
-  recovery codes are made from, are stored as plain
-  text in mfa_authenticator. A copy of the database,
-  a backup, or an export gives every member's codes.
-  Chapter 32's move file and backup are such copies:
-  they stay outside the project and are deleted after
-  use. Fixtures leave the table out (Chapter 41); Chapter
-  59 encrypts it before any deployment (Chapter 63).
+- Since Chapter 59 the authenticator secret, and the
+  seed the recovery codes are made from, are encrypted
+  with OTAHQUE_ENCRYPTION_KEYS. A copy of the database
+  alone no longer gives every member's codes; a copy
+  with the key does (docs/runbooks/encryption-keys.md).
 - Used codes and rate limits live in the local-memory
   cache, one per process. Before more than one
-  process, a shared cache (Chapter 57, Redis in 62).
-- Until Chapter 43, a known address may answer more
-  slowly than an unknown one, because only it sends
-  an email.
+  process, a shared cache (Chapter 57, Redis in 63).
+- A known address may still answer more slowly than an
+  unknown one at sign-in; not measured (risk R3).
 
 ## Admin
 
 - The admin's sign-in page sends staff to allauth's,
-  so limits and two-factor apply. Staff without
-  two-factor still enter until Chapter 59.
+  so limits and two-factor apply. Since Chapter 59 the
+  admin opens only after a second factor in the same
+  session; docs/design/admin.md.

@@ -1,48 +1,63 @@
 {% extends "ledger.html" %}
+{% load i18n %}
 
-{% block title %}Check-in code | Otahque{% endblock %}
+{% block title %}{% translate "Check-in code" %} | Otahque
+{% endblock %}
 
 {% block width %}ledger-narrow{% endblock %}
 
 {% block crumbs %}
   <p class="editor-crumbs">
-    <a href="{{ event.get_absolute_url }}">Back to the
-      event</a></p>
+    <a href="{{ event.get_absolute_url }}">
+      {% translate "Back to the event" %}</a></p>
 {% endblock %}
 
-{% block heading %}<h1>Your check-in code</h1>{% endblock %}
+{% block heading %}
+  <h1>{% translate "Your check-in code" %}</h1>
+{% endblock %}
 
 {% block main %}
   {% if qr %}
     <section class="qr-card sheet" aria-labelledby="qr-title">
       <h2 id="qr-title">{{ event.title }}</h2>
       <p>{% include "events/when.html" %}</p>
-      <div class="qr-code" role="img"
-           aria-label="Check-in code for {{ event.title }}">
+      {% with title=event.title %}
+      {% blocktranslate trimmed asvar label %}
+        Check-in code for {{ title }}
+      {% endblocktranslate %}
+      <div class="qr-code" role="img" aria-label="{{ label }}">
         {{ qr }}</div>
-      <p class="font-semibold">Show this at the door.</p>
+      {% endwith %}
+      <p class="font-semibold">
+        {% translate "Show this at the door." %}</p>
     </section>
   {% else %}
-    <p class="sheet band">This place is cancelled, so it has
-      no check-in code.</p>
+    <p class="sheet band">{% blocktranslate trimmed %}
+This place is cancelled, so it has no check-in code.
+{% endblocktranslate %}</p>
   {% endif %}
 {% endblock %}
 
 {% block aside %}
   {% if qr %}
-    <aside class="editor-aside" aria-label="About this code">
+    <aside class="editor-aside"
+         aria-label="{% translate 'About this code' %}">
       <section class="editor-panel publish-effects">
-        <h2>At the door</h2>
-        <p>An organizer scans it to check you in. It is not
-          a ticket by itself: it works only for the event's
-          organizers, signed in.</p>
+        <h2>{% translate "At the door" %}</h2>
+        <p>{% blocktranslate trimmed %}
+An organizer scans it to check you in. It is not a
+ticket by itself: it works only for the event's
+organizers, signed in.
+{% endblocktranslate %}</p>
       </section>
       <form method="post" class="editor-panel space-y-3">
         {% csrf_token %}
-        <p class="text-sm">Shared it by mistake? A new code
-          stops the old one working.</p>
+        <p class="text-sm">{% blocktranslate trimmed %}
+Shared it by mistake? A new code stops the old one
+working.
+{% endblocktranslate %}</p>
         <button type="submit" class="btn btn-outline btn-sm">
-          Get a new code</button>
+          {% translate "Get a new code" %}</button>
       </form>
     </aside>
   {% endif %}

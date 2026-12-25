@@ -59,8 +59,17 @@ A, in the integrations app.
 - Delivery is at least once: receivers must ignore a
   webhook-id they have seen.
 - The address checks cannot see a proxy's or a cloud's own
-  rules; Chapter 63 adds an outbound proxy that allows
+  rules; Chapter 64 adds an outbound proxy that allows
   only public addresses, as the specification and OWASP
   advise.
 - A slow partner holds a worker for up to 15 seconds per
   try.
+
+## Update, Chapter 59
+
+The first consequence above is superseded by ADR-011:
+webhook secrets are stored encrypted with
+OTAHQUE_ENCRYPTION_KEYS, in a column widened to 200, and
+rotate_encryption_key moves them to a new key. Reading the
+table no longer gives the secrets; the table with the key
+still does.

@@ -6,18 +6,18 @@ from django.test import TestCase
 
 
 class CacheTests(TestCase):
-    """Two database caches, as docs/design/caching.md says."""
+    """Three database caches, as docs/design/caching.md says."""
 
-    def test_two_tables_large_enough(self):
+    def test_three_tables_large_enough(self):
         tables = set()
-        for name in ('default', 'throttles'):
+        for name in ('default', 'throttles', 'pages'):
             with self.subTest(cache=name):
                 found = settings.CACHES[name]
                 self.assertIn('DatabaseCache', found['BACKEND'])
                 self.assertGreaterEqual(
                     found['OPTIONS']['MAX_ENTRIES'], 100_000)
                 tables.add(found['LOCATION'])
-        self.assertEqual(len(tables), 2)
+        self.assertEqual(len(tables), 3)
 
     def test_a_second_client_sees_the_same_entry(self):
         caches['default'].set('greeting', 'hello')

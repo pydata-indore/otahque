@@ -1,11 +1,16 @@
-"""Admin pages for members and the admin's log."""
+"""Admin pages for members, groups, and the admin's log."""
+from allauth.account.decorators import (
+    reauthentication_required)
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
+from django.contrib.auth import admin as auth_admin
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
+from django.utils.decorators import method_decorator
 
 from audit.models import AuditEvent, record
-from events.models import ORGANIZERS
+from events.models import ORGANIZERS, lock_events_run_by
 
 from .models import User
 
@@ -15,6 +20,35 @@ def current_places(member):
     return member.organizer_assignments.filter(
         revoked_at__isnull=True
     ).select_related('event')
+
+
+class ReauthenticateFirst:
+    """Ask for the password again before these pages (59).
+
+    For the pages that change who may do what: add,
+    change, and delete ask before the form opens, so
+    nothing typed is lost. The list asks only when an
+    action is run. allauth counts a re-authentication as
+    recent for five minutes.
+    """
+
+    @method_decorator(reauthentication_required)
+    def changeform_view(self, request, *args, **kwargs):
+        """Open the add or change form after asking."""
+        return super().changeform_view(
+            request, *args, **kwargs)
+
+    @method_decorator(reauthentication_required)
+    def delete_view(self, request, *args, **kwargs):
+        """Open the delete page after asking."""
+        return super().delete_view(request, *args, **kwargs)
+
+    @method_decorator(
+        reauthentication_required(allow_get=True))
+    def changelist_view(self, request, *args, **kwargs):
+        """Show the list; ask before an action runs."""
+        return super().changelist_view(
+            request, *args, **kwargs)
 
 
 class UserForm(forms.ModelForm):
@@ -58,7 +92,7 @@ class UserForm(forms.ModelForm):
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
+class UserAdmin(ReauthenticateFirst, admin.ModelAdmin):
     """Members' details and access; never passwords."""
 
     form = UserForm
@@ -117,11 +151,14 @@ class UserAdmin(admin.ModelAdmin):
         change and the revocations below.
         """
         member = form.instance
-        User.objects.select_for_update().get(pk=member.pk)
+        User.objects.select_for_update(
+            no_key=True).get(pk=member.pk)
         organizers = member.groups.filter(name=ORGANIZERS)
         before = organizers.exists()
         super().save_related(request, form, formsets, change)
         after = organizers.exists()
+        if before and not after:
+            lock_events_run_by(member)
         if before != after:
             action = (AuditEvent.Action.JOIN_ORGANIZERS
                       if after else
@@ -134,6 +171,15 @@ class UserAdmin(admin.ModelAdmin):
             # again under the event's lock and records each.
             for place in current_places(member):
                 place.revoke(request.user)
+
+
+# Django's own Group page, with the same question first.
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class GroupAdmin(ReauthenticateFirst, auth_admin.GroupAdmin):
+    """Groups and their permissions, after asking."""
 
 
 @admin.register(LogEntry)

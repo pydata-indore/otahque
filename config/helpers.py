@@ -9,9 +9,14 @@
 import io
 import struct
 import tempfile
+import time
 import zlib
 from datetime import UTC, datetime, timedelta
+from unittest import mock
 
+from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
+from allauth.mfa.totp.internal import auth as totp
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -70,6 +75,43 @@ def in_group(email, group, **flags):
     return user
 
 
+def confirm_email(user):
+    """Mark user's email address confirmed; return user.
+
+    Chapter 59: only a confirmed address can sign in.
+    """
+    EmailAddress.objects.create(user=user, email=user.email,
+                                verified=True, primary=True)
+    return user
+
+
+def staff_sign_in(client, user):
+    """Sign staff in as the admin asks: with a second factor.
+
+    Chapter 59: give user an authenticator app, sign in,
+    then type its code on allauth's confirm page, as the
+    two-factor page asks. A code works once, so call this
+    once per member in a test.
+    """
+    secret = totp.generate_totp_secret()
+    if not Authenticator.objects.filter(
+            user=user, type=Authenticator.Type.TOTP).exists():
+        totp.TOTP.activate(user, secret)
+    else:
+        secret = totp.decrypt(Authenticator.objects.get(
+            user=user, type=Authenticator.Type.TOTP,
+        ).data['secret'])
+    client.force_login(user)
+    # One moment for the code and the check, so a test that
+    # runs across a 30-second boundary still passes.
+    moment = time.time()
+    code = totp.format_hotp_value(
+        totp.hotp_value(secret, int(moment) // 30))
+    with mock.patch('time.time', return_value=moment):
+        client.post(reverse('mfa_reauthenticate'),
+                    {'code': code})
+
+
 def admin_url(model, page, *args):
     """Return an admin page's address, such as an event's."""
     meta = model._meta
@@ -89,6 +131,7 @@ def event_form(event, **changes):
         'timezone': event.timezone,
         'location': event.location,
         'format': event.format,
+        'meeting_url': event.meeting_url,
         'capacity': event.capacity,
         'questions-TOTAL_FORMS': 0,
         'questions-INITIAL_FORMS': 0,

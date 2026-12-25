@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 
+from accounts.admin import ReauthenticateFirst
 from audit.models import AuditEvent, record
 from registrations.models import (
     Registration, RegistrationQuestion,
@@ -126,7 +127,7 @@ class EventAdmin(admin.ModelAdmin):
     fields = ['title', 'description', 'status',
               'starts_at', 'ends_at',
               'timezone', 'local_start', 'location',
-              'format',
+              'format', 'meeting_url',
               'capacity', 'registration_opens_at',
               'registration_closes_at',
               'cancellation_deadline', 'phone_required',
@@ -257,7 +258,8 @@ class AssignmentForm(forms.ModelForm):
 
 
 @admin.register(OrganizerAssignment)
-class OrganizerAssignmentAdmin(admin.ModelAdmin):
+class OrganizerAssignmentAdmin(ReauthenticateFirst,
+                               admin.ModelAdmin):
     """Assign organizers; revoke, but never delete."""
 
     list_display = ['event', 'member', 'assigned_at',

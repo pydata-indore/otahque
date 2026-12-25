@@ -6,7 +6,7 @@ Otahque is a Django 6.1.4 application that helps volunteer-led
 communities run recurring events. This repository is the code of
 the Otahque Django book: every merged change is printed in the
 book, so a beginner must be able to follow it. The code covers
-Chapters 6 to 57 (project, settings, URLs, views, templates,
+Chapters 6 to 66 (project, settings, URLs, views, templates,
 static files, Tailwind CSS, daisyUI, the proposed data model in
 `docs/design/erd.md`, the `Event` model, the custom user
 `accounts.User`, their migrations, the ORM queries behind the
@@ -42,9 +42,21 @@ webhooks to partners, retried and sent only to public addresses,
 async views and middleware under ASGI, served by Daphne, live
 updates over WebSockets with Channels, attendance reports built
 with database expressions, and event search with PostgreSQL's full
-text search, trigram close matches, and GIN indexes, and a cache
+text search, trigram close matches, and GIN indexes, a cache
 in PostgreSQL shared by every process, with cached fragments and
-report totals).
+report totals, and tests for failures, fetch modes, and browser
+journeys with Playwright, and the Chapter 59 hardening: Argon2
+passwords, encrypted secrets, a staff sign-in gate, CSP reports,
+and dependency audits, and defences against web and API attacks,
+and accessibility fixes with a Hindi translation and a language
+choice, and a member dashboard, meeting links for online events,
+calendar files, a sitemap, and structured data, and settings split
+into base, local, and production, with a container stack, and
+deployment behind a proxy over HTTPS, with hashed static files and an
+optional private bucket for pictures, a column rename in steps
+with a squashed migration, and JSON logs without
+secrets, a hash chain over the audit rows, and account closing).
+
 Data lives only in each reader's own database (PostgreSQL from
 Chapter 32, and required from Chapter 56), never in Git;
 the event lists show the published events saved there. An event's
@@ -94,7 +106,7 @@ Chapter 34 each app keeps its tests in a `tests/` package, shared
 helpers are in `config/helpers.py`, and `uv run python check.py`
 runs the three checks above in order, as CI does.
 
-If a template or `static/otahque/source.css` changed, also run
+If a template or `assets/source.css` changed, also run
 `npm run build` and commit the rebuilt `static/otahque/site.css`.
 
 ## Rules
@@ -102,7 +114,7 @@ If a template or `static/otahque/source.css` changed, also run
 ### 1. At most 65 characters per line
 
 - Applies to: Python files, `templates/` and `events/templates/`,
-  `config/settings.py`, and commands shown in docs. Indentation counts.
+  `config/settings/base.py`, and commands shown in docs. Indentation counts.
 - Exempt: migrations that `makemigrations` writes keep
   Django's own layout, as the book prints them (Chapter 18).
   Only the agent runner makes them; nobody hand-wraps them.
@@ -123,7 +135,7 @@ If a template or `static/otahque/source.css` changed, also run
 ### 3. Security: escaping and secrets
 
 - Applies to: templates, `events/templatetags/`, any HTML built in
-  Python, `config/settings.py`, and sample data.
+  Python, `config/settings/base.py`, and sample data.
 - Why: event text will come from users. `|safe`, `mark_safe`, and
   `{% autoescape off %}` need a stated reason and a test that proves
   untrusted input is still escaped. Build HTML with `format_html`, not

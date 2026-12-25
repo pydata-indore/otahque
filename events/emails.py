@@ -14,6 +14,8 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.template.loader import render_to_string
+from django.utils import dateformat, translation
+from django.utils.translation import gettext as _
 
 from . import tasks
 from .models import start_stamp
@@ -62,36 +64,79 @@ def send(member, subject, lines, path):
 
 
 def when(event):
-    """Return the start, in the event's own zone."""
+    """Return the start, in the event's own zone.
+
+    Chapter 61: Django's date format, not Python's, so the
+    day and month are written in the active language.
+    """
     start = event.starts_at.astimezone(
         ZoneInfo(event.timezone)
     )
-    return f'{start:%A %d %B %Y, %H:%M} {start.tzname()}'
+    return (dateformat.format(start, 'l d F Y, H:i')
+            + f' {start.tzname()}')
+
+
+def language_of(member):
+    """Return the language member reads emails in (61).
+
+    Chosen on the profile; English without one.
+    """
+    profile = getattr(member, 'profile', None)
+    if profile is None:
+        return settings.LANGUAGE_CODE
+    return profile.language
+
+
+def queue_for(member, event, kind, about, write, **extra):
+    """Queue write()'s subject and lines for member.
+
+    Chapter 61: write() runs in the member's language, so
+    its words, its dates, and the link are all in it.
+    """
+    with translation.override(language_of(member)):
+        subject, lines = write()
+        return tasks.queue(member, event, kind, about,
+                           subject, lines, **extra)
+
+
+def facts(event):
+    """Return the names an email's sentences fill in."""
+    return {'event': event, 'when': when(event),
+            'where': event.location}
 
 
 def place_confirmed(registration):
     """Queue the email that tells a member they have a place."""
     event = registration.event
-    tasks.queue(
-        registration.member, event, 'confirmed', registration.pk,
-        f'You have a place: {event}', [
-            f'You have a place at {event}, {when(event)}, '
-            f'at {event.location}.',
-            'If you cannot come, cancel your place on the '
-            'event page, so someone else can have it.',
-        ])
+
+    def write():
+        f = facts(event)
+        return _('You have a place: %(event)s') % f, [
+            _('You have a place at %(event)s, %(when)s, '
+              'at %(where)s.') % f,
+            _('If you cannot come, cancel your place on '
+              'the event page, so someone else can have '
+              'it.'),
+        ]
+
+    queue_for(registration.member, event, 'confirmed',
+              registration.pk, write)
 
 
 def place_cancelled(registration):
     """Queue the email that confirms a cancelled place."""
     event = registration.event
-    tasks.queue(
-        registration.member, event, 'cancelled', registration.pk,
-        f'Place cancelled: {event}', [
-            f'Your place at {event} is cancelled.',
-            'If that was a mistake, register again while '
-            'places are left.',
-        ])
+
+    def write():
+        f = facts(event)
+        return _('Place cancelled: %(event)s') % f, [
+            _('Your place at %(event)s is cancelled.') % f,
+            _('If that was a mistake, register again while '
+              'places are left.'),
+        ]
+
+    queue_for(registration.member, event, 'cancelled',
+              registration.pk, write)
 
 
 def event_changed(event, fields):
@@ -101,86 +146,114 @@ def event_changed(event, fields):
     Each saved version of the event is its own email, so a
     second change is told too.
     """
-    lines = [
-        f'{event} has changed. It now starts {when(event)}, '
-        f'at {event.location}.',
-        'Your place is kept. If you can no longer come, '
-        'cancel it on the event page.',
-    ]
-    if 'format' in fields:
-        # In person, online, or hybrid: said in words.
-        way = event.get_format_display().lower()
-        lines.insert(1, f'It is now {way}.')
+    def write():
+        f = facts(event)
+        lines = [
+            _('%(event)s has changed. It now starts '
+              '%(when)s, at %(where)s.') % f,
+            _('Your place is kept. If you can no longer '
+              'come, cancel it on the event page.'),
+        ]
+        if 'format' in fields:
+            # In person, online, or hybrid: said in words.
+            way = str(event.get_format_display()).lower()
+            lines.insert(1, _('It is now %(way)s.')
+                         % {'way': way})
+        return _('Changed: %(event)s') % f, lines
+
     for member in event.holders():
-        tasks.queue(member, event, 'changed',
-                    f'{event.pk}v{event.version}',
-                    f'Changed: {event}', lines, needs='place')
+        queue_for(member, event, 'changed',
+                  f'{event.pk}v{event.version}', write,
+                  needs='place')
 
 
 def event_cancelled(event):
     """Queue an email to every holder: the event is off."""
-    lines = [f'{event}, on {when(event)}, is cancelled. '
-             'The organizers are sorry.']
+    def write():
+        f = facts(event)
+        return _('Cancelled: %(event)s') % f, [
+            _('%(event)s, on %(when)s, is cancelled. The '
+              'organizers are sorry.') % f,
+        ]
+
     for member in event.holders():
-        tasks.queue(member, event, 'event_cancelled', event.pk,
-                    f'Cancelled: {event}', lines)
+        queue_for(member, event, 'event_cancelled',
+                  event.pk, write)
 
 
 def announced(announcement):
-    """Queue an announcement for each holder who wants them."""
+    """Queue an announcement for each holder who wants them.
+
+    The organizers' words are sent as they wrote them; only
+    Otahque's own line is translated.
+    """
     event = announcement.event
-    lines = announcement.body.splitlines() + [
-        f'From the organizers of {event}. You can stop '
-        'announcements on your profile page.',
-    ]
+
+    def write():
+        f = facts(event)
+        return _('From the organizers: %(event)s') % f, (
+            announcement.body.splitlines() + [
+                _('From the organizers of %(event)s. You can '
+                  'stop announcements on your profile '
+                  'page.') % f,
+            ])
+
     for member in event.announcement_recipients():
-        tasks.queue(member, event, 'announcement',
-                    announcement.pk,
-                    f'From the organizers: {event}', lines,
-                    needs='place', announcement=announcement)
+        queue_for(member, event, 'announcement',
+                  announcement.pk, write, needs='place',
+                  announcement=announcement)
 
 
 def place_from_waitlist(registration):
     """Queue the email that a waiting member has a place (46)."""
     event = registration.event
-    tasks.queue(
-        registration.member, event, 'promoted', registration.pk,
-        f'A place came up: {event}', [
-            f'A place came up at {event}, {when(event)}, at '
-            f'{event.location}, and it is yours.',
-            'If you cannot come, cancel it on the event page, '
-            'so the next person waiting can have it.',
-        ], needs='place')
+
+    def write():
+        f = facts(event)
+        return _('A place came up: %(event)s') % f, [
+            _('A place came up at %(event)s, %(when)s, at '
+              '%(where)s, and it is yours.') % f,
+            _('If you cannot come, cancel it on the event '
+              'page, so the next person waiting can have '
+              'it.'),
+        ]
+
+    queue_for(registration.member, event, 'promoted',
+              registration.pk, write, needs='place')
 
 
 def waitlist_skipped(entry):
     """Queue the email that a waiting member was passed over."""
     event = entry.event
-    tasks.queue(
-        entry.member, event, 'skipped', entry.pk,
-        f'Answer to keep your turn: {event}', [
-            f'A place came up at {event}, but the event now '
-            'asks something you have not answered, so it went '
-            'to the next person waiting.',
-            'Answer on the event page to keep your turn.',
-        ], needs='waiting')
+
+    def write():
+        f = facts(event)
+        return _('Answer to keep your turn: %(event)s') % f, [
+            _('A place came up at %(event)s, but the event '
+              'now asks something you have not answered, so '
+              'it went to the next person waiting.') % f,
+            _('Answer on the event page to keep your turn.'),
+        ]
+
+    queue_for(entry.member, event, 'skipped', entry.pk, write,
+              needs='waiting')
 
 
 def waitlist_closed(entry):
     """Queue the email that the waitlist ended with no place."""
     event = entry.event
-    tasks.queue(
-        entry.member, event, 'waitlist_closed', entry.pk,
-        f'No place came up: {event}', [
-            f'The waitlist for {event} has closed, and no '
-            'place came up for you.',
-            'Registration has ended or the event was '
-            'cancelled. Thank you for waiting.',
-        ])
 
+    def write():
+        f = facts(event)
+        return _('No place came up: %(event)s') % f, [
+            _('The waitlist for %(event)s has closed, and no '
+              'place came up for you.') % f,
+            _('Registration has ended or the event was '
+              'cancelled. Thank you for waiting.'),
+        ]
 
-# How each reminder speaks of the time left (Chapter 44).
-LEFT = {168: 'in a week', 24: 'tomorrow', 2: 'in two hours'}
+    queue_for(entry.member, event, 'waitlist_closed',
+              entry.pk, write)
 
 
 def reminder(event, member, hours):
@@ -190,21 +263,32 @@ def reminder(event, member, hours):
     moves, it is skipped, and a reminder with the new time
     is queued when that one is due.
     """
-    return tasks.queue(
+    return queue_for(
         member, event, 'reminder',
         f'{event.pk}h{hours}@{start_stamp(event)}',
-        *reminder_text(event, hours), needs='reminder')
+        lambda: reminder_text(event, hours), needs='reminder')
 
 
 def reminder_text(event, hours):
     """Return a reminder's subject and lines.
 
     Written again when it is sent, so a place or time zone
-    changed meanwhile is the one members read.
+    changed meanwhile is the one members read. Chapter 61:
+    each subject is one whole sentence, in the language
+    active when it is called.
     """
-    return (f'Reminder: {event} is {LEFT[hours]}', [
-        f'{event} starts {when(event)}, at '
-        f'{event.location}.',
-        'If you cannot come, cancel your place, so '
-        'someone else can have it.',
-    ])
+    f = facts(event)
+    subject = {
+        168: _('Reminder: %(event)s is in a week'),
+        24: _('Reminder: %(event)s is tomorrow'),
+        2: _('Reminder: %(event)s is in two hours'),
+    }[hours] % f
+    lines = [_('%(event)s starts %(when)s, at %(where)s.') % f]
+    # Chapter 62: only members with a place get a reminder.
+    if (event.format != event.Format.IN_PERSON
+            and event.meeting_url):
+        lines.append(_('Join online: %(link)s')
+                     % {'link': event.meeting_url})
+    lines.append(_('If you cannot come, cancel your place, so '
+                   'someone else can have it.'))
+    return subject, lines

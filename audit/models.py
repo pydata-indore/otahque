@@ -1,9 +1,12 @@
 """The audit trail: who did what, and whether allowed."""
+import logging
 from contextvars import ContextVar
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
+
+from .chain import stamp
 
 
 class AuditEvent(models.Model):
@@ -59,6 +62,8 @@ class AuditEvent(models.Model):
         REVOKE_TOKEN = 'revoke_token', 'Revoke an API token'
         # Chapter 52: partners' webhook endpoints.
         MANAGE_WEBHOOKS = 'manage_webhooks', 'Manage webhooks'
+        # Chapter 66: a member closes the account for good.
+        CLOSE_ACCOUNT = 'close_account', 'Close an account'
 
     class Outcome(models.TextChoices):
         """Whether Otahque allowed it."""
@@ -87,6 +92,14 @@ class AuditEvent(models.Model):
         null=True, blank=True, related_name='audit_events',
     )
     created_at = models.DateTimeField(default=timezone.now)
+    # Chapter 66: the hash chain (audit/chain.py). Empty for
+    # rows written before the chain existed.
+    previous_hash = models.CharField(
+        max_length=64, blank=True, default='',
+        editable=False)
+    row_hash = models.CharField(
+        max_length=64, blank=True, default='',
+        editable=False)
 
     class Meta:
         ordering = ['-created_at', '-id']
@@ -112,6 +125,8 @@ class AuditEvent(models.Model):
 # ends (CredentialMiddleware). A context variable belongs to
 # one request, even with threads or async code.
 acting_token = ContextVar('acting_token', default=None)
+# Chapter 66: refusals also go to the security log.
+security = logging.getLogger('otahque.security')
 
 
 def record(actor, action, target=None,
@@ -121,11 +136,12 @@ def record(actor, action, target=None,
     Call it inside the action's own transaction, so a failed
     action leaves no row. Since Chapter 50 the row also
     names the token the request used, read from
-    acting_token, so no caller has to pass it.
+    acting_token, so no caller has to pass it. A refused row
+    also writes one security line (Chapter 66).
     """
     if actor is not None and not actor.is_authenticated:
         actor = None
-    return AuditEvent.objects.create(
+    row = AuditEvent(
         actor=actor,
         action=action,
         outcome=outcome,
@@ -135,3 +151,48 @@ def record(actor, action, target=None,
         detail=detail,
         token=acting_token.get(),
     )
+    with transaction.atomic():
+        stamp(row)
+        row.save()
+    if outcome == AuditEvent.Outcome.REFUSED:
+        security.warning('refused', extra={
+            'user_id': actor.pk if actor else None,
+        })
+    return row
+
+
+class CspReport(models.Model):
+    """A browser's report of what the CSP blocked (59).
+
+    One row per kind of violation: the same page, blocked
+    address, directive, file, line, and browser counts up
+    in seen instead of adding rows. No IP address and no
+    query string are kept. prune_csp_reports deletes rows
+    not seen for 30 days.
+    """
+
+    page = models.CharField(max_length=300)
+    blocked = models.CharField(max_length=300)
+    directive = models.CharField(max_length=60)
+    source_file = models.CharField(max_length=300,
+                                   blank=True)
+    line = models.PositiveIntegerField(default=0)
+    browser = models.CharField(max_length=20)
+    seen = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-last_seen', '-id']
+        default_permissions = ['view']
+        verbose_name = 'CSP report'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['page', 'blocked', 'directive',
+                        'source_file', 'line', 'browser'],
+                name='csp_report_once_per_kind',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.directive}: {self.blocked}'

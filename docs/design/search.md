@@ -54,11 +54,11 @@ Both search indexes are built with
 `CREATE INDEX CONCURRENTLY` (migration 0016, not atomic).
 Adding the stored column (0015) rewrites the events table
 under an exclusive lock; on a large table that is a
-maintenance window or a different rollout (Chapter 64).
+maintenance window or a different rollout (Chapter 65).
 
 ## Not here
 
-Search across communities (Chapter 68), caching (57),
+Search across communities (Chapter 69), caching (57),
 calendar export and discovery (61). An external search
 engine is not needed while PostgreSQL answers in tens of
-milliseconds at this size; Chapter 66 load-tests it.
+milliseconds at this size; Chapter 67 load-tests it.

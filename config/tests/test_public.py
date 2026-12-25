@@ -17,15 +17,23 @@ from importlib import import_module
 
 from django.test import TestCase
 from django.urls import URLPattern, reverse
+from django.utils import translation
 from rest_framework.permissions import AllowAny
 
 from config.helpers import save_event
 
-# The pages anyone may open, signed in or not.
+# The pages anyone may open, signed in or not. Chapter 59:
+# browsers post CSP reports with no session.
 PUBLIC = {'events:home', 'events:about', 'events:list',
           'events:detail', 'media', 'developers',
           'api:event_list', 'api:event_detail', 'api:openapi',
-          'api:not_found', 'robots_txt'}
+          'api:not_found', 'robots_txt', 'csp_report',
+          # Chapter 62: crawlers and calendar apps read these.
+          'sitemap', 'events:calendar',
+          # Chapter 63: the container health check asks it.
+          'ready',
+          # Chapter 61: visitors choose a language too.
+          'set_language'}
 
 
 def own_pages():
@@ -58,6 +66,12 @@ def is_public(view):
 
 class LoginByDefaultTests(TestCase):
     """Every page needs sign-in unless it is listed public."""
+
+    def setUp(self):
+        # A Hindi request earlier in this process leaves Hindi
+        # active in the thread; these addresses are English.
+        translation.activate('en')
+        self.addCleanup(translation.deactivate)
 
     def test_exactly_these_pages_are_public(self):
         public = {name for name, _, view in own_pages()

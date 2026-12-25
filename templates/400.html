@@ -1,0 +1,42 @@
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+<!doctype html>
+{# Chapter 60: config.views.bad_request shows this for a  #}
+{# request Django cannot trust, such as an unknown Host.  #}
+{# Like 500.html, it is rendered without a RequestContext #}
+{# and no script.                                         #}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% translate "Bad request" %} · {{ site_name }}
+  </title>
+  <link rel="stylesheet"
+        href="{% static 'otahque/site.css' %}">
+</head>
+<body>
+  <main id="main"
+        class="mx-auto w-full max-w-(--page-max)
+               px-4 pt-4 pb-12">
+    <a href="/" class="problem-mark">{{ site_name }}</a>
+    <section class="problem-card"
+             aria-labelledby="problem">
+      <h1 id="problem">{% blocktranslate trimmed %}
+        {{ site_name }} could not read this request
+      {% endblocktranslate %}</h1>
+      <p>{% blocktranslate trimmed %}
+        The address, or something your browser sent with it,
+        was not one {{ site_name }} accepts. Nothing was
+        changed.
+      {% endblocktranslate %}</p>
+      <p class="problem-actions">
+        <a href="/" class="btn btn-primary">
+          {% translate "Go to the home page" %}</a></p>
+      <p class="reference">{% translate "Reference:" %}
+        <code>{{ request_id }}</code></p>
+    </section>
+  </main>
+</body>
+</html>

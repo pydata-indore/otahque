@@ -38,7 +38,7 @@ never use the admin site.
   shell, scripts, migrations, Otahque's own pages, or
   sign-ins. Its rows can be changed by anyone with
   database access. Business audit trail: AuditEvent from
-  Chapter 30, completed in Chapter 65.
+  Chapter 30, completed in Chapter 66.
 - Permissions are per model, not per event, so the
   admin cannot limit an account to its own events.
 - A rule that is not in the model is not applied here.
@@ -58,11 +58,15 @@ never use the admin site.
 - Done (Chapter 29): sign-in through allauth's page
   (secure_admin_login), with its rate limits and
   two-factor sign-in for staff who turn it on.
-- Planned (Chapter 59): two-factor required for every
-  staff account.
-- Planned (Chapters 59, 60): sign-in rate limits,
-  HTTPS only, secure cookies, and security headers.
-- Planned (Chapter 63): deployment review of the admin
+- Done (Chapter 59): two-factor required for every staff
+  account, in this session (OtahqueAdminSite, ADR-011),
+  with a page that says how.
+- Done (Chapter 59): the password again before the user,
+  group, and organizer assignment forms.
+- Done (Chapter 59): security headers and a CSP
+  (docs/security/headers.md). Planned (Chapter 64):
+  HTTPS only and secure cookies.
+- Planned (Chapter 64): deployment review of the admin
   path, staff accounts, and access logs.
 - Planned (Chapter 63): the superuser password is used
   locally only; deployed accounts are created per person.

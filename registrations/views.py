@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import (
     DetailView, FormView, ListView,
@@ -104,7 +105,7 @@ def take_place(request, event, answers=None):
             for message in error.messages:
                 messages.error(request, message)
     else:
-        messages.success(request, 'You have a place.')
+        messages.success(request, _('You have a place.'))
     if request.htmx:
         return swapped_panel(request, event)
     return redirect(event)
@@ -264,13 +265,14 @@ def say_cancelled(request, registration, changed):
     """Tell the member what their cancel request did."""
     if not changed:
         messages.info(request,
-                      'This place was already cancelled.')
+                      _('This place was already cancelled.'))
         return
     if registration.is_late():
-        messages.success(request, 'Place cancelled. It '
-                         'counts as a late cancellation.')
+        messages.success(request, _(
+            'Place cancelled. It counts as a late '
+            'cancellation.'))
     else:
-        messages.success(request, 'Place cancelled.')
+        messages.success(request, _('Place cancelled.'))
 
 
 def own_place(request, registration_id, action):
@@ -347,7 +349,7 @@ class AnswersView(FormView):
                 raise
             messages.error(self.request, REASONS['busy'])
             return redirect(self.request.path)
-        messages.success(self.request, 'Answers saved.')
+        messages.success(self.request, _('Answers saved.'))
         return redirect('registrations:mine')
 
 
@@ -534,8 +536,9 @@ def join(request, event, answers=None):
         for message in error.messages:
             messages.error(request, message)
     else:
-        messages.success(request, 'You are on the waitlist, '
-                         f'{ordinal(entry.position())} in line.')
+        messages.success(request, _(
+            'You are on the waitlist, %(turn)s in line.')
+            % {'turn': ordinal(entry.position())})
     if request.htmx:
         return swapped_panel(request, event)
     return redirect(event)
@@ -574,13 +577,16 @@ class WaitlistDetailsView(RegistrationDetailsView):
             messages.error(request, error.messages[0])
             return redirect(self.event)
         if entry is None:
-            messages.info(request, 'You were no longer waiting.')
+            messages.info(request,
+                          _('You were no longer waiting.'))
         elif entry.status == WaitlistEntry.Status.PROMOTED:
-            messages.success(request, 'Answers saved. A place '
-                             'was free, and it is yours.')
+            messages.success(request, _(
+                'Answers saved. A place was free, and it '
+                'is yours.'))
         else:
             messages.success(
-                request, 'Answers saved. You keep your turn.')
+                request, _(
+                    'Answers saved. You keep your turn.'))
         return redirect(self.event)
 
 
@@ -599,10 +605,11 @@ def leave_waitlist(request, entry_id):
         messages.error(request, error.messages[0])
     else:
         if left:
-            messages.success(request, 'You left the waitlist.')
+            messages.success(request,
+                             _('You left the waitlist.'))
         else:
             messages.info(request,
-                          'You were no longer waiting.')
+                          _('You were no longer waiting.'))
     if request.htmx:
         return swapped_panel(request, entry.event)
     return redirect(entry.event)
@@ -640,8 +647,9 @@ class PlaceCodeView(DetailView):
         """Give the place a new code."""
         place = self.get_object()
         place.new_checkin_ref()
-        messages.success(request, 'Here is your new code. The '
-                         'old one no longer works.')
+        messages.success(request, _(
+            'Here is your new code. The old one no longer '
+            'works.'))
         return redirect('registrations:code', place.pk)
 
 

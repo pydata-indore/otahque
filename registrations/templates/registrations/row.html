@@ -1,4 +1,4 @@
-{% load otahque_icons %}
+{% load i18n otahque_icons %}
 {# One of the member's places: the date, the event and   #}
 {# its state, then what they can do with the place now.  #}
 <li class="place-row">
@@ -13,12 +13,13 @@
       {% include "events/when.html" with event=place.event %}
     </span>
     {% if place.event.status == 'cancelled' %}
-      <span class="badge badge-error">Event cancelled</span>
+      <span class="badge badge-error">
+        {% translate "Event cancelled" %}</span>
     {% endif %}
     {% if place.status == 'cancelled' and place.is_late %}
-      <span class="badge">Cancelled late</span>
+      <span class="badge">{% translate "Cancelled late" %}</span>
     {% elif place.status == 'cancelled' %}
-      <span class="badge">Cancelled</span>
+      <span class="badge">{% translate "Cancelled" %}</span>
     {% endif %}
   </div>
   {% if place.status != 'cancelled' %}
@@ -27,19 +28,21 @@
         {# Chapter 46: the code to show at the door. #}
         <a class="btn btn-sm"
            href="{% url 'registrations:code' place.pk %}">
-          {% icon "qr-code" %} Check-in code</a>
+          {% icon "qr-code" %}
+          {% translate "Check-in code" %}</a>
         {% if place.asks %}
           <a href="{% url 'registrations:answers' place.pk %}">
-            Change my answers</a>
+            {% translate "Change my answers" %}</a>
         {% endif %}
         <a href="{% url 'registrations:cancel' place.pk %}">
-          Cancel my place</a>
+          {% translate "Cancel my place" %}</a>
       </div>
     {% elif now < place.event.ends_at %}
       <div class="place-actions">
         <a class="btn btn-sm btn-primary"
            href="{% url 'registrations:code' place.pk %}">
-          {% icon "qr-code" %} Check-in code</a>
+          {% icon "qr-code" %}
+          {% translate "Check-in code" %}</a>
       </div>
     {% endif %}
   {% endif %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n static %}
 
 {% block title %}{% block head_title %}{% endblock %} |
   Otahque{% endblock %}
@@ -20,24 +21,35 @@
         <aside class="editor-aside auth-aside"
                aria-labelledby="account-help">
           <section class="editor-panel publish-effects">
-            {# The home page's rings, drawn: no WebGL here. #}
-            <div class="auth-art" aria-hidden="true">
-              {% include "events/gathering.svg" %}
+            {# The home page's photograph; decoration. #}
+            <div class="auth-art">
+              {% static 'otahque/img/gathering-720.webp' as im %}
+              <img alt="" width="720" height="405"
+                   src="{{ im }}">
             </div>
             <h2 id="account-help">
-              Your community, all in one place</h2>
-            <p>One account for every event: register, see your
-              places under My registrations, and, if you
-              organize, manage your events.</p>
+              {% blocktranslate trimmed %}
+                Your community, all in one place
+              {% endblocktranslate %}</h2>
+            <p>{% blocktranslate trimmed %}
+One account for every event: register, see your places
+under My registrations, and, if you organize, manage
+your events.
+{% endblocktranslate %}</p>
             <ul>
-              <li>Save your place at the events you care
-                about.</li>
-              <li>Keep your event details and registrations
-                together.</li>
+              <li>
+                {% blocktranslate trimmed %}
+                  Save your place at the events you care about.
+                {% endblocktranslate %}</li>
+              <li>{% blocktranslate trimmed %}
+Keep your event details and registrations together.
+{% endblocktranslate %}</li>
             </ul>
-            <p>Two-factor sign-in asks for a code from an app
-              on your phone after your password. Turn it on
-              from your profile.</p>
+            <p>{% blocktranslate trimmed %}
+Two-factor sign-in asks for a code from an app on your
+phone after your password. Turn it on from your
+profile.
+{% endblocktranslate %}</p>
           </section>
         </aside>
       {% endif %}

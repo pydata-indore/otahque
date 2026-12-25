@@ -1,0 +1,140 @@
+{% extends "ledger.html" %}
+{# Chapter 62: the page members land on after signing in. #}
+{# Their next places come first, as passes; the events     #}
+{# they run follow, and the news sits beside them.         #}
+{% load i18n otahque_icons %}
+
+{% block title %}{% translate "Dashboard" %} | Otahque
+{% endblock %}
+
+{% block heading %}
+  <h1>{% translate "Dashboard" %}</h1>
+{% endblock %}
+
+{% block meta %}
+  <p class="editor-meta">{% blocktranslate trimmed %}
+Your next places, the events you run, and news from both.
+{% endblocktranslate %}</p>
+{% endblock %}
+
+{% block actions %}
+  <div class="editor-actions">
+    <a class="btn" href="{% url 'events:list' %}">
+      {% icon "magnifying-glass" %}
+      {% translate "Find an event" %}</a>
+    {% if perms.events.add_event %}
+      <a class="btn btn-primary"
+         href="{% url 'events:create' %}">
+        {% icon "plus" %} {% translate "New event" %}</a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block main %}
+  <section class="dashboard-part"
+           aria-labelledby="places-heading">
+    <div class="band-head">
+      <h2 id="places-heading">
+        {% translate "Your upcoming places" %}</h2>
+      {% if places %}
+        <a href="{% url 'registrations:mine' %}">
+          {% translate "See all places" %}</a>
+      {% endif %}
+    </div>
+    {% if places %}
+      <ul class="sheet ledger-rows place-list">
+        {% for place in places %}
+          <li class="place-row">
+            {% with event=place.event %}
+              {% include "events/date_tile.html" %}
+              <div class="place-text">
+                <a class="cell-title"
+                   href="{{ event.get_absolute_url }}"
+                  >{{ event.title }}</a>
+                <span class="cell-sub">
+                  {% include "events/when.html" %}</span>
+              </div>
+            {% endwith %}
+            <div class="place-actions">
+              <a class="btn btn-sm"
+                 href="{% url 'registrations:code' place.pk %}">
+                {% icon "qr-code" %}
+                {% translate "Check-in code" %}</a>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        {% icon "ticket" "icon icon-lg" %}
+        <p class="empty-state-title">
+          {% translate "You have no upcoming places." %}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  {# Members who organize nothing are not shown a gap. #}
+  {% if organized or perms.events.add_event %}
+    <section class="dashboard-part"
+             aria-labelledby="organized-heading">
+      <div class="band-head">
+        <h2 id="organized-heading">
+          {% translate "Events you organize" %}</h2>
+        {% if perms.events.change_event %}
+          <a href="{% url 'events:manage' %}">
+            {% translate "See all events you organize" %}</a>
+        {% endif %}
+      </div>
+      {% if organized %}
+        <ul class="sheet ledger-rows">
+          {% for event in organized %}
+            <li class="place-row">
+              {% include "events/date_tile.html" %}
+              <div class="place-text">
+                <a class="cell-title"
+                   href="{{ event.get_absolute_url }}"
+                  >{{ event.title }}</a>
+                <span class="cell-sub">
+                  {% include "events/when.html" %}</span>
+              </div>
+              <div class="place-actions">
+                {% include "events/status_pill.html" %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          {% icon "calendar" "icon icon-lg" %}
+          <p class="empty-state-title">
+            {% translate "No upcoming events to run." %}</p>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block aside %}
+  <aside class="editor-aside"
+         aria-labelledby="news-heading">
+    <section class="editor-panel">
+      <h2 id="news-heading">
+        {% translate "Recent announcements" %}</h2>
+      {% if news %}
+        <ul class="news-list">
+          {% for item in news %}
+            <li>
+              <a href="{{ item.event.get_absolute_url }}">
+                {{ item.event.title }}</a>
+              <p>{{ item.body|linebreaksbr }}</p>
+              <span class="cell-sub">
+                {{ item.sent_at|date:"j M Y" }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>{% translate "No announcements yet." %}</p>
+      {% endif %}
+    </section>
+  </aside>
+{% endblock %}

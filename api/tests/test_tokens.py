@@ -364,12 +364,14 @@ class PageTests(Tokens):
                 follow=True)
         self.assertContains(page, REASONS['busy'])
 
-    def test_the_profile_links_it_for_organizers(self):
-        profile = reverse('accounts:profile')
+    def test_security_page_links_it_for_organizers(self):
+        # Chapter 59: on the account security page.
+        security = reverse('accounts:security')
         self.client.force_login(self.sam)
-        self.assertContains(self.client.get(profile), self.url)
+        self.assertContains(self.client.get(security),
+                            self.url)
         self.client.force_login(verified('sai@example.org'))
-        self.assertNotContains(self.client.get(profile),
+        self.assertNotContains(self.client.get(security),
                                self.url)
 
 

@@ -6,32 +6,43 @@ theirs.
 
 ## The caches
 
-Two database caches in PostgreSQL (settings.CACHES), shared
-by every process, each with MAX_ENTRIES 100,000:
+Three database caches in PostgreSQL (settings.CACHES),
+shared by every process, each with MAX_ENTRIES 100,000.
+Since Chapter 58 each chooses how it fails
+(config/caches.py):
 
 - default (table otahque_cache): allauth's used two-factor
-  codes and sign-in limits, the event facts fragment, and
-  the administrators' report totals.
+  codes and sign-in limits. Strict: if it fails, the busy
+  page (503), never a sign-in without its records.
 - throttles (table otahque_throttles): API throttle counts
   only. Many callers make many keys; in their own table
-  they can never push a security record out.
+  they can never push a security record out. Strict.
+- pages (table otahque_pages, Chapter 58): the event facts
+  fragment and the administrators' report totals.
+  Forgiving: a failure is a miss, logged as a warning,
+  and the page is made without it.
 
 Over MAX_ENTRIES, a database cache deletes its expired
 entries, then a third of the rest in key order, not the
 oldest first. Entries are written in the request's
-transaction: a rollback removes them too. Chapter 62
-moves both caches to Redis, still kept apart.
+transaction: a rollback removes them too. Inside a
+transaction, pages uses a savepoint, so its failure
+cannot spoil the request's own work. otahque.E006, a
+database check, names a cache whose table is missing.
+Chapter 63 moves all three caches to Redis, still kept
+apart.
 
 ## What is cached
 
-- Event facts (times and place), in facts.html: keyed on
-  the event's id, its version, and the viewer's time zone;
-  kept a day. Every change of an event is a new version,
-  and "Your time" differs by zone, so it is never stale.
-- All-events report totals, in events/reports.py: key
-  report:all-events:totals; kept five minutes. Numbers
-  only, the same for every administrator; the page says
-  when they were counted.
+- Event facts (times and place), in facts.html, in pages:
+  keyed on the event's id, its version, and the viewer's
+  time zone; kept a day. Every change of an event is a new
+  version, and "Your time" differs by zone, so it is never
+  stale.
+- All-events report totals, in events/reports.py, in
+  pages: key report:all-events:totals; kept five
+  minutes. Numbers only, the same for every administrator;
+  the page says when they were counted.
 
 ## What is not cached, on purpose
 
@@ -57,8 +68,10 @@ moves both caches to Redis, still kept apart.
 - 51: API throttle counts; the default cache.
 - 57: all of the above, the facts fragment, and the report
   totals; the database, shared, with throttles apart.
-- 62: everything above, in Redis.
-- 67-68: keys per community, with a prefix.
+- 58: the facts and the totals in pages, which forgives a
+  failure; default and throttles strict, with a 503.
+- 63: everything above, in Redis.
+- 68-69: keys per community, with a prefix.
 
 Not Django's cache, though named alike: the browser cache,
 a QuerySet's results, HTTP cache headers, and the Channels
@@ -70,4 +83,4 @@ The all-events report took about ten seconds before
 Chapter 57, nearly all in the "returning" total over
 20,000 events; with the totals cached it takes about a
 second until they expire. The first request after expiry
-still waits: a revisit for Chapter 66's load test.
+still waits: a revisit for Chapter 67's load test.

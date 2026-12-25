@@ -1,5 +1,5 @@
 """The administrators' report totals, cached (Chapter 57)."""
-from django.core.cache import cache
+from django.core.cache import caches
 
 from events.reports import ALL_TOTALS_KEY
 from registrations.models import Registration
@@ -26,7 +26,7 @@ class TotalsTests(ReportData):
         again = self.client.get(report('report_all'))
         self.assertEqual(again.context['totals']['places'],
                          first.context['totals']['places'])
-        cache.delete(ALL_TOTALS_KEY)  # five minutes later
+        caches['pages'].delete(ALL_TOTALS_KEY)  # later
         later = self.client.get(report('report_all'))
         self.assertEqual(later.context['totals']['places'],
                          first.context['totals']['places'] + 1)

@@ -24,6 +24,12 @@ Tokens, type, and dark theme: `design-system.md`. Motion:
 layouts below (Ledger, editor, event page) are unchanged;
 only the colour, type, and depth sections changed.
 
+The current look, "The Reading Room", dates from
+24 December 2026: `design-system.md` for its tokens,
+`ui-redesign-report.md` for the reasons and evidence. The
+Ledger frame and the editor kept their structure; the home
+page, event page, lists, and My registrations were redrawn.
+
 ## Principles
 
 1. Say what will happen before it happens: what blocks
@@ -45,52 +51,28 @@ only the colour, type, and depth sections changed.
 ### Colour
 
 The daisyUI themes `otahque` and `otahque-dark` in
-`static/otahque/source.css` hold daisyUI's colours;
+`assets/source.css` hold daisyUI's colours;
 `:root` holds the design's own semantic tokens. Full
 table, with contrast ratios: `design-system.md`.
 
-| Token | Light | Use |
-|---|---|---|
-| `--action` (`--color-primary`) | `#ac432b` terracotta | Main actions, the current tab |
-| `--action-ink` | `#8e3520` | Links and terracotta text (7.84:1 on white) |
-| `--action-soft` | terracotta tint | Date tiles, chips, avatars |
-| `--now` / `--now-soft` | brass | Happening now; notices |
-| `--olive` / `--olive-soft` | botanical olive | Second accent: confirmed, the organizers band |
-| `--ink` | `#232520` | Text |
-| `--ink-surface` | `#232520` | Dark bands: belief band, footer, help panel |
-| `--canvas` | `#ffffff` | Page background |
-| `--surface` | `#ffffff` | Cards, sheets, fields; a hairline ring sets them apart |
-| `--line` / `--line-strong` | stone / `#8c8576` | Rules; field borders (3:1) |
-| `--muted` | `#5e5f55` | Second lines (4.5:1 on canvas) |
-| `--danger` (`--color-error`) | red | Errors, delete |
-
-No gradients outside the 3D artwork's lighting and no
-glass. Terracotta does every action; brass is rare, so
-it is noticed, and never carries text on light paper
-(use `--brass-ink`).
+The one main action is forest green (lavender in the dark
+theme). Brass marks "now" and is rare, so it is noticed.
+No gradients and no glass.
 
 ### Shape and depth
 
-- `--radius-box` (0.75rem) for cards, sheets, tables.
-- `--radius-field` (0.5rem) for fields, buttons, tiles.
-- 9999px for pills: status, format, chips.
-- `--ring`: a one-pixel ring with a short shadow, so a
-  card reads as paper on the page, not as floating.
+- `--radius-box` for cards, sheets, and tables;
+  `--radius-lg` for pictures and panels.
+- Pills for buttons, tabs, chips, search, and selects.
+- `--ring`: a one-pixel ring, so a card reads as paper.
   `--ring-hover` lifts a card that is a link.
-- No coloured left edges. One eyebrow, on the home
-  hero only, with a short brass rule.
+- No coloured left edges, no outlined buttons.
 
 ### Type
 
-- Space Grotesk (headings, display), Manrope (body,
-  16px, line-height 1.6), IBM Plex Mono (codes, date
-  tile months, step numbers). All self-hosted WOFF2,
-  OFL (`static/otahque/fonts/README.md`), with
-  metric-matched fallbacks so the swap does not shift.
-- Nothing smaller than 13px.
-- Page titles `--display-m`; the home headline
-  `--display-xl` (`clamp`), tight tracking.
-- Labels are sentence case at normal tracking.
+- Newsreader (headings, dates), Manrope (body, 16px),
+  IBM Plex Mono (codes). Self-hosted, OFL.
+- Nothing smaller than 13px. Sentence case.
 
 ### Icons
 
@@ -101,11 +83,11 @@ drawn by `{% icon "name" %}` from
 
 ### The date tile
 
-A stamp: the month in Plex Mono over the day in
-Space Grotesk, on terracotta tint; on event cards it
-cuts into the cover's lower edge. Brass while the
-event is happening. It is `aria-hidden`; the
-time in words follows it.
+A stamp: the month over the day in Newsreader, on the
+corner of an event's picture, or beside the title on
+phones. Brass while the event is happening. It is
+`aria-hidden`; the time in words follows it.
+
 ### Size
 
 - Touch targets at least 2.75rem (44 px) high.
@@ -156,17 +138,14 @@ The event rail offers only pages the viewer may open;
 its rules are in `events/templatetags/otahque_event.py`,
 and change with the views' own rules.
 
-Pages that differ: the home page has a lead with a
-search, a card for the next real event beside the lead
-on desktop, up to two later events below it, and a
-band for organizers. When no event is coming up, the
-existing empty state takes the card's place. Directory
-cards use small cover thumbnails so the date, time,
-place, and availability lead the scan. Below 40rem,
-the directory thumbnails are hidden to leave room for
-those facts; the featured home cover stays visible.
+Pages that differ: the home page has a headline with a
+search, a photograph carrying the pass for the next real
+event, "Also coming up", three steps, questions, and a part
+for organizers. With no event coming up there is no pass.
+Below 40rem, lists drop the pictures and become rows, so
+date, place, and availability lead the scan.
 The event page keeps its hero and facts strip (below);
-sign-in pages have no head, and show the ink panel to
+sign-in pages have no head, and show the photograph to
 visitors or the account rail to members.
 
 ### The event editor (new and edit pages)
@@ -214,6 +193,21 @@ Template: `events/detail.html`.
 - Organizer tools: one card of pill links, then
   Publish or Cancel event.
 
+### The dashboard (Chapter 62)
+
+Where members land after signing in. It is a Ledger page:
+
+- Main column: the member's next places, as the same rows as My
+  registrations, each with its check-in code; then the events they
+  run, with status pills. Members who organize nothing do not see
+  the second part.
+- Beside it: recent announcements (`.news-list`), divided by thin
+  lines rather than cards.
+- An empty part says so in one sentence, with one icon.
+
+On the event page, `.meeting-link` shows where to join. Only place
+holders and organizers see it.
+
 ## Components
 
 - Sheet, band, rows, rails: see the Ledger frame.
@@ -233,7 +227,11 @@ Template: `events/detail.html`.
 - Choice tiles (radio groups in the editor): a row
   from 40rem, a column below.
 - Registration button (`registrations/panel.html`):
-  full width, solid terracotta, on `.btn-primary` only.
+  full width, solid `--action`, on `.btn-primary` only.
+- Pass (`.pass`; `hero_pass.html`, `registrations/`): date
+  on the stub, the event on the body.
+- Theme switch (`site_footer.html`): Light, Dark, System.
+- Filter switch and chips: native checkboxes, restyled.
 - Row menu (`row_menu.html`): rarer actions behind
   a `<details>` button, so it opens without JavaScript.
 

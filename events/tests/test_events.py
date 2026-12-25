@@ -33,8 +33,9 @@ from events.models import (
 )
 from audit.models import AuditEvent
 from config.helpers import (
-    SAI_PASSWORD, admin_url, as_sent, event_form, in_group,
-    outcome, remove_selected, save_event,
+    SAI_PASSWORD, admin_url, as_sent, confirm_email,
+    event_form, in_group, outcome, remove_selected,
+    save_event, staff_sign_in,
 )
 from registrations.models import Registration
 
@@ -119,25 +120,32 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'For organizers')
         self.assertNotContains(response, 'class="kicker')
 
-    def test_home_has_the_gathering_and_its_drawing(self):
-        # 9 Dec 2026 (docs/design/ui-upgrade-plan.md): the
-        # 3D piece returns, as decoration with a drawing
-        # that shows without WebGL or JavaScript.
+    def test_home_shows_the_next_event_as_a_pass(self):
+        # 24 Dec 2026 (docs/design/ui-redesign-report.md):
+        # the next event's pass replaces the 3D piece.
+        event = save_event(
+            title='Garden lunch',
+            starts_at=timezone.now() + timedelta(days=2))
         response = self.client.get('/')
+        self.assertTemplateUsed(
+            response, 'events/hero_pass.html')
         self.assertContains(
-            response, 'data-gathering aria-hidden="true"')
-        self.assertContains(
-            response, 'class="gathering-fallback"')
+            response, f'href="{event.get_absolute_url()}"',
+            count=1)
         self.assertContains(response, 'otahque/build/home.js')
+        self.assertNotContains(response, '<canvas')
 
-    def test_other_pages_do_not_load_the_scene(self):
+    def test_home_has_no_pass_without_an_event(self):
+        response = self.client.get('/')
+        self.assertTemplateNotUsed(
+            response, 'events/hero_pass.html')
+
+    def test_other_pages_do_not_load_its_script(self):
         for address in ('/events/', '/about/',
                         '/accounts/login/'):
             with self.subTest(address=address):
                 response = self.client.get(address)
                 self.assertNotContains(response, 'build/home.js')
-                self.assertNotContains(
-                    response, 'data-gathering')
 
     def test_home_shows_three_soonest_public_events(self):
         now = timezone.now()
@@ -735,13 +743,17 @@ class PlacesLeftTests(TestCase):
         # gallery (Chapter 42) and the public announcements
         # (Chapter 43) are read. Chapter 57: the facts are
         # not yet cached; one query looks, five keep them.
-        with self.assertNumQueries(11):
+        # Chapter 58: inside a transaction, as every
+        # TestCase is, 'pages' adds a savepoint and its
+        # release around its look and its store.
+        with self.assertNumQueries(15):
             response = self.client.get(
                 f'/events/{self.meetup.pk}/'
             )
         self.assertContains(response, '1 of 2 places left')
-        # The second time, one query finds them.
-        with self.assertNumQueries(6):
+        # The second time, one query finds them (and its
+        # savepoint and release).
+        with self.assertNumQueries(8):
             self.client.get(f'/events/{self.meetup.pk}/')
 
     def test_an_ended_event_shows_no_places(self):
@@ -775,7 +787,7 @@ class EventAdminTests(TestCase):
         )
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
         self.url = admin_url(Event, 'change',
                              self.workshop.pk)
 
@@ -825,7 +837,8 @@ class EventAdminTests(TestCase):
 
     def test_registrations_are_read_only_history(self):
         # Six: the questions inline is one more (Chapter 38).
-        with self.assertNumQueries(6):
+        # Seven: the staff gate's authenticator (Chapter 59).
+        with self.assertNumQueries(7):
             response = self.client.get(self.url)
         self.assertContains(response, 'sai@example.org')
         self.assertNotContains(
@@ -891,7 +904,7 @@ class OrganizerAssignmentAdminTests(TestCase):
         cls.sai.groups.add(organizers)
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
 
     def add(self, member=None):
         """Assign member, Sai by default, in the admin."""
@@ -938,7 +951,8 @@ class OrganizerAssignmentAdminTests(TestCase):
                 event=save_event(title=title),
                 member=self.sai,
             )
-        with self.assertNumQueries(5):
+        # One is the staff gate's authenticator (Chapter 59).
+        with self.assertNumQueries(6):
             self.client.get(
                 admin_url(OrganizerAssignment, 'changelist')
             )
@@ -1183,9 +1197,10 @@ class FormMarkupTests(TestCase):
         response = self.client.get(self.url)
         # Chapter 44: the reminders field makes 15; Chapter
         # 46's check-in window makes 17, with two selects;
-        # the format's radio buttons make 18.
-        for text, count in (('class="fieldset"', 18),
-                            ('class="input w-full"', 8),
+        # the format's radio buttons make 18, and Chapter
+        # 62's meeting link 19, with nine inputs.
+        for text, count in (('class="fieldset"', 19),
+                            ('class="input w-full"', 9),
                             ('class="textarea w-full"', 1),
                             ('class="select w-full"', 3)):
             self.assertContains(response, text, count=count)
@@ -1599,7 +1614,7 @@ class CapacityTests(TestCase):
         self.assertFormError(form, 'capacity', BELOW)
 
     def test_the_admin_refuses_it_too(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
         response = self.client.post(
             admin_url(Event, 'change', self.clinic.pk),
             event_form(self.clinic, capacity=1),
@@ -1748,7 +1763,7 @@ class AbsoluteUrlTests(TestCase):
         boss.is_staff = boss.is_superuser = True
         boss.save()
         event = save_event()
-        self.client.force_login(boss)
+        staff_sign_in(self.client, boss)
         response = self.client.get(
             admin_url(Event, 'change', event.pk)
         )
@@ -2349,10 +2364,10 @@ class SessionCookieTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.sai = User.objects.create_user(
+        cls.sai = confirm_email(User.objects.create_user(
             'sai@example.org', SAI_PASSWORD,
             display_name='Sai',
-        )
+        ))
 
     def sign_in(self, **extra):
         """Sign Sai in, with any extra form fields."""
@@ -3276,7 +3291,7 @@ class EditVersionTests(TestCase):
         admin = User.objects.create_superuser(
             'admin@example.org', display_name='Admin'
         )
-        self.client.force_login(admin)
+        staff_sign_in(self.client, admin)
         opened = event_form(self.clinic, location='Room 2')
         Event.objects.filter(pk=self.clinic.pk).update(
             version=2

@@ -135,8 +135,8 @@ Chapter 42 adds, for review:
   online, or hybrid (an online event's location names
   the platform).
 - Attendance, check-in, and waitlists: Chapter 46.
-- Communities and tenancy: Chapters 67 and 68.
-- Audit records: Chapter 65.
+- Communities and tenancy: Chapters 68 and 69.
+- Audit records: Chapter 66.
 
 ## Django implementation mapping (proposed)
 

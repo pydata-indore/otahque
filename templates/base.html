@@ -1,6 +1,7 @@
-{% load static %}
+{% load i18n static seo_links %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport"
@@ -8,34 +9,31 @@
   <title>{% block title %}Otahque{% endblock %}</title>
   {% block description %}{% endblock %}
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff"
+  <meta name="theme-color" content="#f5f4ee"
         media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b1a17"
+  <meta name="theme-color" content="#10131e"
         media="(prefers-color-scheme: dark)">
   {# A chosen theme applies before the first paint, so the #}
   {# page never flashes the other one. No choice: follow  #}
   {# the system. Only "otahque" or "otahque-dark" is used. #}
   {# "motion" lets an entrance start hidden instead of   #}
-  {# flashing; the page's script removes it.             #}
-  <script>
-    try {
-      const theme = localStorage.getItem('otahque-theme');
-      if (theme === 'otahque' || theme === 'otahque-dark') {
-        document.documentElement.dataset.theme = theme;
-      }
-    } catch (error) {}
-    if (matchMedia('(prefers-reduced-motion: no-preference)')
-        .matches) {
-      document.documentElement.classList.add('motion');
-    }
-  </script>
+  {# flashing; the page's script removes it. "js" folds #}
+  {# the phone menu before the first paint, so the page  #}
+  {# does not jump; without site.js it unfolds again.    #}
+  {# A file, not inline: the content security policy     #}
+  {# (Chapter 59) runs no inline script. It has no       #}
+  {# "defer", so it runs before the first paint.         #}
+  <script src="{% static 'otahque/theme.js' %}"></script>
   <link rel="icon" type="image/svg+xml"
         href="{% static 'otahque/favicon.svg' %}">
   {# The two faces every page uses, fetched early. #}
   <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{% static 'otahque/fonts/manrope.woff2' %}">
+  {% static 'otahque/fonts/newsreader-display.woff2' as serif %}
   <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{% static 'otahque/fonts/space-grotesk.woff2' %}">
+        href="{{ serif }}">
+  {# Chapter 62: canonical and language addresses. #}
+  {% seo_links %}
   <link rel="stylesheet"
         href="{% static 'otahque/site.css' %}">
   {# Chapter 45: htmx, served by Otahque and pinned; no  #}
@@ -57,8 +55,8 @@
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {# First on the page: Tab once, Enter, and the keyboard #}
   {# skips the navigation (Chapter 34). #}
-  <a href="#main" class="skip-link">Skip to the main
-    content</a>
+  <a href="#main" class="skip-link">
+    {% translate "Skip to the main content" %}</a>
   {% include "includes/site_nav.html" %}
   <main id="main" tabindex="-1"
         class="site-main mx-auto w-full max-w-(--page-max)
@@ -76,7 +74,7 @@
             <span>{{ message }}</span>
             <button type="button" data-close
                     class="btn btn-ghost btn-sm ml-auto">
-              Close</button>
+              {% translate "Close" %}</button>
           </div>
         {% endfor %}
       </div>

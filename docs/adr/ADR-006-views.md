@@ -56,9 +56,9 @@ events
 - event_cancel: function, stays (one-off POST action).
 - event_delete: function, DeleteView in 37.
 - event_copy: function, FormView in 37.
-- organizer_events: function, stays until Chapter 67
+- organizer_events: function, stays until Chapter 68
   makes organizer roles per community.
-- event_organizers: function, stays until Chapter 67
+- event_organizers: function, stays until Chapter 68
   (add-by-email form behind re-authentication).
 - remove_organizer: function, stays (one-off POST).
 

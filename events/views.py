@@ -16,13 +16,14 @@ from django.core.exceptions import (
 from django.core.paginator import InvalidPage, Paginator
 from django.db import models, transaction
 from django.http import (
-    Http404, HttpResponseBadRequest, QueryDict,
+    Http404, HttpResponse, HttpResponseBadRequest, QueryDict,
 )
 from django.shortcuts import (
     get_object_or_404, redirect, render,
 )
 from django.template.defaultfilters import pluralize
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.utils.cache import patch_vary_headers
 from django.utils.decorators import method_decorator
 from django.views.generic import (
@@ -47,6 +48,7 @@ from .models import (
     GALLERY_FULL, GALLERY_LIMIT, REASONS, Event,
     OrganizerAssignment, StaleEdit,
 )
+from .structured import event_ics, event_url, page_jsonld
 
 Action = AuditEvent.Action
 
@@ -151,7 +153,7 @@ def when_tabs(form):
     parts = form.parts()
     choices = form.fields['show'].choices
     every = len(parts) in (0, len(choices))
-    tabs = [Tab('All', list_address(form, show=[]), every)]
+    tabs = [Tab(_('All'), list_address(form, show=[]), every)]
     for value, label in choices:
         tabs.append(Tab(label, list_address(form, show=[value]),
                         parts == [value]))
@@ -165,14 +167,14 @@ def filter_chips(form):
     labels = dict(form.fields['show'].choices)
     if 0 < len(parts) < len(labels):
         chips.append(Chip(
-            ', '.join(labels[part] for part in parts),
+            ', '.join(str(labels[part]) for part in parts),
             list_address(form, show=[])))
     if form.chosen_format():
         chips.append(Chip(
             Event.Format(form.chosen_format()).label,
             list_address(form, format='')))
     if form.places_only():
-        chips.append(Chip('Has places left',
+        chips.append(Chip(_('Has places left'),
                           list_address(form, places='0')))
     if form.search():
         chips.append(Chip(f'“{form.search()}”',
@@ -317,10 +319,38 @@ class EventDetailView(DetailView):
             'now': now,
             'can_edit': can_edit,
             'left': left,
+            # Chapter 62: relative start text, not cached.
+            'relative': event.in_relative_window(now),
+            # Chapter 62: the link, for this viewer only.
+            'meeting': event.meeting_link_for(user),
+            # Chapter 62: schema.org data, for search engines.
+            'jsonld': page_jsonld(event),
             'photos': self.object.photos.all(),
             'announcements': self.object.announcements.filter(
                 public=True)[:5],
         } | registration_panel(self.object, user, now)
+
+
+@login_not_required
+def event_calendar(request, event_id):
+    """Return the event as an .ics file (Chapter 62).
+
+    Anyone may download it, and the meeting link is in it
+    only for a member holding a place. A draft has no file.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    if event.status == Event.Status.DRAFT:
+        raise Http404
+    body = event_ics(event, event_url(event),
+                     event.meeting_link_for(request.user),
+                     timezone.now())
+    response = HttpResponse(
+        body, content_type='text/calendar; charset=utf-8')
+    response['Content-Disposition'] = (
+        f'attachment; filename="event-{event.pk}.ics"')
+    # The body depends on the viewer; so must a cache.
+    patch_vary_headers(response, ['Cookie'])
+    return response
 
 
 def registration_panel(event, user, now):

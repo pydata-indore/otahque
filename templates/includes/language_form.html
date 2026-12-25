@@ -1,0 +1,23 @@
+{# Chapter 61: one button per language, each written in #}
+{# its own script, so a reader finds theirs whatever    #}
+{# language the page is in. A plain form: no script.    #}
+{% load i18n %}
+{% get_current_language as current %}
+{% get_available_languages as languages %}
+{% get_language_info_list for languages as choices %}
+<form class="language-form" method="post"
+      action="{% url 'set_language' %}"
+      aria-label="{% translate 'Language' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next"
+         value="{{ request.get_full_path }}">
+  {% for language in choices %}
+    <button type="submit" name="language"
+            value="{{ language.code }}"
+            lang="{{ language.code }}"
+            class="btn btn-ghost btn-xs"
+            {% if language.code == current %}
+              aria-current="true"{% endif %}>
+      {{ language.name_local }}</button>
+  {% endfor %}
+</form>

@@ -1,13 +1,16 @@
 """Settings for the Zerops demo, behind its proxy."""
-# Not book code. Chapters 62 and 63 teach deployment; until
-# then this module adds only what a nonproduction demo on
-# Zerops needs, and changes nothing in config/settings.py.
+# Not book code. Chapters 63 and 64 teach deployment with
+# containers and config/settings/production.py; this module
+# adds only what a nonproduction demo on Zerops needs to the
+# base settings, and changes nothing in them.
 from urllib.parse import urlsplit
 
 from decouple import config
 
-from config.settings import *  # noqa: F401,F403
-from config.settings import BASE_DIR, MIDDLEWARE
+from config.settings.base import *  # noqa: F401,F403
+from config.settings.base import (
+    BASE_DIR, DEFAULT_FROM_EMAIL, MIDDLEWARE,
+)
 
 
 def _host_of(url):
@@ -48,6 +51,12 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+
+# check_refusals (Chapter 66) writes to this address, set in
+# the GUI. Unset, it tells nobody and only fails in the log.
+_admin = config('DJANGO_ADMIN_EMAIL', default='')
+ADMINS = [_admin] if _admin else []
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # With DEBUG off Django serves no static files: collectstatic
 # copies them here, and WhiteNoise serves them.

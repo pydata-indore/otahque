@@ -22,6 +22,7 @@ TITLES = {
     404: 'Not Found',
     405: 'Method Not Allowed',
     406: 'Not Acceptable',
+    503: 'Service Unavailable',
 }
 
 

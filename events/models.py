@@ -23,6 +23,7 @@ from django.db.models.functions import Cast, Coalesce, NullIf
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from audit.models import AuditEvent, record
 from live import groups as live
@@ -51,6 +52,14 @@ REMINDER_CHOICES = [(168, '7 days before'),
                     (2, '2 hours before')]
 
 
+def validate_https_link(value):
+    """Refuse a meeting link that is not https (Chapter 62)."""
+    if value and not value.startswith('https://'):
+        raise ValidationError(
+            'Use an https address, starting https://.'
+        )
+
+
 def default_reminders():
     """Return the reminders a new event starts with."""
     return [24]
@@ -76,24 +85,27 @@ REMOVED = AuditEvent.Action.REMOVE_ORGANIZER
 REFUSED = AuditEvent.Outcome.REFUSED
 
 # Why a member cannot register, by code (Chapter 31).
+# Chapter 61: marked lazily, so each is translated when it
+# is shown, in the language of that page.
 REASONS = {
-    'not_published': 'This event is not open for '
-                     'registration.',
-    'not_open': 'Registration has not opened yet.',
-    'closed': 'Registration has closed.',
-    'full': 'This event is full.',
-    'already_registered': 'You already have a place.',
-    'unverified': 'Confirm your email address to '
-                  'register.',
-    'phone_missing': 'This event asks for your phone '
-                     'number.',
-    'busy': 'Otahque is busy. Please try again.',
-    'answers_needed': 'This event asks a few questions '
-                      'first.',
-    'started': 'This event has started.',
+    'not_published': _('This event is not open for '
+                       'registration.'),
+    'not_open': _('Registration has not opened yet.'),
+    'closed': _('Registration has closed.'),
+    'full': _('This event is full.'),
+    'already_registered': _('You already have a place.'),
+    'unverified': _('Confirm your email address to '
+                    'register.'),
+    'phone_missing': _('This event asks for your phone '
+                       'number.'),
+    'busy': _('Otahque is busy. Please try again.'),
+    'answers_needed': _('This event asks a few questions '
+                        'first.'),
+    'started': _('This event has started.'),
     # The waitlist (Chapter 46).
-    'already_waiting': 'You are already on the waitlist.',
-    'not_full': 'Places are left: register instead.',
+    'already_waiting': _('You are already on the '
+                         'waitlist.'),
+    'not_full': _('Places are left: register instead.'),
 }
 
 # Profile facts an event may ask for (Chapter 38).
@@ -403,9 +415,9 @@ class Event(models.Model):
     class Format(models.TextChoices):
         """How people take part: in the room, online, both."""
 
-        IN_PERSON = 'in_person', 'In person'
-        ONLINE = 'online', 'Online'
-        HYBRID = 'hybrid', 'Hybrid'
+        IN_PERSON = 'in_person', _('In person')
+        ONLINE = 'online', _('Online')
+        HYBRID = 'hybrid', _('Hybrid')
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -415,10 +427,26 @@ class Event(models.Model):
         max_length=64, validators=[validate_timezone_name]
     )
     location = models.CharField(max_length=200)
+    # Chapter 65: location is being renamed to venue, one
+    # release at a time. save() writes both; pages, the API,
+    # and search still read location.
+    venue = models.CharField(
+        max_length=200, blank=True, db_default='',
+        editable=False)
+    # Chapter 65: from the second branch; nothing uses it.
+    notes = models.TextField(
+        blank=True, db_default='', editable=False)
     format = models.CharField(
         max_length=10,
         choices=Format,
         default=Format.IN_PERSON,
+    )
+    meeting_url = models.URLField(
+        'meeting link',
+        max_length=200, blank=True,
+        validators=[validate_https_link],
+        help_text='For an online or hybrid event. Only members '
+                  'with a place, and the organizers, see it.',
     )
     capacity = models.PositiveIntegerField()
     status = models.CharField(
@@ -611,7 +639,7 @@ class Event(models.Model):
                 # removal take turns, and the group is read
                 # again here, after any removal.
                 member = type(member).objects.select_for_update(
-                ).get(pk=member.pk)
+                    no_key=True).get(pk=member.pk)
                 problem = organizer_problem(member)
                 if problem:
                     raise ValidationError(problem)
@@ -692,7 +720,7 @@ class Event(models.Model):
         """Return whether user may check members in (46).
 
         The event's current organizers, as for its other
-        pages; volunteers come in Chapter 70 (D46.4).
+        pages; volunteers come in Chapter 71 (D46.4).
         """
         return self.has_organizer(user)
 
@@ -700,6 +728,33 @@ class Event(models.Model):
         """Return when check-in opens, and when it closes."""
         return (self.starts_at - self.checkin_opens,
                 self.ends_at + self.checkin_closes)
+
+    def meeting_link_for(self, user):
+        """Return the meeting link user may see, or blank.
+
+        Chapter 62: for its organizers, and members with an
+        active place. A visitor, a waitlisted member, a
+        cancelled place, and an in-person event get nothing.
+        """
+        if self.format == self.Format.IN_PERSON:
+            return ''
+        if not self.meeting_url or not user.is_authenticated:
+            return ''
+        if self.has_organizer(user) or self.registrations.active(
+        ).filter(member=user).exists():
+            return self.meeting_url
+        return ''
+
+    def in_relative_window(self, now):
+        """Return whether the page shows relative start text now.
+
+        Chapter 62: from 24 hours before the start until the end.
+        A cancelled event never shows it.
+        """
+        if self.status == self.Status.CANCELLED:
+            return False
+        opens = self.starts_at - timedelta(hours=24)
+        return opens <= now < self.ends_at
 
     def is_checkin_open(self, now):
         """Return whether members may be checked in now."""
@@ -730,7 +785,7 @@ class Event(models.Model):
         assigned = self.pk is not None and (
             self.organizer_assignments.filter(
                 revoked_at__isnull=True).exists())
-        return [
+        checks = [
             Check(bool(self.description.strip()),
                   'Description added', 'Add a description.',
                   'description'),
@@ -750,6 +805,14 @@ class Event(models.Model):
                   'Set a cancellation deadline.',
                   'cancellation_deadline'),
         ]
+        # Chapter 62: only an event people join from home.
+        if self.format != self.Format.IN_PERSON:
+            checks.append(Check(
+                self.meeting_url.startswith('https://'),
+                'Meeting link added',
+                'Add an https meeting link for an online '
+                'or hybrid event.', 'meeting_url'))
+        return checks
 
     def readiness_problems(self):
         """List what stops this draft being published."""
@@ -903,9 +966,12 @@ class Event(models.Model):
     def delete_by(self, by, dry_run=False):
         """Delete this draft at by's request, recorded first.
 
-        The record comes first: deleting clears self.pk.
+        The record comes first: deleting clears self.pk. The
+        event is locked before that, as everywhere else: the
+        record holds the audit chain until commit (66).
         """
         with transaction.atomic():
+            self.locked()
             record(by, AuditEvent.Action.DELETE_EVENT, self,
                    title=self.title)
             self.delete_draft()
@@ -1111,6 +1177,14 @@ class Event(models.Model):
         return any(f'q_{pk}' not in answers
                    for pk in required.values_list('pk',
                                                    flat=True))
+
+    def save(self, **kwargs):
+        """Save, with venue the same as location (65)."""
+        self.venue = self.location
+        names = kwargs.get('update_fields')
+        if names is not None and 'location' in names:
+            kwargs['update_fields'] = {*names, 'venue'}
+        super().save(**kwargs)
 
     def locked(self):
         """Return this event's row, locked until commit.
@@ -1470,6 +1544,19 @@ class Delivery(models.Model):
                     member=self.member_id, status='active',
                     registered_at__lt=due,
                 ).exists())
+
+
+def lock_events_run_by(member):
+    """Lock the events member now runs, lowest id first.
+
+    For a change that ends several assignments: taken in one
+    order and before the first record(), the locks cannot
+    leave two requests waiting for each other (Chapter 66).
+    """
+    list(Event.objects.select_for_update().filter(
+        pk__in=member.organizer_assignments.filter(
+            revoked_at__isnull=True).values('event_id'),
+    ).order_by('pk').values_list('pk', flat=True))
 
 
 class OrganizerAssignment(models.Model):

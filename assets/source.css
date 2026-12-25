@@ -1,0 +1,4739 @@
+/* Otahque styles: Tailwind compiles this into site.css.
+   "The Reading Room" (24 December 2026): Quiet Library by
+   day, Dusk Studio by night. The design is described in
+   docs/design/ui.md and docs/design/design-system.md. */
+@import "tailwindcss" source(none);
+@source "../templates";
+@source "../events/templates";
+@source "../registrations/templates";
+@source "../accounts/templates";
+@source "../api/templates";
+@source "../integrations/templates";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+/* The two themes' daisyUI colours. Templates never name a
+   colour; they use the roles below. Contrast ratios:
+   docs/design/design-system.md. */
+@plugin "daisyui/theme" {
+  name: "otahque";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #fffefa;
+  --color-base-200: #f5f4ee;
+  --color-base-300: #e2dfd3;
+  --color-base-content: #1f2b25;
+  --color-primary: #294a3d;
+  --color-primary-content: #fffefa;
+  --color-secondary: #e8ebdd;
+  --color-secondary-content: #55634a;
+  --color-accent: #b19a71;
+  --color-accent-content: #1f2b25;
+  --color-neutral: #1f3a2f;
+  --color-neutral-content: #f5f4ee;
+  --color-success: #2c6a45;
+  --color-success-content: #fffefa;
+  --color-error: #9a2f35;
+  --color-error-content: #fffefa;
+  --color-warning: #f4ecd8;
+  --color-warning-content: #6d4c0c;
+  --color-info: #e0eaea;
+  --color-info-content: #2f5663;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Dusk Studio: midnight blue and soft lavender. */
+@plugin "daisyui/theme" {
+  name: "otahque-dark";
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #1a1f2e;
+  --color-base-200: #10131e;
+  --color-base-300: #262c3f;
+  --color-base-content: #eae8f0;
+  --color-primary: #b8a6d9;
+  --color-primary-content: #17132a;
+  --color-secondary: #22263a;
+  --color-secondary-content: #a9a6cf;
+  --color-accent: #d0b98c;
+  --color-accent-content: #17132a;
+  --color-neutral: #1c2333;
+  --color-neutral-content: #eae8f0;
+  --color-success: #9cc9ab;
+  --color-success-content: #17132a;
+  --color-error: #eda0a4;
+  --color-error-content: #17132a;
+  --color-warning: #322d2a;
+  --color-warning-content: #e3cb9b;
+  --color-info: #1c2c3b;
+  --color-info-content: #a5c4d4;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Served from the site (fonts/README.md); all OFL-1.1.
+   Headlines: Newsreader, cut at its display size.
+   Text: Manrope. Codes: Plex Mono. */
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("fonts/newsreader-display.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/manrope.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/plex-mono-400.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/plex-mono-500.woff2")
+    format("woff2");
+}
+
+/* Fallbacks sized to the web fonts, so the swap does not
+   move lines (layout shift while fonts load). */
+@font-face {
+  font-family: "Manrope Fallback";
+  src: local("Arial");
+  size-adjust: 103%;
+  ascent-override: 97%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Times New Roman");
+  size-adjust: 98%;
+  ascent-override: 75%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-sans: "Manrope", "Manrope Fallback", ui-sans-serif,
+    system-ui, "Segoe UI", sans-serif;
+  --font-display: "Newsreader", "Newsreader Fallback",
+    ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono",
+    "Segoe UI Mono", Consolas, monospace;
+}
+
+:root {
+  /* The brand's own colours, the same in both themes: for
+     posters and anything printed on them. */
+  --brand-forest: #294a3d;
+  --brand-forest-deep: #1a3329;
+  --brand-sage: #a9b29a;
+  --brand-brass: #b19a71;
+  --brand-dusk: #2a2f47;
+  --brand-lavender: #b8a6d9;
+  --brand-ivory: #f5f4ee;
+  --brand-ink: #1f2b25;
+
+  /* The roles pages use, by day. */
+  --canvas: #f5f4ee;
+  --surface: #fffefa;
+  --surface-sunk: #eceae1;
+  --surface-raised: #fffefa;
+  --stone: #e2dfd3;
+  --ink-surface: #1f3a2f;
+  --fill: rgb(41 74 61 / 0.08);
+  --fill-strong: rgb(41 74 61 / 0.14);
+  --ink: #1f2b25;
+  --muted: #58625a;
+  --on-ink: #f5f4ee;
+  --on-ink-muted: #c9d2c4;
+  --line: #dedbcf;
+  --line-strong: #83887c;
+  --action: #294a3d;
+  --action-strong: #1a3329;
+  --action-ink: #294a3d;
+  --action-soft: #e1e8dc;
+  --action-soft-strong: #cedac8;
+  --on-action: #fffefa;
+  --olive: #55634a;
+  --olive-soft: #e8ebdd;
+  --brass: #b19a71;
+  --brass-ink: #6d5729;
+  --now: #d9c08d;
+  --now-soft: #f4ecd8;
+  --success: #2c6a45;
+  --success-soft: #dfeadd;
+  --warning-ink: #6d4c0c;
+  --warning-soft: #f4ecd8;
+  --danger: #9a2f35;
+  --danger-strong: #7c2228;
+  --danger-ink: #7c2228;
+  --danger-soft: #f5e3df;
+  --danger-line: #dfb7b0;
+  --info-ink: #2f5663;
+  --info-soft: #e0eaea;
+  --mark: rgb(177 154 113 / 0.4);
+  --ring: 0 0 0 1px rgb(31 43 37 / 0.06),
+          0 1px 2px rgb(31 43 37 / 0.04);
+  --ring-hover: 0 0 0 1px rgb(31 43 37 / 0.08),
+                0 12px 32px -12px rgb(31 43 37 / 0.22);
+  --shadow-lift: 0 28px 56px -28px rgb(31 43 37 / 0.35);
+
+  /* Type scale. Work pages stay modest; display sizes
+     belong to the public pages. */
+  --text-meta: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-lead: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
+  --text-h3: 1.25rem;
+  --text-h2: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --text-h1: clamp(2rem, 1.6rem + 1.6vw, 2.875rem);
+  --display-m: clamp(2.125rem, 1.5rem + 2.6vw, 3.25rem);
+  --display-l: clamp(2.5rem, 1.6rem + 3.8vw, 4.5rem);
+  --display-xl: clamp(3rem, 1.4rem + 6.6vw, 7.5rem);
+
+  /* Space: a 4 px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+
+  /* Shape: soft for surfaces, pills for actions. */
+  --radius-xs: 0.375rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 9999px;
+
+  /* Widths. */
+  --page-max: 120rem;
+  --measure: 68ch;
+
+  /* Motion (docs/design/motion-system.md). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-quick: 180ms;
+  --dur-ui: 240ms;
+  --dur-editorial: 640ms;
+
+  /* Layers. */
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-overlay: 50;
+  --z-skip: 60;
+}
+/* The dark values: chosen in the footer's switch, or
+   followed from the system when nothing was chosen.
+   Unlayered, like :root above: layered rules would
+   lose to the unlayered light values. */
+[data-theme="otahque-dark"] {
+  --canvas: #10131e;
+  --surface: #1a1f2e;
+  --surface-sunk: #151927;
+  --surface-raised: #39405c;
+  --stone: #262c3f;
+  --ink-surface: #1c2333;
+  --fill: rgb(234 232 240 / 0.09);
+  --fill-strong: rgb(234 232 240 / 0.15);
+  --ink: #eae8f0;
+  --muted: #b4b4c5;
+  --on-ink: #eae8f0;
+  --on-ink-muted: #b4b4c5;
+  --line: #2a3045;
+  --line-strong: #777e9b;
+  --action: #b8a6d9;
+  --action-strong: #cdc0e7;
+  --action-ink: #c6b8e3;
+  --action-soft: #2b2a44;
+  --action-soft-strong: #3a375a;
+  --on-action: #17132a;
+  --olive: #a9a6cf;
+  --olive-soft: #22263a;
+  --brass: #d0b98c;
+  --brass-ink: #d0b98c;
+  --now: #d0b98c;
+  --now-soft: #322d2a;
+  --success: #9cc9ab;
+  --success-soft: #1d312c;
+  --warning-ink: #e3cb9b;
+  --warning-soft: #322d2a;
+  --danger: #eda0a4;
+  --danger-strong: #f4bcbf;
+  --danger-ink: #f4bcbf;
+  --danger-soft: #3a2230;
+  --danger-line: #6d3c4b;
+  --info-ink: #a5c4d4;
+  --info-soft: #1c2c3b;
+  --mark: rgb(208 185 140 / 0.35);
+  --ring: 0 0 0 1px rgb(234 232 240 / 0.07);
+  --ring-hover: 0 0 0 1px rgb(234 232 240 / 0.12),
+                0 16px 36px -14px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 28px 56px -28px rgb(0 0 0 / 0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --canvas: #10131e;
+    --surface: #1a1f2e;
+    --surface-sunk: #151927;
+  --surface-raised: #39405c;
+    --stone: #262c3f;
+    --ink-surface: #1c2333;
+    --fill: rgb(234 232 240 / 0.09);
+    --fill-strong: rgb(234 232 240 / 0.15);
+    --ink: #eae8f0;
+    --muted: #b4b4c5;
+    --on-ink: #eae8f0;
+    --on-ink-muted: #b4b4c5;
+    --line: #2a3045;
+    --line-strong: #777e9b;
+    --action: #b8a6d9;
+    --action-strong: #cdc0e7;
+    --action-ink: #c6b8e3;
+    --action-soft: #2b2a44;
+    --action-soft-strong: #3a375a;
+    --on-action: #17132a;
+    --olive: #a9a6cf;
+    --olive-soft: #22263a;
+    --brass: #d0b98c;
+    --brass-ink: #d0b98c;
+    --now: #d0b98c;
+    --now-soft: #322d2a;
+    --success: #9cc9ab;
+    --success-soft: #1d312c;
+    --warning-ink: #e3cb9b;
+    --warning-soft: #322d2a;
+    --danger: #eda0a4;
+    --danger-strong: #f4bcbf;
+    --danger-ink: #f4bcbf;
+    --danger-soft: #3a2230;
+    --danger-line: #6d3c4b;
+    --info-ink: #a5c4d4;
+    --info-soft: #1c2c3b;
+    --mark: rgb(208 185 140 / 0.35);
+    --ring: 0 0 0 1px rgb(234 232 240 / 0.07);
+    --ring-hover: 0 0 0 1px rgb(234 232 240 / 0.12),
+                0 16px 36px -14px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 28px 56px -28px rgb(0 0 0 / 0.7);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-theme="otahque-dark"] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+    }
+  }
+
+  /* A rule parts two things; it should not shout. */
+  hr {
+    border-color: var(--line);
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    font-feature-settings: "ss01" off;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--action-soft-strong);
+    color: var(--ink);
+  }
+
+  .site-main {
+    flex: 1 0 auto;
+  }
+
+  /* Headings: Newsreader, set large and light. */
+  /* Colour is inherited, so headings in dark panels stay
+     light. */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.014em;
+  }
+
+  h3 {
+    font-size: var(--text-h3);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.008em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--action-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: color var(--dur-quick) ease,
+      text-decoration-color var(--dur-quick) ease;
+  }
+
+  a:hover {
+    color: var(--action-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 3px;
+    border-radius: var(--radius-xs);
+  }
+
+  /* Dates, codes, ids, and counts: Plex Mono. */
+  code, kbd, samp, pre, .mono {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  time, td, .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* The site's bar: the page's own colour, sticky, with a
+     hairline once the page has moved under it. */
+  .site-nav {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-nav);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-height: 4.25rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid transparent;
+    background-color: var(--canvas);
+    color: var(--ink);
+    transition: border-color var(--dur-ui) ease;
+    view-transition-name: site-nav;
+  }
+
+  html.is-scrolled .site-nav {
+    border-bottom-color: var(--line);
+  }
+
+  .site-nav a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .site-nav .site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  /* The mark: a small pass, notched top and bottom where
+     it tears. The letter O stays in the markup for
+     copy-paste; it is hidden from sight only. */
+  .brand-mark {
+    display: inline-block;
+    width: 2.0625rem;
+    height: 1.375rem;
+    background-color: var(--action);
+    color: transparent;
+    font-size: 0;
+    -webkit-mask: url("mark.svg") center / contain no-repeat;
+    mask: url("mark.svg") center / contain no-repeat;
+    transition: transform var(--dur-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-brand:hover .brand-mark {
+      transform: rotate(-6deg);
+    }
+  }
+
+  .nav-links {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .nav-links > a,
+  .nav-end > a {
+    padding: 0.5rem 0.875rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: color var(--dur-quick) ease,
+      background-color var(--dur-quick) ease;
+  }
+
+  .nav-links > a:hover,
+  .nav-end > a:hover {
+    color: var(--ink);
+  }
+
+  /* You are here: ink text on a quiet pill. */
+  .site-nav [aria-current="page"] {
+    background-color: var(--fill);
+    color: var(--ink);
+  }
+
+  .nav-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-left: auto;
+  }
+
+  .nav-end > .nav-member {
+    padding-left: 0.375rem;
+  }
+
+  .nav-member {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .site-nav .avatar-initials {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.75rem;
+  }
+
+  .nav-sign-out {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.875rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: color var(--dur-quick) ease,
+      background-color var(--dur-quick) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+
+  .nav-sign-out:hover {
+    background-color: var(--fill);
+    color: var(--ink);
+  }
+
+  .nav-sign-out:active,
+  .theme-toggle button:active {
+    transform: scale(0.97);
+  }
+
+  /* Light, dark, or as the system says. */
+  .theme-toggle {
+    display: inline-flex;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    border-radius: 9999px;
+    background-color: var(--fill);
+  }
+
+  .theme-toggle button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: color var(--dur-quick) ease,
+      background-color var(--dur-quick) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+
+  .theme-toggle button:hover {
+    color: var(--ink);
+  }
+
+  .theme-toggle button[aria-pressed="true"] {
+    background-color: var(--surface-raised);
+    box-shadow: var(--ring);
+    color: var(--ink);
+  }
+
+  .site-nav .nav-cta {
+    padding: 0.5625rem 1.25rem;
+    background-color: var(--action);
+    color: var(--on-action);
+    transition: background-color var(--dur-quick) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+
+  .site-nav .nav-cta:hover {
+    background-color: var(--action-strong);
+    color: var(--on-action);
+  }
+
+  .site-nav .nav-cta:active {
+    transform: scale(0.97);
+  }
+
+  .site-nav .nav-cta[aria-current="page"] {
+    box-shadow: 0 0 0 2px var(--canvas),
+      0 0 0 4px var(--action);
+  }
+
+  .nav-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding: 0.25rem 1.125rem;
+    border-radius: 9999px;
+    background-color: var(--fill);
+    font-weight: 600;
+  }
+
+  /* Below 64rem, with the script, the links fold under a
+     Menu button; without it they wrap as before. The panel
+     opens with a short, interruptible slide. */
+  @media (width < 64rem) {
+    html.js .nav-toggle {
+      display: inline-flex;
+    }
+
+    html.js .nav-links {
+      display: none;
+      flex-basis: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      max-height: calc(100dvh - 4.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0.75rem 0 1rem;
+    }
+
+    html.js .nav-toggle[aria-expanded="true"] + .nav-links {
+      display: flex;
+      animation: nav-open var(--dur-ui) var(--ease-out);
+    }
+
+    html.js .nav-links > a,
+    html.js .nav-end > a {
+      padding: 0.75rem 1rem;
+      font-size: 1.125rem;
+    }
+
+    html.js .nav-end {
+      flex-direction: column;
+      align-items: stretch;
+      margin: 0.5rem 0 0;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+    }
+
+  }
+
+  @keyframes nav-open {
+    from {
+      opacity: 0;
+      transform: translateY(-0.375rem);
+    }
+  }
+
+  /* Off the screen until a keyboard user reaches it with
+     Tab; then it shows at the top left. */
+  .skip-link {
+    position: absolute;
+    top: -5rem;
+    left: 1rem;
+    z-index: var(--z-skip);
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-field);
+    background-color: var(--action);
+    color: var(--on-action);
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+    outline-color: var(--ink);
+  }
+
+  /* The skip link moves focus to main; no ring is needed
+     on the page area itself. */
+  main:focus {
+    outline: none;
+  }
+
+  /* The footer (Chapter 39 put help and the request's
+     reference here): on the page's own paper, one row of
+     real destinations, then the reference and the theme.
+     It never outweighs the page above it. */
+  .site-footer {
+    margin-top: auto;
+    padding-block: var(--space-6) var(--space-5);
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .site-footer a {
+    color: var(--ink);
+    text-decoration-color: var(--line-strong);
+  }
+
+  .footer-top {
+    display: grid;
+    gap: var(--space-5) var(--space-7);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  @media (width >= 56rem) {
+    .footer-top {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+    }
+  }
+
+  .footer-brand {
+    max-width: 28rem;
+  }
+
+  .footer-wordmark {
+    display: block;
+    margin-bottom: var(--space-2);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .footer-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-5);
+  }
+
+  .footer-lists h2 {
+    margin-bottom: var(--space-1);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .footer-lists a {
+    display: inline-block;
+    padding-block: 0.25rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .footer-lists a:hover {
+    text-decoration: underline;
+  }
+
+  .footer-base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    margin-top: var(--space-6);
+    font-size: var(--text-meta);
+  }
+
+  .site-footer code {
+    overflow-wrap: anywhere;
+  }
+
+  .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+
+  .icon-lg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* A form's fields in two columns on wider screens; long
+     text, check boxes, and the form's errors take a row. */
+  .form-grid {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+  }
+
+  @media (width >= 48rem) {
+    .form-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .form-grid > :has(textarea, .checkbox),
+    .form-grid > .errorlist {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Labelled facts, such as an event's time and place
+     (Chapter 35): one column on phones, label and value
+     side by side from 40rem. */
+  .facts {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .facts dt {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .facts dd {
+    margin: 0 0 0.75rem;
+  }
+
+  @media (width >= 40rem) {
+    .facts {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    .facts dd {
+      margin: 0;
+    }
+  }
+
+  /* The page head (templates/ledger.html): crumbs, the
+     title, one line about the page, and its actions. */
+  .editor-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .editor-crumbs {
+    margin-bottom: 0.625rem;
+    font-size: 0.8125rem;
+  }
+
+  .editor-crumbs a {
+    color: var(--muted);
+  }
+
+  .editor-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+  }
+
+  .editor-title h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .editor-meta {
+    margin-top: 0.25rem;
+    max-width: 65ch;
+    color: var(--muted);
+  }
+
+  .editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 9999px;
+    background-color: rgb(255 252 246 / 0.22);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The frame: a rail, the main column, and a side panel.
+     minmax(0, 1fr): a wide row scrolls inside the page
+     rather than widening it. */
+  .editor-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .editor-rail,
+  .editor-aside {
+    min-width: 0;
+  }
+
+  .editor-main {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .editor-aside {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+
+  .ledger-narrow {
+    width: 100%;
+    max-width: 64rem;
+    margin-inline: auto;
+  }
+
+  /* The rail: one link a section or page. */
+  .editor-rail h2 {
+    margin: 0 0 0.25rem 0.75rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .editor-rail ul {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .editor-rail a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color var(--dur-quick) ease,
+      background-color var(--dur-quick) ease;
+  }
+
+  .editor-rail a:hover {
+    background-color: var(--fill);
+  }
+
+  .editor-rail a[aria-current="page"] {
+    background-color: var(--action-soft);
+    color: var(--action-strong);
+    font-weight: 600;
+  }
+
+  .rail-state {
+    margin-left: auto;
+    padding: 0 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .rail-error {
+    background-color: var(--danger-soft);
+    color: var(--color-error);
+  }
+
+  .rail-needed {
+    background-color: var(--now-soft);
+    color: var(--warning-ink);
+  }
+
+  @media (width >= 64rem) {
+    .editor-body {
+      grid-template-columns: 13rem minmax(0, 1fr) 18.5rem;
+      align-items: start;
+    }
+
+    .editor-body:not(:has(> .editor-aside)) {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .editor-body:not(:has(> .editor-rail)) {
+      grid-template-columns: minmax(0, 1fr) 18.5rem;
+    }
+
+    .editor-body:not(:has(> .editor-rail)):not(
+        :has(> .editor-aside)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor-rail,
+    .editor-aside {
+      position: sticky;
+      top: 5.5rem;
+    }
+
+    /* The editor keeps its head and actions in view. */
+    .editor:not(.ledger) .editor-head {
+      position: sticky;
+      top: 4.25rem;
+      z-index: 20;
+      padding-block: 0.75rem;
+      background-color: var(--canvas);
+    }
+
+    .editor:not(.ledger) .editor-rail,
+    .editor:not(.ledger) .editor-aside {
+      top: 11rem;
+    }
+  }
+
+  /* Phones and tablets: the rail is a row of chips, and
+     the side panel follows what it is about. */
+  @media (width < 64rem) {
+    .editor-rail {
+      order: -2;
+    }
+
+    .editor-aside {
+      order: 1;
+    }
+
+    /* In the editor the checklist comes before the form,
+       unless there are errors to correct first or the
+       panel holds Cancel event. */
+    .editor:not(.ledger) .editor-aside {
+      order: -1;
+    }
+
+    .editor:not(.ledger) .editor-body:has(.error-summary)
+    .editor-aside,
+    .editor:not(.ledger) .editor-aside:has(.danger-zone) {
+      order: 1;
+    }
+
+    .editor-rail h2,
+    .editor-rail ul + h2,
+    .editor-rail ul + h2 + ul {
+      display: none;
+    }
+
+    .editor-rail ul {
+      display: flex;
+      gap: 0.375rem;
+      margin: 0;
+      padding-bottom: 0.25rem;
+      overflow-x: auto;
+    }
+
+    .editor-rail a {
+      background-color: var(--fill);
+      white-space: nowrap;
+    }
+  }
+
+  /* A sheet: one white surface; a band for each part. */
+  .sheet,
+  .editor-form,
+  .editor-panel,
+  .table-card {
+    min-width: 0;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    min-width: 0;
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+  }
+
+  .sheet > * + .band,
+  .sheet > .band + * {
+    border-top: 1px solid var(--line);
+  }
+
+  .band h2,
+  .sheet .band > h2 {
+    font-size: 1.5rem;
+    scroll-margin-top: 1rem;
+  }
+
+  .band-foot {
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+    background-color: var(--surface-sunk);
+  }
+
+  .sheet > .band-foot.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    padding-block: 0.875rem;
+  }
+
+  .band-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  /* Was a tracked uppercase label; now a quiet line. */
+  .kicker {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* Rows in a sheet, parted by a line. */
+  .ledger-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ledger-rows > li {
+    min-width: 0;
+    padding: 0.875rem 1.25rem;
+  }
+
+  .ledger-rows > li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .sheet > .ledger-rows:first-child {
+    overflow: hidden;
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+  }
+
+  .sheet > .ledger-rows:last-child {
+    overflow: hidden;
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+  }
+
+  .sheet.ledger-rows {
+    overflow: hidden;
+  }
+
+  .row-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  /* A member's places: the date, the event and its state,
+     then what they can do with the place now. */
+  .place-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .place-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+  }
+
+  .place-text .cell-title,
+  .place-text .cell-sub {
+    flex-basis: 100%;
+  }
+
+  .place-actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .place-row > .badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  @media (width >= 48rem) {
+    .place-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .place-actions,
+    .place-row > .badge {
+      grid-column: auto;
+      justify-content: flex-end;
+    }
+  }
+
+  /* The pass: Otahque's own object, the place a member
+     holds. A date stub, a perforation, and a notch at each
+     end of it. --stub is where it tears. */
+  .pass,
+  .place-list > .place-row {
+    --stub: 6rem;
+    --notch: 0.5rem;
+    border: 0;
+    border-radius: var(--radius-box);
+    background-color: var(--surface);
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at var(--stub) 0,
+        #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub) 100%,
+        #0000 97%, #000) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at var(--stub) 0,
+        #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub) 100%,
+        #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+
+  .place-list.sheet {
+    display: grid;
+    gap: 0.75rem;
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .place-list > .place-row {
+    position: relative;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    gap: 0.75rem 0;
+    padding: 1.25rem 1.25rem 1.25rem 0;
+  }
+
+  .place-list > .place-row::before {
+    content: "";
+    position: absolute;
+    top: 0.875rem;
+    bottom: 0.875rem;
+    left: var(--stub);
+    border-left: 2px dotted var(--line-strong);
+    opacity: 0.6;
+  }
+
+  .place-list .date-tile {
+    justify-self: center;
+    background: none;
+  }
+
+  .place-list .place-text,
+  .place-list .place-actions,
+  .place-list .place-row > .badge {
+    margin-left: 1.25rem;
+  }
+
+  .place-list .cell-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .place-list .cell-title:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  @media (width >= 48rem) {
+    .place-list > .place-row {
+      grid-template-columns: var(--stub) minmax(0, 1fr) auto;
+    }
+  }
+
+  .event-past .place-row {
+    color: var(--muted);
+  }
+
+  .event-past .date-tile {
+    color: var(--muted);
+  }
+
+  /* Names in a cell, parted by commas the eye reads. */
+  .name-list > span + span::before {
+    content: ", ";
+  }
+
+  .place-filter {
+    margin-bottom: 0.5rem;
+  }
+
+  .place-filter + .list-heading {
+    margin-top: 1.25rem;
+  }
+
+  .place-filter legend {
+    float: left;
+    margin-right: 0.25rem;
+  }
+
+  /* The editor's panels and what publishing does. */
+  .editor-panel {
+    padding: 1.125rem 1.25rem;
+  }
+
+  .editor-panel h2 {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+  }
+
+  .editor-panel h3 {
+    margin-top: 0.875rem;
+    font-size: 0.9375rem;
+  }
+
+  .editor-panel p {
+    color: var(--muted);
+  }
+
+  .editor-panel p + p,
+  .editor-panel ul + p,
+  .editor-panel ol + p {
+    margin-top: 0.625rem;
+  }
+
+  .panel-count {
+    align-self: center;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .checklist-meter {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 3px;
+    margin-bottom: 0.75rem;
+  }
+
+  .checklist-meter i {
+    height: 5px;
+    border-radius: 2px;
+    background-color: var(--line);
+  }
+
+  .checklist-meter i.on {
+    background-color: var(--action);
+  }
+
+  .checklist {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .checklist li {
+    position: relative;
+    padding-left: 1.625rem;
+  }
+
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    color: var(--on-action);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .check-met {
+    color: var(--muted);
+  }
+
+  .check-met::before {
+    content: "\2713";
+    background-color: var(--action);
+  }
+
+  .check-todo::before {
+    border: 2px solid var(--color-error);
+  }
+
+  .check-todo a {
+    font-weight: 600;
+  }
+
+  .check-new::before {
+    border: 1.5px dashed var(--line-strong);
+  }
+
+  /* What publishing will do (Direction C): the one dark
+     panel, because it states a consequence. */
+  .publish-effects {
+    background-color: var(--ink-surface);
+    box-shadow: none;
+    color: var(--on-ink);
+  }
+
+  .editor-panel.publish-effects p,
+  .publish-effects ul,
+  .publish-effects ol {
+    color: var(--on-ink-muted);
+  }
+
+  .publish-effects ul,
+  .publish-effects ol {
+    display: grid;
+    gap: 0.3rem;
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  .publish-effects ol {
+    list-style: decimal;
+  }
+
+  .publish-effects h3 {
+    color: var(--on-ink);
+  }
+
+  .publish-effects a {
+    color: var(--now);
+  }
+
+  .publish-effects .your-time {
+    color: var(--on-ink-muted);
+  }
+
+  .panel-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.3rem 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel-facts dt {
+    color: var(--muted);
+  }
+
+  /* What cannot be undone: last, and marked in red. */
+  .danger-zone {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--danger-line);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+
+  .danger-zone h2 {
+    font-size: 0.9375rem;
+  }
+
+  /* Editing pages (Chapter 37): a form in labelled groups
+     and one action bar below them. */
+  .form-section {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .form-section:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .form-section legend {
+    margin-bottom: 0.5rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .action-bar {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .editor-form .form-section,
+  .editor-form .form-section:first-of-type {
+    padding: 2rem;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 11.5rem;
+  }
+
+  .editor-form .form-section:first-of-type {
+    border-top: 0;
+  }
+
+  /* A floated legend sits inside the padding, as a
+     heading does, rather than on the border. */
+  .editor-form .form-section > legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 500;
+  }
+
+  .editor-form .form-section > legend + * {
+    clear: both;
+  }
+
+  .editor-form .action-bar {
+    padding: 0.875rem 1.25rem;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+    background-color: var(--surface-sunk);
+  }
+
+  @media (width < 64rem) {
+    .editor-form .form-section,
+    .editor-form .form-section:first-of-type {
+      padding: 1rem;
+    }
+  }
+
+  /* Questions (Chapter 38): each one a group in the form. */
+  .question-cards {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .question-card {
+    padding: 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--surface-sunk);
+  }
+
+  .table-card {
+    overflow-x: auto;
+  }
+
+  .table-card:focus-visible {
+    outline: 2px solid var(--action);
+  }
+
+  .attendee-table {
+    min-width: 52rem;
+  }
+
+  .attendee-table .badge {
+    white-space: nowrap;
+  }
+
+  .table-scroll-hint {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  @media (width >= 48rem) {
+    .table-scroll-hint {
+      display: none;
+    }
+  }
+
+  /* A group of checkboxes or radio buttons (Chapter 50),
+     each choice a row with room to tap. */
+  .choice-list > div {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .choice-list label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--line);
+    font-size: 0.9375rem;
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-100);
+  }
+
+  .choice-list label:has(:checked) {
+    border-color: var(--action);
+    background-color: var(--action-soft);
+  }
+
+  /* The format's tiles, and the place after them, take
+     the whole row: addresses run long. */
+  .editor-form .form-grid > .fieldset:has(
+      input[type="radio"]),
+  .editor-form .form-grid > .fieldset:has(#id_location) {
+    grid-column: 1 / -1;
+  }
+
+  .editor-form .choice-list:has(input[type="radio"]) > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .editor-form .choice-list:has(input[type="radio"])
+  > div > div {
+    flex: 1 1 100%;
+  }
+
+  @media (width >= 40rem) {
+    .editor-form .choice-list:has(input[type="radio"])
+    > div > div {
+      flex-basis: 8rem;
+    }
+  }
+
+  .editor-form .choice-list label:has(
+      input[type="radio"]:checked) {
+    font-weight: 600;
+  }
+
+  .choice-list label:has(input:focus-visible) {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+
+  #id_reminders {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  #id_reminders label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* The list toolbar: search, format, and places; then
+     the tabs, the count, and a chip for each filter. */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .search-field {
+    position: relative;
+    display: flex;
+    flex: 1 1 16rem;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .search-field .icon {
+    position: absolute;
+    left: 1.125rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .search-field input,
+  .toolbar-field select {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 9999px;
+    background-color: var(--surface);
+    font-size: 1rem;
+    transition: border-color var(--dur-quick) ease,
+      box-shadow var(--dur-quick) ease;
+  }
+
+  .search-field input {
+    padding-left: 2.875rem;
+  }
+
+  .toolbar-field select {
+    padding-right: 2.5rem;
+    appearance: none;
+    background-image:
+      linear-gradient(45deg, #0000 50%, currentColor 0),
+      linear-gradient(-45deg, #0000 50%, currentColor 0);
+    background-position: right 1.3125rem center,
+      right 1rem center;
+    background-repeat: no-repeat;
+    background-size: 0.3125rem 0.3125rem;
+    font-weight: 600;
+  }
+
+  .search-field input:focus,
+  .toolbar-field select:focus {
+    border-color: var(--action);
+    outline: 2px solid var(--action);
+    outline-offset: 0;
+  }
+
+  .toolbar-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    padding-inline: 0.5rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .when-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 1.5rem;
+    background-color: var(--fill);
+  }
+
+  .when-tab {
+    padding: 0.4375rem 1rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .when-tab:hover {
+    color: var(--ink);
+  }
+
+  .when-tab[aria-current="true"] {
+    background-color: var(--surface-raised);
+    box-shadow: var(--ring);
+    color: var(--ink);
+  }
+
+  .result-count {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2rem;
+    padding: 0.125rem 0.5rem 0.125rem 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--action-soft);
+    color: var(--action-strong);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .chip:hover {
+    background-color: var(--action-soft-strong);
+  }
+
+  .chip .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .chip-clear {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .filter-note {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  /* A list's filters in one row that wraps on phones
+     (My events and other lists). */
+  .filters,
+  .filter-parts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  /* Nothing to show: say why, and what to do. */
+  .empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: clamp(3rem, 8vw, 6rem) 1.25rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--fill);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-state .icon-lg {
+    color: var(--line-strong);
+  }
+
+  .empty-state-title {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.15;
+  }
+
+  /* Page links: at least 2.75rem (44 px) to tap. */
+  .pagination-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 1.5rem;
+  }
+
+  .pagination-list .btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /* Event cards (Chapter 36): one column on phones, two
+     from 40rem, three from 72rem, four from 100rem. */
+  .event-grid {
+    display: grid;
+    gap: 2.5rem 1.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (width >= 40rem) {
+    .event-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 72rem) {
+    .event-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* The page runs nearly edge to edge on wide screens, so
+     cards stay a readable size by adding a column. */
+  @media (width >= 100rem) {
+    .event-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* A listing, not a box: the picture, then the words on
+     the page itself. The whole card opens the event. */
+  .event-card {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .event-card-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius-box);
+    background-color: var(--stone);
+  }
+
+  .event-card:focus-within .event-card-media {
+    outline: 2px solid var(--action);
+    outline-offset: 3px;
+  }
+
+  .event-card-cover,
+  .event-card-media .poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 700ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .event-card:hover .event-card-cover,
+    .event-card:hover .poster {
+      transform: scale(1.03);
+    }
+
+    .event-card:hover .event-card-title {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+    }
+
+    .event-card:hover .event-card-go {
+      color: var(--ink);
+      transform: translateX(3px);
+    }
+  }
+
+  .event-card-body {
+    padding-top: var(--space-4);
+  }
+
+  .date-tile {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    width: 3.75rem;
+    min-height: 3.75rem;
+    border-radius: 1rem;
+    background-color: var(--action-soft);
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  /* On a card the date sits on the picture's corner. */
+  .event-card .date-tile {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    background-color: var(--surface);
+  }
+
+  .date-tile-month {
+    color: var(--action-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .date-tile-day {
+    margin-top: 0.125rem;
+    font-family: var(--font-display);
+    font-size: 1.875rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* While it is on: brass, and the words "Happening now". */
+  .event-card:has(.badge-now) .date-tile {
+    background-color: var(--now);
+    color: var(--brand-ink);
+  }
+
+  .event-card:has(.badge-now) .date-tile-month {
+    color: var(--brand-ink);
+  }
+
+  .event-card-text {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .event-card-title {
+    margin-bottom: 0.125rem;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.014em;
+    line-height: 1.15;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .event-card-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .event-card-title:focus-visible {
+    outline: none;
+  }
+
+  .event-card-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-1) var(--space-2);
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  /* The icon stays beside the first line of a long time. */
+  .event-card-line .icon {
+    flex: none;
+    width: 1.0625rem;
+    height: 1.0625rem;
+    margin-top: 0.21rem;
+  }
+
+  .event-card-when {
+    flex-wrap: nowrap;
+  }
+
+  .event-card-line > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .event-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .event-card-go {
+    display: inline-flex;
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform var(--dur-quick) var(--ease-out),
+      color var(--dur-quick) ease;
+  }
+
+  /* Phones: a listing row. The date leads, and a hairline
+     parts one event from the next. */
+  @media (width < 40rem) {
+    .event-grid {
+      gap: 0;
+    }
+
+    .event-card {
+      grid-template-columns: 3.75rem minmax(0, 1fr);
+      column-gap: var(--space-4);
+      padding-block: var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .event-card-media {
+      display: none;
+    }
+
+    .event-card-body,
+    .event-card-foot {
+      grid-column: 2;
+    }
+
+    .event-card-body {
+      padding-top: 0;
+    }
+
+    .event-card .date-tile {
+      top: var(--space-5);
+      left: 0;
+      background-color: var(--action-soft);
+    }
+
+    .event-card:focus-within {
+      border-radius: var(--radius-field);
+      outline: 2px solid var(--action);
+    }
+  }
+
+  /* Chapter 61: fading an ended event took its text below
+     4.5:1; the grey picture and quieter title say it. */
+  .event-past .event-card-title {
+    color: var(--muted);
+  }
+
+  .event-past .event-card-cover,
+  .event-past .poster {
+    filter: grayscale(1);
+  }
+
+  .list-heading {
+    margin-top: 2.5rem;
+    font-size: var(--text-h2);
+  }
+
+  .your-time {
+    color: var(--muted);
+  }
+
+  /* Places left, as a bar and in words. */
+  .places {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .event-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Status and format pills: words first, colour second. */
+  .status-pill,
+  .event-format {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .event-format {
+    background-color: var(--fill);
+    color: var(--muted);
+  }
+
+  .status-published {
+    background-color: var(--success-soft);
+    color: var(--success);
+  }
+
+  .status-draft {
+    background-color: var(--now-soft);
+    color: var(--warning-ink);
+  }
+
+  .status-cancelled {
+    background-color: var(--fill);
+    color: var(--muted);
+  }
+
+  .facts .event-format {
+    margin-left: 0.375rem;
+  }
+
+  .badge-now {
+    border: 0;
+    background-color: var(--now);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* Tables (Chapter 52): a row a line; on a phone, a card
+     per row, each cell led by its column's name. */
+  .stack-table,
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .stack-table th,
+  .stack-table td,
+  .data-table th,
+  .data-table td {
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .stack-table th,
+  .data-table th {
+    background-color: var(--surface);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .stack-table tbody tr:last-child td,
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .data-table tbody tr:hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .data-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table th a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .data-table th a:hover,
+  .data-table th a[aria-current] {
+    color: var(--ink);
+  }
+
+  .cell-title {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  a.cell-title:hover {
+    text-decoration: underline;
+  }
+
+  .cell-sub {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.75rem;
+  }
+
+  @media (width < 40rem) {
+    .stack-table thead {
+      display: none;
+    }
+
+    .stack-table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 0.75rem;
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .stack-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .stack-table td {
+      padding: 0;
+      border: 0;
+    }
+
+    /* A date and a status say what they are. */
+    .stack-table td[data-label="Date"]::before,
+    .stack-table td[data-label="Status"]::before {
+      display: none;
+    }
+
+    .stack-table td[data-label]::before {
+      content: attr(data-label) ": ";
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stack-table td {
+      grid-column: 1;
+    }
+
+    .stack-table td:has(> .row-actions) {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+  }
+
+  .badge-status {
+    font-weight: 600;
+  }
+
+  /* A small menu of row actions (a <details>, so it works
+     without JavaScript). */
+  .row-menu {
+    position: relative;
+  }
+
+  .row-menu > summary {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .row-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .row-menu > summary:hover,
+  .row-menu[open] > summary {
+    background-color: var(--surface-sunk);
+    color: var(--ink);
+  }
+
+  .row-menu-panel {
+    position: absolute;
+    right: 0;
+    z-index: 30;
+    display: grid;
+    min-width: 13rem;
+    margin-top: 0.25rem;
+    padding: 0.375rem;
+    border-radius: var(--radius-box);
+    background-color: var(--surface);
+    box-shadow: var(--ring-hover);
+    transform-origin: top right;
+    transition: opacity var(--dur-quick) var(--ease-out),
+      transform var(--dur-quick) var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  .row-menu-panel :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-field);
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .row-menu-panel :is(a, button):hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .row-menu-panel .danger {
+    color: var(--color-error);
+  }
+
+  /* Status tabs with counts (My events). */
+  .count {
+    margin-left: 0.375rem;
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The event page: title and organizers beside the
+     cover, the facts as one strip, the description and
+     the registration panel, then the organizer tools. */
+  .event-detail-shell {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .event-detail-hero {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .event-hero-text {
+    display: grid;
+    align-content: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .event-detail-hero h1 {
+    max-width: 18ch;
+    font-size: var(--display-l);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+
+  .event-detail-hero .event-cover {
+    order: -1;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: none;
+    border-radius: var(--radius-lg);
+    object-fit: cover;
+    view-transition-name: event-cover;
+  }
+
+  @media (width >= 56rem) {
+    .event-detail-hero {
+      padding-block: var(--space-2);
+    }
+
+    .event-detail-hero.has-cover {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      align-items: center;
+      gap: var(--space-7);
+    }
+
+    .event-detail-hero .event-cover {
+      order: 0;
+      max-height: 32rem;
+      aspect-ratio: 16 / 10;
+    }
+  }
+
+  .event-crumbs {
+    font-size: 0.8125rem;
+  }
+
+  .event-crumbs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--muted);
+  }
+
+  .event-crumbs .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .event-status {
+    padding: 0.875rem 1.125rem;
+    border-radius: var(--radius-box);
+    font-weight: 600;
+  }
+
+  .event-status-draft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem 1rem;
+    background-color: var(--now-soft);
+    color: var(--warning-ink);
+  }
+
+  .event-status-cancelled {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: var(--danger-soft);
+    color: var(--danger-ink);
+  }
+
+  .event-facts-strip {
+    padding-block: var(--space-5);
+    border-block: 1px solid var(--line);
+  }
+
+  .event-facts-strip .facts dd {
+    font-weight: 600;
+  }
+
+  .event-facts-strip .your-time {
+    font-weight: 400;
+  }
+
+  @media (width >= 48rem) {
+    .event-facts-strip .facts {
+      grid-template-columns: none;
+      grid-template-rows: auto 1fr;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0.25rem 0;
+    }
+
+    .event-facts-strip .facts dt,
+    .event-facts-strip .facts dd {
+      padding-inline: 1.25rem;
+    }
+
+    .event-facts-strip .facts dt:first-of-type,
+    .event-facts-strip .facts dd:first-of-type {
+      padding-left: 0;
+    }
+
+    .event-facts-strip .facts dt + dd ~ dt,
+    .event-facts-strip .facts dt + dd ~ dd {
+      border-left: 1px solid var(--line);
+    }
+  }
+
+  .event-detail-grid {
+    display: grid;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .event-detail-content {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+  }
+
+  .event-description,
+  .event-facts-card {
+    padding-block: var(--space-4);
+  }
+
+  .event-description h2,
+  .event-facts-card h2 {
+    margin-bottom: var(--space-4);
+    font-size: var(--text-h2);
+  }
+
+  .event-description > p:last-child {
+    max-width: 66ch;
+    font-size: 1.125rem;
+    line-height: 1.75;
+  }
+
+  .organized-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    color: var(--muted);
+  }
+
+  .organized-by ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .organized-by li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink);
+  }
+
+  .live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .live-status::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--color-success);
+  }
+
+  .live-status[data-mode="poll"]::before {
+    background-color: var(--now);
+  }
+
+  /* The registration panel: its main action is the
+     page's one filled button. */
+  .registration-panel {
+    min-height: 9rem;
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background-color: var(--surface);
+    box-shadow: var(--ring), var(--shadow-lift);
+  }
+
+  @media (width >= 56rem) {
+    .event-detail-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+    }
+
+    /* Below the sticky site bar, not under it. */
+    .registration-panel {
+      position: sticky;
+      top: 5.25rem;
+    }
+
+    .register-jump {
+      display: none;
+    }
+
+    /* Nothing to read beside it (no description, news,
+       or photos): the panel takes the row, not a side. */
+    .event-detail-grid:not(:has(
+        .event-detail-content > :not([hidden]))) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Nothing beside the panel: its one action keeps a
+     comfortable width. */
+  .event-detail-grid:not(:has(
+      .event-detail-content > :not([hidden])))
+  .registration-panel :is(.btn, form) {
+    max-width: 22rem;
+  }
+
+  /* Phones: a bar at the foot of the screen leads to
+     the registration panel; it stops where it stands. */
+  .register-jump {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 10;
+  }
+
+  .register-jump.is-away {
+    visibility: hidden;
+  }
+
+  /* Organizer tools: one bar of links with icons. */
+  .organizer-tools {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .organizer-tools h2 {
+    font-size: 1.0625rem;
+  }
+
+  .organizer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .organizer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border-radius: 9999px;
+    background-color: var(--fill);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .organizer-links a:hover {
+    background-color: var(--fill-strong);
+  }
+
+  .organizer-cancel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .event-back-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--muted);
+  }
+
+  /* The home page (docs/design/ui.md, "Home"): the promise
+     and a search, a photograph with the next event's pass on
+     it, what is coming, how it works, and questions. */
+  .home {
+    display: grid;
+    gap: clamp(5rem, 9vw, 9rem);
+    padding-bottom: var(--space-7);
+  }
+
+  .home-hero {
+    display: grid;
+    gap: clamp(1.75rem, 3vw, 3rem);
+    padding-top: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  @media (width >= 64rem) {
+    .hero-copy {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+      gap: var(--space-7);
+      align-items: end;
+    }
+  }
+
+  .hero-title {
+    font-size: var(--display-xl);
+    font-weight: 400;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    text-wrap: initial;
+  }
+
+  /* Each line is its own mask for the entrance. */
+  .hero-line {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.1em 0.18em;
+    margin-block: -0.1em -0.18em;
+  }
+
+  .hero-line > span {
+    display: inline-block;
+  }
+
+  .hero-side {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 36rem;
+  }
+
+  @media (width < 64rem) {
+    .hero-side {
+      margin-top: var(--space-5);
+    }
+  }
+
+  .hero-lede {
+    color: var(--muted);
+    font-size: var(--text-lead);
+    line-height: 1.55;
+  }
+
+  /* One field, with its button inside it. */
+  .home-search {
+    position: relative;
+  }
+
+  .home-search .search-field input {
+    min-height: 4rem;
+    padding-right: 7.75rem;
+    padding-left: 3.375rem;
+    border-color: var(--line-strong);
+    font-size: 1.0625rem;
+  }
+
+  .home-search .search-field .icon {
+    left: 1.375rem;
+  }
+
+  .home-search .btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    min-height: 3rem;
+  }
+
+  .hero-stage {
+    position: relative;
+  }
+
+  /* The pass hangs over the photograph's lower edge. */
+  .hero-stage:has(.hero-pass) {
+    margin-bottom: 3rem;
+  }
+
+  .hero-photo {
+    overflow: hidden;
+    height: clamp(22rem, 58svh, 44rem);
+    border-radius: var(--radius-lg);
+    background-color: var(--stone);
+  }
+
+  .hero-photo img {
+    width: 100%;
+    height: 112%;
+    object-fit: cover;
+    object-position: 50% 75%;
+  }
+
+  /* The next event, as the pass it would give you. */
+  .hero-pass {
+    --stub: 7.5rem;
+    position: absolute;
+    bottom: -3rem;
+    left: clamp(1rem, 2.4vw, 2rem);
+    display: grid;
+    grid-template-columns: var(--stub) minmax(0, 1fr) auto;
+    width: min(44rem, 100% - 2rem);
+  }
+
+  .pass-cover {
+    align-self: stretch;
+    width: 11rem;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    contain: size;
+  }
+
+  @media (width < 40rem) {
+    .pass-cover {
+      display: none;
+    }
+  }
+
+  .pass-stub {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    line-height: 1;
+  }
+
+  .pass-day {
+    font-family: var(--font-display);
+    font-size: 4rem;
+    font-weight: 400;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums;
+  }
+
+  .pass-month {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .pass-body {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+    margin-block: 0.875rem;
+    padding: 0.5rem 1.5rem;
+    border-left: 2px dotted
+      color-mix(in oklab, var(--line-strong) 60%, transparent);
+  }
+
+  .pass-label {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .pass-heading {
+    font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem);
+    line-height: 1.1;
+  }
+
+  .pass-heading a {
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .pass-heading a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-box);
+  }
+
+  .pass-heading a:focus-visible {
+    outline: none;
+  }
+
+  .pass-heading a:focus-visible::after {
+    outline: 3px solid var(--action);
+    outline-offset: -5px;
+  }
+
+  .hero-pass:hover .pass-heading a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .pass-line {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  @media (width < 40rem) {
+    .hero-stage:has(.hero-pass) {
+      margin-bottom: 0;
+    }
+
+    .hero-pass {
+      --stub: 5.25rem;
+      position: relative;
+      bottom: auto;
+      left: auto;
+      width: calc(100% - 1.5rem);
+      margin: -4.5rem auto 0;
+      box-shadow: none;
+    }
+
+    .hero-photo {
+      height: 20rem;
+    }
+
+    .pass-day {
+      font-size: 3rem;
+    }
+
+    .pass-body {
+      padding-inline: 1rem;
+    }
+  }
+
+  /* Waiting for home.js (html.motion): hidden, so the
+     entrance does not flash. If the script never comes, the
+     hero shows itself after a moment. */
+  html.motion .hero-line > span {
+    transform: translateY(108%);
+  }
+
+  html.motion [data-hero-part] {
+    opacity: 0;
+  }
+
+  html.motion .hero-line > span,
+  html.motion [data-hero-part] {
+    animation: show-anyway 1ms 2.5s forwards;
+  }
+
+  @keyframes show-anyway {
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .home-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+
+  .home-section-head h2,
+  .flow-intro h2,
+  .home-questions h2 {
+    font-size: var(--display-m);
+    letter-spacing: -0.028em;
+    line-height: 1.02;
+  }
+
+  @media (width >= 40rem) {
+    .home-more.event-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-more .event-card-media {
+      aspect-ratio: 16 / 9;
+    }
+
+    /* One event alone reads across, not half a row. */
+    .home-more .event-card:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* A link that leads on: its arrow moves with the hover. */
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .link-arrow .icon,
+  .btn .icon {
+    transition: transform var(--dur-quick) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .link-arrow:hover .icon,
+    .btn:hover > .icon:last-child {
+      transform: translateX(3px);
+    }
+  }
+
+  /* Posters for events without a cover: one letter and a
+     shape. Ten pairings, picked by the event's id. */
+  .poster {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background-color: var(--brand-forest);
+    color: var(--brand-ivory);
+    container-type: size;
+  }
+
+  .poster::before {
+    content: "";
+    position: absolute;
+    width: 78%;
+    aspect-ratio: 1;
+    border: 0.09em solid currentColor;
+    border-radius: 9999px;
+    opacity: 0.22;
+    font-size: 40cqmin;
+  }
+
+  .poster-letter {
+    position: relative;
+    font-family: var(--font-display);
+    font-size: 60cqmin;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .poster-1, .poster-6 {
+    background-color: var(--brand-sage);
+    color: var(--brand-forest-deep);
+  }
+
+  .poster-2, .poster-7 {
+    background-color: var(--brand-dusk);
+    color: var(--brand-lavender);
+  }
+
+  .poster-3, .poster-8 {
+    background-color: var(--brand-brass);
+    color: var(--brand-ink);
+  }
+
+  .poster-4, .poster-9 {
+    background-color: var(--brand-lavender);
+    color: var(--brand-dusk);
+  }
+
+  .poster-1::before, .poster-6::before {
+    width: 120%;
+    border-radius: 0;
+    transform: rotate(45deg) translate(30%, 30%);
+  }
+
+  .poster-3::before, .poster-8::before {
+    border: 0;
+    background-color: currentColor;
+    transform: translate(38%, -38%);
+  }
+
+  .poster-5::before, .poster-0::before {
+    width: 140%;
+    border-radius: 50% 50% 0 0;
+    transform: translateY(46%);
+  }
+
+  /* How it works: three real steps, each beside a small
+     piece of the page where it happens. */
+  @media (width >= 64rem) {
+    .home-flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: var(--space-7);
+      align-items: start;
+    }
+
+    .flow-intro {
+      position: sticky;
+      top: 7rem;
+    }
+  }
+
+  .flow-intro {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .flow-intro p {
+    max-width: 34ch;
+    color: var(--muted);
+    font-size: var(--text-lead);
+  }
+
+  @media (width < 64rem) {
+    .flow-steps {
+      margin-top: var(--space-6);
+    }
+  }
+
+  .flow-step {
+    display: grid;
+    gap: var(--space-5) var(--space-7);
+    align-items: center;
+    padding-block: clamp(2rem, 4vw, 3.5rem);
+    border-top: 1px solid var(--line);
+  }
+
+  @media (width >= 48rem) {
+    .flow-step {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    }
+  }
+
+  .flow-step h3 {
+    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+    letter-spacing: -0.022em;
+  }
+
+  .flow-step p {
+    max-width: 40ch;
+    margin-top: var(--space-3);
+    color: var(--muted);
+  }
+
+  /* The pieces: drawn in HTML from the site's own parts,
+     for the eye only. */
+  .piece {
+    display: grid;
+    gap: 0.875rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--radius-lg);
+    background-color: var(--action-soft);
+    font-size: 0.9375rem;
+    user-select: none;
+  }
+
+  .piece-search {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1.125rem;
+    border-radius: 9999px;
+    background-color: var(--surface);
+    font-weight: 600;
+  }
+
+  .piece-search .icon {
+    color: var(--muted);
+  }
+
+  .piece-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 1.125rem;
+  }
+
+  .piece-row strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 500;
+  }
+
+  .piece-row span span {
+    color: var(--muted);
+  }
+
+  .piece-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+  }
+
+  .piece-tick {
+    display: grid;
+    place-items: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    flex: none;
+    border-radius: 9999px;
+    background-color: var(--action);
+    color: var(--on-action);
+  }
+
+  .piece-tick .icon {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    stroke-width: 2.5;
+  }
+
+  .piece-button {
+    justify-self: start;
+    margin-top: 0.25rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 9999px;
+    background-color: var(--action);
+    color: var(--on-action);
+    font-weight: 600;
+  }
+
+  .piece .pass {
+    --stub: 5.5rem;
+    display: grid;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .piece .pass > .icon {
+    justify-self: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .piece .pass-body strong {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 500;
+  }
+
+  .piece-in {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    justify-self: start;
+    padding: 0.1875rem 0.75rem 0.1875rem 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--success-soft);
+    color: var(--success);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .piece-in .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Why: the one dark passage, edge to edge. */
+  .home-belief {
+    box-shadow: 0 0 0 100vmax var(--ink-surface);
+    clip-path: inset(0 -100vmax);
+    background-color: var(--ink-surface);
+    padding-block: clamp(5rem, 9vw, 9rem);
+    color: var(--on-ink-muted);
+  }
+
+  .belief-inner {
+    display: grid;
+    gap: var(--space-6) var(--space-8);
+  }
+
+  @media (width >= 64rem) {
+    .belief-inner {
+      grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+      align-items: end;
+    }
+  }
+
+  .home-belief h2 {
+    max-width: 16ch;
+    color: var(--on-ink);
+    font-size: clamp(2.75rem, 1.6rem + 4.8vw, 5.75rem);
+    font-weight: 400;
+    line-height: 0.96;
+    letter-spacing: -0.038em;
+  }
+
+  .belief-text {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 44ch;
+    font-size: var(--text-lead);
+  }
+
+  /* Questions, and the way in for organizers. */
+  @media (width >= 64rem) {
+    .home-close {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+      gap: var(--space-7);
+      align-items: start;
+    }
+  }
+
+  .question-list {
+    margin-top: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .question-list details {
+    border-top: 1px solid var(--line);
+    interpolate-size: allow-keywords;
+  }
+
+  .question-list summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.4375rem;
+    line-height: 1.2;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .question-list summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .question-list summary .icon {
+    color: var(--muted);
+    transition: rotate var(--dur-ui) var(--ease-out);
+  }
+
+  .question-list [open] summary .icon {
+    rotate: 45deg;
+  }
+
+  .question-list details::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height var(--dur-ui) var(--ease-out),
+      content-visibility var(--dur-ui) allow-discrete;
+  }
+
+  .question-list details[open]::details-content {
+    height: auto;
+  }
+
+  .question-list p {
+    max-width: 62ch;
+    padding-bottom: 1.5rem;
+    color: var(--muted);
+  }
+
+  .home-organizers {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-radius: var(--radius-lg);
+    background-color: var(--action-soft);
+  }
+
+  @media (width < 64rem) {
+    .home-organizers {
+      margin-top: var(--space-7);
+    }
+  }
+
+  /* Notices: a soft fill says what kind; no edge stripe. */
+  .notice-card,
+  .live-banner,
+  .finish-card,
+  .problem-card,
+  .error-summary {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.875rem 1.125rem;
+    border-radius: var(--radius-box);
+  }
+
+  /* A pale fill and a thin brass edge: a notice on white
+     paper, without a block of cream. */
+  .notice-card,
+  .live-banner {
+    background-color: var(--now-soft);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--now) 45%, transparent);
+    color: var(--warning-ink);
+  }
+
+  .finish-card {
+    justify-items: start;
+    background-color: var(--action-soft);
+    color: var(--action-strong);
+  }
+
+  .finish-card h2 {
+    font-size: 1.0625rem;
+  }
+
+  .notice-plain {
+    margin: 0;
+  }
+
+  .problem-card {
+    justify-items: start;
+    max-width: 40rem;
+    padding: 1.5rem;
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .problem-card h1 {
+    font-size: var(--display-m);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  /* The 500 page stands alone: no navigation, so its own
+     quiet wordmark marks whose page it is. */
+  .problem-mark {
+    display: inline-block;
+    margin-block-end: var(--space-6);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  /* Chapter 59: numbered steps on the two-factor and
+     check-your-email pages. Each says its state in a word;
+     the one to do now sits on a fill. */
+  .check-email {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+  }
+
+  .gate-steps {
+    display: grid;
+    gap: var(--space-1);
+    width: 100%;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gate-steps li {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-field);
+    color: var(--muted);
+  }
+
+  .gate-steps li.now {
+    background-color: var(--action-soft);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .gate-steps span {
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+
+  .gate-steps .done span {
+    color: var(--success);
+  }
+
+  /* Chapter 60: the developer's reason for a refused form,
+     shown only with DEBUG. */
+  .problem-reason {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-field);
+    background-color: var(--surface-sunk);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  /* Chapter 59: account security, one row per way to sign
+     in: what it is, its state as a word, one action. */
+  .security-list {
+    padding: 0;
+    list-style: none;
+  }
+
+  .security-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8rem 11rem;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: 1.125rem 1.5rem;
+  }
+
+  .security-list li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .security-list h2 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .security-list p {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .security-state {
+    justify-self: start;
+    padding: 0.125rem 0.625rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--fill);
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+
+  .security-state.on {
+    background-color: var(--success-soft);
+    color: var(--success);
+  }
+
+  .security-list .btn {
+    justify-self: end;
+  }
+
+  @media (width < 48rem) {
+    .security-list li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: 1rem;
+    }
+
+    .security-list li > div {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .problem-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* Chapter 61: the footer's languages; the current one is
+     marked by weight as well as its fill. */
+  .language-form {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .language-form [aria-current] {
+    font-weight: 700;
+  }
+
+  .reference code {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-field);
+    background-color: var(--surface-sunk);
+    max-width: 100%;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Chapter 48: the errors, listed at the top, each a
+     link to its field. */
+  .error-summary {
+    border: 1px solid var(--danger-line);
+    background-color: var(--danger-soft);
+    color: var(--danger-ink);
+  }
+
+  .error-summary h2 {
+    font-size: 1.0625rem;
+  }
+
+  .error-summary ul {
+    display: grid;
+    gap: 0.25rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .error-summary a {
+    color: var(--color-error);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .live-changed {
+      animation: live-changed 1.5s ease-out;
+    }
+  }
+
+  @keyframes live-changed {
+    from {
+      background-color: var(--now-soft);
+    }
+  }
+
+  /* The attendee download (Chapter 41). */
+  .table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .attendance-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .attendance-counts .table-actions {
+    margin: 0 0 0 auto;
+  }
+
+  /* Pictures (Chapter 42): covers, round photos with
+     initials, and the gallery with its popover viewer. */
+  .event-cover {
+    width: 100%;
+    max-height: 20rem;
+    object-fit: cover;
+    border-radius: var(--radius-box);
+  }
+
+  .cover-preview {
+    width: 100%;
+    max-height: 12rem;
+    object-fit: cover;
+    border-radius: var(--radius-box);
+  }
+
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    border-radius: 9999px;
+    object-fit: cover;
+  }
+
+  .avatar-initials {
+    background-color: var(--action-soft);
+    color: var(--action-strong);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .avatar-large {
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 1.375rem;
+  }
+
+  .photo-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .photo-card h2 {
+    font-size: 1.0625rem;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,
+                                  minmax(7rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .gallery-grid img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-field);
+  }
+
+  .gallery-thumb {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+  }
+
+  .gallery-item {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .gallery-viewer {
+    /* Preflight sets every margin to 0; a popover centres
+       itself with margin: auto. */
+    margin: auto;
+    max-width: min(90vw, 60rem);
+    padding: 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+
+  .gallery-viewer::backdrop {
+    background-color: rgb(18 17 15 / 0.78);
+  }
+
+  .gallery-viewer img {
+    max-height: 75vh;
+    margin-inline: auto;
+  }
+
+  .gallery-viewer p {
+    margin-block: 0.5rem;
+  }
+
+  /* The dashboard (Chapter 62): places, events, news. */
+  .dashboard-part {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .dashboard-part + .dashboard-part {
+    margin-top: 1.5rem;
+  }
+
+  .dashboard-part h2 {
+    font-size: var(--text-h2);
+  }
+
+  .news-list {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .news-list li + li {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .news-list a {
+    font-weight: 600;
+  }
+
+  .news-list p {
+    overflow-wrap: anywhere;
+  }
+
+  /* Where to join from home, for members with a place. */
+  .meeting-link {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--action-soft);
+  }
+
+  .meeting-link h2 {
+    font-size: 1.5rem;
+  }
+
+  .meeting-link a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .relative-start {
+    margin-bottom: var(--space-4);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+  }
+
+  .calendar-link {
+    margin-top: var(--space-4);
+  }
+
+  /* Announcements (Chapter 43): one row per message. */
+  .announcement-card {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.875rem 1.125rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .ledger .announcement-card {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Delivery counts and reminder choices (Chapter 44). */
+  .delivery-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  /* Controls that only work with JavaScript, such as Add
+     question (Chapter 45): site.js marks the page. */
+  html:not(.js) .needs-js {
+    display: none;
+  }
+
+  /* Parts htmx swaps in (Chapter 45) fade in, and the
+     panel keeps its height, so the page does not jump. */
+  .results,
+  .registration-panel,
+  .question-card {
+    transition: opacity 200ms ease-out;
+  }
+
+  .results.htmx-added,
+  .registration-panel.htmx-added,
+  .question-card.htmx-added {
+    opacity: 0;
+  }
+
+  .modal-box {
+    border-radius: var(--radius-box);
+  }
+
+  /* Chapter 46: a turn on the waitlist. */
+  .turn-badge {
+    font-weight: 600;
+  }
+
+  /* Chapter 46: the member's code, a card to show at the
+     door. */
+  .qr-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    max-width: 24rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+    text-align: center;
+  }
+
+  .ledger .qr-card {
+    justify-self: center;
+    width: 100%;
+  }
+
+  .qr-code svg {
+    width: min(18rem, 70vw);
+    height: auto;
+  }
+
+  /* Chapter 46: the door page, sized for a phone held in
+     one hand; the count stays on top. */
+  .door {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .door-count {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--ink-surface);
+    color: var(--on-ink);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .door-search {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .door-list {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .door-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .door-name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .door-row form {
+    grid-column: 1 / -1;
+  }
+
+  .door-row .btn-lg {
+    width: 100%;
+  }
+
+  .dev-endpoints dt {
+    margin-top: 0.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .dev-band ul {
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  /* Chapter 51: a command with a Copy button, for any page
+     (templates/includes/copy.html). */
+  .code-copy {
+    position: relative;
+    border-radius: var(--radius-field);
+    background-color: var(--ink-surface);
+    color: var(--on-ink);
+  }
+
+  .code-copy pre {
+    padding: 0.75rem 4.5rem 0.75rem 0.75rem;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .code-copy button {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    color: inherit;
+  }
+
+  /* Chapter 49: an event's API address. */
+  .api-address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .api-address code,
+  .copy-field code {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-field);
+    background-color: var(--surface-sunk);
+    overflow-wrap: anywhere;
+  }
+
+  /* Chapter 50: API tokens; a new token in a card of its
+     own. */
+  .token-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .token-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .token-card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  .token-card h2 {
+    font-size: 1.125rem;
+  }
+
+  .token-new {
+    margin-bottom: 1.5rem;
+    background-color: var(--action-soft);
+    box-shadow: none;
+  }
+
+  .token-head,
+  .scope-badges,
+  .copy-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Chapter 53: Send test, and the card with its answer;
+     the status is in words. */
+  .test-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .test-card {
+    margin-bottom: 1.5rem;
+  }
+
+  .test-card.test-sent {
+    background-color: var(--action-soft);
+    box-shadow: none;
+  }
+
+  .test-card.test-failed {
+    background-color: var(--danger-soft);
+    box-shadow: none;
+  }
+
+  .test-card h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .test-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+  }
+
+  .test-facts dt {
+    font-weight: 600;
+  }
+
+  .test-facts dd {
+    overflow-wrap: anywhere;
+  }
+
+  .ledger .editor-main > .test-form,
+  .ledger .editor-main > .action-bar {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 0;
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+    box-shadow: var(--ring);
+  }
+
+  /* Sign-in and account pages: one form, centred. */
+  .account-form-area {
+    min-width: 0;
+  }
+
+  .account-form {
+    gap: 1.25rem;
+  }
+
+  .account-form h1 {
+    margin-bottom: 0.25rem;
+  }
+
+  .account-form-area h1 {
+    font-size: var(--display-m);
+    letter-spacing: -0.035em;
+  }
+
+  /* Visitors: the form and a quiet ink panel, side by side
+     from 56rem and the same height; the panel follows the
+     form on phones. */
+  .auth-split {
+    max-width: 72rem;
+  }
+
+  @media (width >= 56rem) {
+    .auth-split .editor-body {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      align-items: stretch;
+    }
+
+    .auth-split .editor-main {
+      display: grid;
+    }
+
+    .auth-split .account-form-area {
+      padding: clamp(1.5rem, 4vw, 3rem);
+      border-radius: var(--radius-lg);
+    }
+  }
+
+  .auth-aside .publish-effects {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    height: 100%;
+    padding: 1.25rem 1.25rem 2rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .auth-aside .publish-effects h2 {
+    font-size: var(--text-h2);
+    letter-spacing: -0.03em;
+  }
+
+  /* The photograph from the home page, above the words. */
+  .auth-art {
+    overflow: hidden;
+    margin-bottom: var(--space-3);
+    border-radius: var(--radius-box);
+  }
+
+  .auth-art img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  @media (width < 56rem) {
+    .auth-art {
+      display: none;
+    }
+  }
+
+  .step-list {
+    display: grid;
+    gap: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: decimal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .event-card,
+    .results,
+    .registration-panel,
+    .question-card {
+      transition: none;
+    }
+  }
+}
+
+/* daisyUI styles buttons and form fields inside the
+   utilities layer, so rules that change their own box
+   sit there too. */
+@layer utilities {
+  /* The bar and the footer start where the page's content
+     starts (main: --page-max wide, gutters px-4,
+     sm:px-5, lg:px-6), so every left edge lines up. Here, not in
+     components, so daisyUI's .navbar padding gives way. */
+  .site-nav,
+  .site-footer {
+    --gutter: 1rem;
+    padding-inline: max(var(--gutter),
+      calc((100% - var(--page-max)) / 2 + var(--gutter)));
+  }
+
+  @media (width >= 40rem) {
+    .site-nav,
+    .site-footer {
+      --gutter: 1.25rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .site-nav,
+    .site-footer {
+      --gutter: 1.5rem;
+    }
+  }
+
+  /* Buttons are pills with no outline: filled for the main
+     action, a quiet tint for the rest. */
+  .btn {
+    min-height: 2.75rem;
+    height: auto;
+    padding-inline: 1.25rem;
+    border-color: transparent;
+    border-radius: 9999px;
+    background-color: var(--fill);
+    box-shadow: none;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--dur-quick) ease,
+      color var(--dur-quick) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+
+  .btn:hover {
+    border-color: transparent;
+    background-color: var(--fill-strong);
+    color: var(--ink);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn-sm {
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-lg {
+    min-height: 3.25rem;
+    padding-inline: 1.625rem;
+    font-size: 1rem;
+  }
+
+  .btn-primary {
+    background-color: var(--action);
+    color: var(--on-action);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--action-strong);
+    color: var(--on-action);
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+  }
+
+  .language-form .btn {
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+  }
+
+  .language-form .btn[aria-current] {
+    background-color: var(--fill);
+  }
+
+  /* Hindi's letters carry marks above and below the line,
+     and joined letters must not be tightened. */
+  :is(h1, h2, h3, h4):lang(hi) {
+    line-height: 1.32;
+    letter-spacing: 0;
+  }
+
+  .hero-title:lang(hi) {
+    font-size: calc(var(--display-xl) * 0.72);
+  }
+
+  .hero-line:lang(hi) {
+    padding-block: 0.25em 0.2em;
+    margin-block: -0.25em -0.2em;
+  }
+
+  .when-tab:lang(hi) {
+    padding-inline: 0.75rem;
+  }
+
+  /* On the dark code block, the button takes its text. */
+  .code-copy .btn {
+    background-color: rgb(255 255 255 / 0.12);
+    color: var(--on-ink);
+  }
+
+  .code-copy .btn:hover {
+    background-color: rgb(255 255 255 / 0.2);
+  }
+
+  .btn-error {
+    background-color: var(--color-error);
+    color: var(--on-action);
+  }
+
+  .btn-error:hover {
+    background-color: var(--danger-strong);
+    color: var(--on-action);
+  }
+
+  .btn-outline.btn-error,
+  .danger-zone .btn:not(.btn-error) {
+    background-color: var(--danger-soft);
+    color: var(--danger-ink);
+  }
+
+  .btn:disabled,
+  .btn[disabled] {
+    opacity: 0.6;
+  }
+
+  .registration-panel h2 {
+    font-size: 1.75rem;
+    font-weight: 500;
+  }
+
+  /* The panel's main action, and the phone bar that leads
+     to it: full width, the one green button. */
+  .registration-panel .btn-primary,
+  .register-jump .btn {
+    width: 100%;
+    min-height: 3.25rem;
+    font-size: 1rem;
+  }
+
+  .register-jump .btn {
+    background-color: var(--action);
+    box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.4);
+    color: var(--on-action);
+  }
+
+  .pagination-list .btn[aria-current="page"] {
+    background-color: var(--action);
+    color: var(--on-action);
+  }
+
+  .alert {
+    border: 0;
+    border-radius: var(--radius-box);
+    box-shadow: none;
+  }
+
+  .alert-success,
+  .alert-info {
+    background-color: var(--action-soft);
+    color: var(--action-strong);
+  }
+
+  .alert-warning {
+    background-color: var(--now-soft);
+    color: var(--warning-ink);
+  }
+
+  .alert-error {
+    background-color: var(--danger-soft);
+    color: var(--danger-ink);
+  }
+
+  .badge {
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+
+  /* A plain badge on white paper needs its own fill, or
+     "Not yet" floats with no edge. Coloured badges keep
+     theirs. */
+  .badge:not([class*="badge-"]) {
+    border-color: var(--line);
+    background-color: var(--surface-sunk);
+  }
+
+  .badge-warning {
+    background-color: var(--now-soft);
+    color: var(--warning-ink);
+  }
+
+  .progress {
+    height: 0.375rem;
+    background-color: var(--line);
+  }
+
+  .progress-primary::-webkit-progress-value {
+    background-color: var(--action);
+  }
+
+  .progress-primary::-moz-progress-bar {
+    background-color: var(--action);
+  }
+
+  /* Form fields: 48 px tall, a 15 px label above, help
+     in the muted colour. */
+  .input,
+  .select,
+  .textarea {
+    min-height: 3rem;
+    border-color: var(--line-strong);
+    border-radius: var(--radius-field);
+    background-color: var(--surface);
+    font-size: 1rem;
+    transition: border-color var(--dur-quick) ease;
+  }
+
+  .input:focus,
+  .input:focus-within,
+  .select:focus,
+  .select:focus-within,
+  .textarea:focus {
+    border-color: var(--action);
+    outline: 2px solid var(--action);
+    outline-offset: 0;
+  }
+
+  .fieldset {
+    gap: 0.375rem;
+  }
+
+  .fieldset-legend {
+    padding-block: 0.25rem 0;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .fieldset .label {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    white-space: normal;
+  }
+
+  .fieldset :is(.input, .select, .checkbox) {
+    --input-color: var(--line-strong);
+  }
+
+  .fieldset [aria-invalid="true"] {
+    --input-color: var(--color-error);
+  }
+
+  .checkbox,
+  .radio {
+    border-color: var(--line-strong);
+  }
+
+  .checkbox:checked,
+  .radio:checked {
+    border-color: var(--action);
+    background-color: var(--action);
+    color: var(--on-action);
+  }
+
+  /* An on-or-off choice in a toolbar is a switch. */
+  .toolbar-check .checkbox {
+    width: 2.75rem;
+    height: 1.625rem;
+    padding: 0.1875rem;
+    border-radius: 9999px;
+    border-color: var(--line-strong);
+    background-color: transparent;
+    transition: background-color var(--dur-ui) ease;
+  }
+
+  .toolbar-check .checkbox::before {
+    width: 1.125rem;
+    height: 100%;
+    border-radius: 9999px;
+    background-color: var(--line-strong);
+    clip-path: none;
+    opacity: 1;
+    rotate: 0deg;
+    transform: none;
+    translate: 0;
+    transition: translate var(--dur-ui) var(--ease-out);
+  }
+
+  .toolbar-check .checkbox:checked {
+    border-color: var(--action);
+    background-color: var(--action);
+  }
+
+  .toolbar-check .checkbox:checked::before {
+    background-color: var(--on-action);
+    translate: 1.125rem;
+  }
+
+  /* Parts of a list to show: chips that fill when on. */
+  .filter-parts label {
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem 0.375rem 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--fill);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-quick) ease;
+  }
+
+  .filter-parts label:has(:checked) {
+    background-color: var(--action-soft);
+    color: var(--action-ink);
+  }
+
+  /* daisyUI's .avatar is a flex box: centre the letters. */
+  .avatar-initials {
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* A checkbox field: the box, then its label, on one
+     line; no tile around it. */
+  .fieldset:has(> input[type="checkbox"]) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.375rem;
+  }
+
+  .fieldset:has(> input[type="checkbox"]) .fieldset-legend {
+    order: 2;
+    padding: 0;
+    font-weight: 500;
+  }
+
+  .fieldset > input[type="checkbox"] {
+    order: 1;
+  }
+
+  .fieldset:has(> input[type="checkbox"]) > :not(
+      input, .fieldset-legend) {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .errorlist {
+    color: var(--color-error);
+    font-size: 0.8125rem;
+  }
+
+  /* While htmx waits (Chapter 45): a spinner, after
+     daisyUI's .loading, and the old results dimmed. */
+  .htmx-indicator {
+    display: none;
+  }
+
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    display: inline-block;
+  }
+
+  .results.htmx-request {
+    opacity: 0.55;
+  }
+
+  /* Search (Chapter 56): matched words are marked in the
+     card titles; close matches follow an empty result. */
+  .event-card-title mark,
+  .event-title mark {
+    padding: 0 0.125rem;
+    border-radius: 0.25rem;
+    background-color: var(--mark);
+    color: inherit;
+  }
+  .close-matches {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .close-matches ul {
+    margin-top: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  /* Chapter 55: tables of numbers. Any table may right-align
+     a column with .num and sort by its headings; the report
+     adds a totals row and a small bar beside each rate. */
+  .table :where(thead) {
+    color: var(--muted);
+  }
+  .table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .table thead a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .table thead a:hover,
+  .table thead a:focus-visible {
+    text-decoration: underline;
+  }
+  .table th[aria-sort] {
+    color: var(--color-primary);
+  }
+  .report-lead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .report-total {
+    background-color: var(--color-base-200);
+    font-weight: 700;
+  }
+  .rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .rate meter {
+    appearance: none;
+    width: 4rem;
+    height: 0.375rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--line);
+  }
+  .rate meter::-webkit-meter-inner-element {
+    display: block;
+  }
+  .rate meter::-webkit-meter-bar {
+    height: 0.375rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--line);
+  }
+  .rate meter::-webkit-meter-optimum-value,
+  .rate meter::-webkit-meter-suboptimum-value,
+  .rate meter::-webkit-meter-even-less-good-value,
+  .rate meter::-moz-meter-bar {
+    border-radius: 9999px;
+    background: var(--action);
+  }
+  .report-small {
+    color: var(--muted);
+    font-style: italic;
+  }
+  /* Chapter 57: when the cached totals were counted. */
+  .report-updated {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .report-terms {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-100);
+  }
+  .report-terms h2 {
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+  .report-terms dl {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+  }
+  .report-terms dt {
+    font-weight: 600;
+  }
+  @media (min-width: 48rem) {
+    .report-terms dl {
+      grid-template-columns: max-content 1fr;
+    }
+  }
+}
+
+/* Moving between pages (docs/design/motion-system.md): the
+   browser fades one page into the next, the bar stays put,
+   and an event's picture grows into its own page. Nothing
+   waits for it, and a browser without it just loads. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+  }
+
+  ::view-transition-group(event-cover) {
+    animation-duration: 420ms;
+    animation-timing-function: var(--ease-out);
+  }
+}

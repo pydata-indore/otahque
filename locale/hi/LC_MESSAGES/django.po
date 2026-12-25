@@ -1,0 +1,1310 @@
+# Hindi for Otahque (Chapter 61): a draft, to be reviewed
+# by a native speaker before it is published.
+msgid ""
+msgstr ""
+"Project-Id-Version: Otahque\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-19 16:45+0530\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Please use a permanent email address."
+msgstr "कृपया कोई स्थायी ईमेल पता इस्तेमाल करें।"
+
+msgid "Shown to other members, and on the pages of events you organize."
+msgstr "दूसरे सदस्यों को, और आपके आयोजित कार्यक्रमों के पेजों पर दिखता है।"
+
+msgid "Shown only to the organizers of events you register for. Without +, read as an Indian number."
+msgstr "केवल उन कार्यक्रमों के आयोजकों को दिखता है जिनके लिए आप पंजीकरण करते हैं। + के बिना, भारतीय नंबर माना जाता है।"
+
+msgid "Display name"
+msgstr "प्रदर्शित नाम"
+
+msgid "Time zone (optional)"
+msgstr "समय क्षेत्र (वैकल्पिक)"
+
+msgid "Preferred language"
+msgstr "पसंदीदा भाषा"
+
+msgid "Used for your emails and for the page you see after signing in."
+msgstr "आपके ईमेल और साइन इन के बाद दिखने वाले पेज के लिए।"
+
+msgid "Phone number (optional)"
+msgstr "फ़ोन नंबर (वैकल्पिक)"
+
+msgid "Company (optional)"
+msgstr "कंपनी (वैकल्पिक)"
+
+msgid "College (optional)"
+msgstr "कॉलेज (वैकल्पिक)"
+
+msgid "Website (optional)"
+msgstr "वेबसाइट (वैकल्पिक)"
+
+msgid "Email me organizers' announcements"
+msgstr "आयोजकों की घोषणाएँ मुझे ईमेल करें"
+
+msgid "Emails about your own places, and changes to their events, are always sent."
+msgstr "आपकी अपनी जगहों के बारे में, और उनके कार्यक्रमों में बदलाव के ईमेल हमेशा भेजे जाते हैं।"
+
+msgid "Your photo"
+msgstr "आपकी फ़ोटो"
+
+msgid "Your photo is shown beside your name on the pages of events you organize, so anyone who can see those pages can see it. Otherwise only you can."
+msgstr "आपकी फ़ोटो आपके आयोजित कार्यक्रमों के पेजों पर आपके नाम के साथ दिखती है, इसलिए जो भी वे पेज देख सकता है, वह इसे भी देख सकता है। बाकी जगह इसे केवल आप देख सकते हैं।"
+
+msgid "Your current photo"
+msgstr "आपकी मौजूदा फ़ोटो"
+
+msgid "No photo yet: your initials are shown instead."
+msgstr "अभी कोई फ़ोटो नहीं: उसकी जगह आपके नाम के आद्याक्षर दिखते हैं।"
+
+msgid "Save photo"
+msgstr "फ़ोटो सहेजें"
+
+msgid "Remove photo"
+msgstr "फ़ोटो हटाएँ"
+
+msgid "Back to your profile"
+msgstr "अपनी प्रोफ़ाइल पर वापस जाएँ"
+
+msgid "Your profile"
+msgstr "आपकी प्रोफ़ाइल"
+
+#, python-format
+msgid "Signed in as %(email)s. Your display name is public on the pages of events you organize."
+msgstr "%(email)s के रूप में साइन इन। आपका प्रदर्शित नाम आपके आयोजित कार्यक्रमों के पेजों पर सार्वजनिक है।"
+
+#, python-format
+msgid "Event times are shown to you in %(zone)s: your profile's zone if you chose one, otherwise your browser's, otherwise UTC."
+msgstr "कार्यक्रमों के समय आपको %(zone)s में दिखाए जाते हैं: अगर आपने प्रोफ़ाइल में समय क्षेत्र चुना है तो वह, नहीं तो आपके ब्राउज़र का, नहीं तो UTC।"
+
+msgid "Change photo"
+msgstr "फ़ोटो बदलें"
+
+msgid "Add a photo"
+msgstr "फ़ोटो जोड़ें"
+
+msgid "Finish your profile"
+msgstr "अपनी प्रोफ़ाइल पूरी करें"
+
+#, python-format
+msgid "Events may ask for these, and yours are empty: %(empty)s. Add them once here, and you will not be asked each time you register."
+msgstr "कार्यक्रम ये बातें पूछ सकते हैं, और आपकी ये खाली हैं: %(empty)s। इन्हें यहाँ एक बार भर दें, फिर हर पंजीकरण पर नहीं पूछा जाएगा।"
+
+msgid "Fill them in"
+msgstr "इन्हें भरें"
+
+msgid "Save profile"
+msgstr "प्रोफ़ाइल सहेजें"
+
+msgid "Account security"
+msgstr "खाते की सुरक्षा"
+
+msgid "Two-factor sign-in:"
+msgstr "दो-चरणीय साइन इन:"
+
+msgid "on,off"
+msgstr "चालू,बंद"
+
+msgid "See every way you sign in"
+msgstr "साइन इन के सभी तरीके देखें"
+
+msgid "phone number"
+msgstr "फ़ोन नंबर"
+
+msgid "company"
+msgstr "कंपनी"
+
+msgid "college"
+msgstr "कॉलेज"
+
+msgid "website"
+msgstr "वेबसाइट"
+
+msgid "Profile saved."
+msgstr "प्रोफ़ाइल सहेजी गई।"
+
+msgid "Photo removed."
+msgstr "फ़ोटो हटाई गई।"
+
+msgid "Photo saved."
+msgstr "फ़ोटो सहेजी गई।"
+
+msgid "English"
+msgstr "अंग्रेज़ी"
+
+msgid "Hindi"
+msgstr "हिन्दी"
+
+#, python-format
+msgid "You have a place: %(event)s"
+msgstr "आपकी जगह पक्की है: %(event)s"
+
+#, python-format
+msgid "You have a place at %(event)s, %(when)s, at %(where)s."
+msgstr "%(event)s में आपकी जगह पक्की है, %(when)s, %(where)s में।"
+
+msgid "If you cannot come, cancel your place on the event page, so someone else can have it."
+msgstr "अगर आप नहीं आ सकते, तो कार्यक्रम के पेज पर अपनी जगह रद्द करें, ताकि वह किसी और को मिल सके।"
+
+#, python-format
+msgid "Place cancelled: %(event)s"
+msgstr "जगह रद्द: %(event)s"
+
+#, python-format
+msgid "Your place at %(event)s is cancelled."
+msgstr "%(event)s में आपकी जगह रद्द हो गई है।"
+
+msgid "If that was a mistake, register again while places are left."
+msgstr "अगर यह गलती से हुआ, तो जगहें बची रहने तक फिर से पंजीकरण करें।"
+
+#, python-format
+msgid "Changed: %(event)s"
+msgstr "बदलाव: %(event)s"
+
+#, python-format
+msgid "%(event)s has changed. It now starts %(when)s, at %(where)s."
+msgstr "%(event)s में बदलाव हुआ है। अब यह %(when)s, %(where)s में शुरू होगा।"
+
+msgid "Your place is kept. If you can no longer come, cancel it on the event page."
+msgstr "आपकी जगह बनी हुई है। अगर अब आप नहीं आ सकते, तो कार्यक्रम के पेज पर उसे रद्द करें।"
+
+#, python-format
+msgid "Cancelled: %(event)s"
+msgstr "रद्द: %(event)s"
+
+#, python-format
+msgid "%(event)s, on %(when)s, is cancelled. The organizers are sorry."
+msgstr "%(when)s को होने वाला %(event)s रद्द हो गया है। आयोजक इसके लिए क्षमा चाहते हैं।"
+
+#, python-format
+msgid "From the organizers: %(event)s"
+msgstr "आयोजकों की ओर से: %(event)s"
+
+#, python-format
+msgid "From the organizers of %(event)s. You can stop announcements on your profile page."
+msgstr "%(event)s के आयोजकों की ओर से। आप अपनी प्रोफ़ाइल के पेज पर घोषणाएँ बंद कर सकते हैं।"
+
+#, python-format
+msgid "A place came up: %(event)s"
+msgstr "एक जगह खाली हुई: %(event)s"
+
+#, python-format
+msgid "A place came up at %(event)s, %(when)s, at %(where)s, and it is yours."
+msgstr "%(event)s में एक जगह खाली हुई, %(when)s, %(where)s में, और वह आपकी है।"
+
+msgid "If you cannot come, cancel it on the event page, so the next person waiting can have it."
+msgstr "अगर आप नहीं आ सकते, तो कार्यक्रम के पेज पर उसे रद्द करें, ताकि प्रतीक्षा में अगले व्यक्ति को मिल सके।"
+
+#, python-format
+msgid "Answer to keep your turn: %(event)s"
+msgstr "अपनी बारी बनाए रखने के लिए जवाब दें: %(event)s"
+
+#, python-format
+msgid "A place came up at %(event)s, but the event now asks something you have not answered, so it went to the next person waiting."
+msgstr "%(event)s में एक जगह खाली हुई, पर कार्यक्रम अब कुछ ऐसा पूछता है जिसका जवाब आपने नहीं दिया, इसलिए वह प्रतीक्षा में अगले व्यक्ति को मिल गई।"
+
+msgid "Answer on the event page to keep your turn."
+msgstr "अपनी बारी बनाए रखने के लिए कार्यक्रम के पेज पर जवाब दें।"
+
+#, python-format
+msgid "No place came up: %(event)s"
+msgstr "कोई जगह खाली नहीं हुई: %(event)s"
+
+#, python-format
+msgid "The waitlist for %(event)s has closed, and no place came up for you."
+msgstr "%(event)s की प्रतीक्षा सूची बंद हो गई है, और आपके लिए कोई जगह खाली नहीं हुई।"
+
+msgid "Registration has ended or the event was cancelled. Thank you for waiting."
+msgstr "पंजीकरण समाप्त हो गया है या कार्यक्रम रद्द हो गया। प्रतीक्षा करने के लिए धन्यवाद।"
+
+#, python-format
+msgid "Reminder: %(event)s is in a week"
+msgstr "याद दिलाना: %(event)s एक सप्ताह में है"
+
+#, python-format
+msgid "Reminder: %(event)s is tomorrow"
+msgstr "याद दिलाना: %(event)s कल है"
+
+#, python-format
+msgid "Reminder: %(event)s is in two hours"
+msgstr "याद दिलाना: %(event)s दो घंटे में है"
+
+#, python-format
+msgid "%(event)s starts %(when)s, at %(where)s."
+msgstr "%(event)s %(when)s, %(where)s में शुरू होगा।"
+
+#, python-format
+msgid "Join online: %(link)s"
+msgstr "ऑनलाइन जुड़ें: %(link)s"
+
+msgid "If you cannot come, cancel your place, so someone else can have it."
+msgstr "अगर आप नहीं आ सकते, तो अपनी जगह रद्द करें, ताकि वह किसी और को मिल सके।"
+
+msgid "Choose a time zone"
+msgstr "समय क्षेत्र चुनें"
+
+msgid "Show"
+msgstr "दिखाएँ"
+
+msgid "All events"
+msgstr "सभी कार्यक्रम"
+
+msgid "Only events with places left"
+msgstr "केवल वे कार्यक्रम जिनमें जगह बची है"
+
+msgid "On now"
+msgstr "अभी चल रहे"
+
+msgid "Upcoming"
+msgstr "आने वाले"
+
+msgid "Past"
+msgstr "बीते हुए"
+
+msgid "This event is not open for registration."
+msgstr "इस कार्यक्रम में पंजीकरण खुला नहीं है।"
+
+msgid "Registration has not opened yet."
+msgstr "पंजीकरण अभी खुला नहीं है।"
+
+msgid "Registration has closed."
+msgstr "पंजीकरण बंद हो गया है।"
+
+msgid "This event is full."
+msgstr "यह कार्यक्रम भर चुका है।"
+
+msgid "You already have a place."
+msgstr "आपकी जगह पहले से पक्की है।"
+
+msgid "Confirm your email address to register."
+msgstr "पंजीकरण के लिए अपने ईमेल पते की पुष्टि करें।"
+
+msgid "This event asks for your phone number."
+msgstr "यह कार्यक्रम आपका फ़ोन नंबर माँगता है।"
+
+msgid "Otahque is busy. Please try again."
+msgstr "Otahque व्यस्त है। कृपया फिर से कोशिश करें।"
+
+msgid "This event asks a few questions first."
+msgstr "यह कार्यक्रम पहले कुछ सवाल पूछता है।"
+
+msgid "You are already on the waitlist."
+msgstr "आप पहले से प्रतीक्षा सूची में हैं।"
+
+msgid "Places are left: register instead."
+msgstr "जगहें बची हैं: इसके बजाय पंजीकरण करें।"
+
+msgid "In person"
+msgstr "प्रत्यक्ष रूप से"
+
+msgid "Online"
+msgstr "ऑनलाइन"
+
+msgid "Hybrid"
+msgstr "हाइब्रिड"
+
+msgid "From the organizers"
+msgstr "आयोजकों की ओर से"
+
+msgid "Cancelled"
+msgstr "रद्द"
+
+msgid "This event is off."
+msgstr "यह कार्यक्रम नहीं होगा।"
+
+#, python-format
+msgid "%(left)s of %(total)s places left"
+msgstr "%(total)s में से %(left)s जगहें बची हैं"
+
+msgid "Live"
+msgstr "लाइव"
+
+msgid "Updating every 30 s"
+msgstr "हर 30 सेकंड में अपडेट हो रहा है"
+
+msgid "Full"
+msgstr "भरा हुआ"
+
+msgid "New from the organizers"
+msgstr "आयोजकों की ओर से नया"
+
+msgid "Organized by"
+msgstr "आयोजक"
+
+msgid "Join online"
+msgstr "ऑनलाइन जुड़ें"
+
+msgid "Add to calendar"
+msgstr "कैलेंडर में जोड़ें"
+
+#, python-format
+msgid "Starts in %(when)s."
+msgstr "%(when)s में शुरू होगा।"
+
+#, python-format
+msgid "Started %(when)s ago."
+msgstr "%(when)s पहले शुरू हुआ।"
+
+msgid "Starts"
+msgstr "शुरू"
+
+msgid "Ends"
+msgstr "समाप्त"
+
+msgid "Where"
+msgstr "कहाँ"
+
+msgid "Format"
+msgstr "प्रारूप"
+
+msgid "Places"
+msgstr "जगहें"
+
+msgid "Photos"
+msgstr "फ़ोटो"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "Welcome to Otahque."
+msgstr "Otahque में आपका स्वागत है।"
+
+msgid "Find a community event and see what it is about."
+msgstr "कोई सामुदायिक कार्यक्रम खोजें और देखें कि वह किस बारे में है।"
+
+msgid "Events"
+msgstr "कार्यक्रम"
+
+msgid "Search events"
+msgstr "कार्यक्रम खोजें"
+
+msgid "Filter"
+msgstr "छाँटें"
+
+#, python-format
+msgid "%(n)s event matches &ldquo;%(words)s&rdquo;."
+msgid_plural "%(n)s events match &ldquo;%(words)s&rdquo;."
+msgstr[0] ""
+"&ldquo;%(words)s&rdquo; से %(n)s कार्यक्रम मिलता है।"
+msgstr[1] ""
+"&ldquo;%(words)s&rdquo; से %(n)s कार्यक्रम मिलते हैं।"
+
+msgid "Clear search"
+msgstr "खोज हटाएँ"
+
+msgid "Showing only events with places left."
+msgstr "केवल वे कार्यक्रम दिख रहे हैं जिनमें जगह बची है।"
+
+msgid "Show all"
+msgstr "सभी दिखाएँ"
+
+msgid "Past events"
+msgstr "बीते कार्यक्रम"
+
+msgid "Happening now"
+msgstr "अभी चल रहा है"
+
+#, python-format
+msgid "No events match &ldquo;%(words)s&rdquo;."
+msgstr "&ldquo;%(words)s&rdquo; से कोई कार्यक्रम नहीं मिला।"
+
+msgid "No events match these filters."
+msgstr "इन शर्तों से कोई कार्यक्रम नहीं मिला।"
+
+msgid "No upcoming events."
+msgstr "कोई आने वाला कार्यक्रम नहीं।"
+
+msgid "Close matches"
+msgstr "मिलते-जुलते नतीजे"
+
+#, python-format
+msgid "Titles with a word like &ldquo;%(words)s&rdquo;:"
+msgstr "&ldquo;%(words)s&rdquo; जैसे शब्द वाले शीर्षक:"
+
+msgid "Your time:"
+msgstr "आपका समय:"
+
+msgid "Registered"
+msgstr "पंजीकृत"
+
+msgid "Yes"
+msgstr "हाँ"
+
+msgid "No"
+msgstr "नहीं"
+
+msgid "Company"
+msgstr "कंपनी"
+
+msgid "College"
+msgstr "कॉलेज"
+
+msgid "Website"
+msgstr "वेबसाइट"
+
+msgid "Phone number"
+msgstr "फ़ोन नंबर"
+
+msgid "Cancel your place"
+msgstr "अपनी जगह रद्द करें"
+
+#, python-format
+msgid "Cancel your place at %(title)s?"
+msgstr "%(title)s में अपनी जगह रद्द करें?"
+
+msgid "This place is already cancelled."
+msgstr "यह जगह पहले ही रद्द हो चुकी है।"
+
+msgid "The event has started, so this place can no longer be cancelled."
+msgstr "कार्यक्रम शुरू हो चुका है, इसलिए यह जगह अब रद्द नहीं हो सकती।"
+
+msgid "Your place is released for someone else. If registration has closed, you cannot take it back."
+msgstr "आपकी जगह किसी और के लिए छोड़ दी जाएगी। अगर पंजीकरण बंद हो चुका है, तो आप उसे वापस नहीं ले सकेंगे।"
+
+msgid "The cancellation deadline has passed, so this counts as a late cancellation."
+msgstr "रद्द करने की अंतिम तिथि निकल चुकी है, इसलिए इसे देर से रद्द करना माना जाएगा।"
+
+msgid "Cancel my place"
+msgstr "मेरी जगह रद्द करें"
+
+msgid "Back to my registrations"
+msgstr "मेरे पंजीकरणों पर वापस जाएँ"
+
+msgid "Keep my place"
+msgstr "मेरी जगह बनाए रखें"
+
+msgid "Check-in code"
+msgstr "चेक-इन कोड"
+
+msgid "Your check-in code"
+msgstr "आपका चेक-इन कोड"
+
+#, python-format
+msgid "Check-in code for %(title)s"
+msgstr "%(title)s का चेक-इन कोड"
+
+msgid "Show this at the door."
+msgstr "इसे प्रवेश पर दिखाएँ।"
+
+msgid "An organizer scans it to check you in. It is not a ticket by itself: it works only for the event's organizers, signed in."
+msgstr "आयोजक इसे स्कैन करके आपका चेक-इन करते हैं। यह अपने आप में टिकट नहीं है: यह केवल साइन इन किए हुए कार्यक्रम के आयोजकों के लिए काम करता है।"
+
+msgid "Shared it by mistake? A new code stops the old one working."
+msgstr "गलती से साझा कर दिया? नया कोड पुराने को बंद कर देता है।"
+
+msgid "Get a new code"
+msgstr "नया कोड लें"
+
+msgid "This place is cancelled, so it has no check-in code."
+msgstr "यह जगह रद्द हो चुकी है, इसलिए इसका कोई चेक-इन कोड नहीं है।"
+
+msgid "Back to the event"
+msgstr "कार्यक्रम पर वापस जाएँ"
+
+msgid "Your details"
+msgstr "आपका विवरण"
+
+#, python-format
+msgid "%(title)s asks for a few details"
+msgstr "%(title)s कुछ विवरण माँगता है"
+
+msgid "Your phone number, company, college, and website are kept on your profile, so you are asked only once. You can change them there."
+msgstr "आपका फ़ोन नंबर, कंपनी, कॉलेज, और वेबसाइट आपकी प्रोफ़ाइल में रखे जाते हैं, इसलिए आपसे केवल एक बार पूछा जाता है। आप इन्हें वहाँ बदल सकते हैं।"
+
+msgid "Save and join the waitlist"
+msgstr "सहेजें और प्रतीक्षा सूची में जुड़ें"
+
+msgid "Save and register"
+msgstr "सहेजें और पंजीकरण करें"
+
+msgid "My registrations"
+msgstr "मेरे पंजीकरण"
+
+msgid "Waiting for a place"
+msgstr "जगह की प्रतीक्षा में"
+
+#, python-format
+msgid "%(turn)s in line"
+msgstr "कतार में %(turn)s"
+
+msgid "Earlier and cancelled"
+msgstr "पहले के और रद्द"
+
+msgid "No places match these filters."
+msgstr "इन शर्तों से कोई जगह नहीं मिली।"
+
+#, python-format
+msgid "No places yet. <a href=\"%(events)s\">Find an event</a>."
+msgstr "अभी कोई जगह नहीं। <a href=\"%(events)s\">कोई कार्यक्रम खोजें</a>।"
+
+msgid "Registration"
+msgstr "पंजीकरण"
+
+msgid "You have a place"
+msgstr "आपकी जगह पक्की है"
+
+#, python-format
+msgid "Registered %(on)s."
+msgstr "%(on)s को पंजीकृत।"
+
+msgid "Show my check-in code"
+msgstr "मेरा चेक-इन कोड दिखाएँ"
+
+msgid "You are on the waitlist. If a place comes up, it is yours, and we email you."
+msgstr "आप प्रतीक्षा सूची में हैं। अगर कोई जगह खाली होती है, तो वह आपकी होगी, और हम आपको ईमेल करेंगे।"
+
+#, python-format
+msgid "This event now asks something you have not answered, so a place went to the next person. <a href=\"%(more)s\">Answer it</a> to keep your turn."
+msgstr "यह कार्यक्रम अब कुछ ऐसा पूछता है जिसका जवाब आपने नहीं दिया, इसलिए एक जगह अगले व्यक्ति को मिल गई। अपनी बारी बनाए रखने के लिए <a href=\"%(more)s\">जवाब दें</a>।"
+
+msgid "Leave the waitlist"
+msgstr "प्रतीक्षा सूची छोड़ें"
+
+msgid "This event is full. Join the waitlist: if someone cancels, the first person waiting gets the place."
+msgstr "यह कार्यक्रम भर चुका है। प्रतीक्षा सूची में जुड़ें: अगर कोई रद्द करता है, तो प्रतीक्षा में पहले व्यक्ति को जगह मिलती है।"
+
+msgid "Join the waitlist"
+msgstr "प्रतीक्षा सूची में जुड़ें"
+
+msgid "You cannot register now"
+msgstr "आप अभी पंजीकरण नहीं कर सकते"
+
+#, python-format
+msgid "<a href=\"%(confirm)s\">Confirm your email address</a>, then come back."
+msgstr "<a href=\"%(confirm)s\">अपने ईमेल पते की पुष्टि करें</a>, फिर वापस आएँ।"
+
+msgid "Sign in to register"
+msgstr "पंजीकरण के लिए साइन इन करें"
+
+msgid "Register"
+msgstr "पंजीकरण करें"
+
+msgid "Event cancelled"
+msgstr "कार्यक्रम रद्द"
+
+msgid "Cancelled late"
+msgstr "देर से रद्द"
+
+msgid "Change my answers"
+msgstr "मेरे जवाब बदलें"
+
+msgid "Registering shares your name, email address, and phone number with this event's organizers, and your answers to its questions."
+msgstr "पंजीकरण करने पर आपका नाम, ईमेल पता, और फ़ोन नंबर, और इसके सवालों के आपके जवाब, इस कार्यक्रम के आयोजकों के साथ साझा होते हैं।"
+
+msgid "You have a place."
+msgstr "आपकी जगह पक्की है।"
+
+msgid "This place was already cancelled."
+msgstr "यह जगह पहले ही रद्द हो चुकी थी।"
+
+msgid "Place cancelled. It counts as a late cancellation."
+msgstr "जगह रद्द हो गई। इसे देर से रद्द करना माना जाएगा।"
+
+msgid "Place cancelled."
+msgstr "जगह रद्द हो गई।"
+
+msgid "The event has started, so answers can no longer change."
+msgstr "कार्यक्रम शुरू हो चुका है, इसलिए जवाब अब नहीं बदल सकते।"
+
+msgid "Answers saved."
+msgstr "जवाब सहेजे गए।"
+
+#, python-format
+msgid "You are on the waitlist, %(turn)s in line."
+msgstr "आप प्रतीक्षा सूची में हैं, कतार में %(turn)s।"
+
+msgid "Answers saved. You keep your turn."
+msgstr "जवाब सहेजे गए। आपकी बारी बनी हुई है।"
+
+msgid "You left the waitlist."
+msgstr "आपने प्रतीक्षा सूची छोड़ दी।"
+
+msgid "You were no longer waiting."
+msgstr "आप पहले से प्रतीक्षा में नहीं थे।"
+
+msgid "Here is your new code. The old one no longer works."
+msgstr "यह आपका नया कोड है। पुराना अब काम नहीं करता।"
+
+msgid "Bad request"
+msgstr "गलत अनुरोध"
+
+#, python-format
+msgid "%(site_name)s could not read this request"
+msgstr "%(site_name)s यह अनुरोध नहीं पढ़ सका"
+
+#, python-format
+msgid "The address, or something your browser sent with it, was not one %(site_name)s accepts. Nothing was changed."
+msgstr "पता, या उसके साथ आपके ब्राउज़र ने जो भेजा, उसे %(site_name)s स्वीकार नहीं करता। कुछ भी बदला नहीं गया।"
+
+msgid "Go to the home page"
+msgstr "मुख्य पेज पर जाएँ"
+
+msgid "Reference:"
+msgstr "संदर्भ:"
+
+msgid "Not allowed"
+msgstr "अनुमति नहीं"
+
+msgid "You cannot open this page"
+msgstr "आप यह पेज नहीं खोल सकते"
+
+msgid "Your account does not have access to it. If you think it should, ask the event's organizer or write to us."
+msgstr "आपके खाते को इसकी पहुँच नहीं है। अगर आपको लगता है कि होनी चाहिए, तो कार्यक्रम के आयोजक से पूछें या हमें लिखें।"
+
+msgid "Form expired"
+msgstr "फ़ॉर्म की समय-सीमा खत्म"
+
+msgid "This form has expired"
+msgstr "इस फ़ॉर्म की समय-सीमा खत्म हो गई है"
+
+msgid "Nothing was saved. Reload the page with the form, then send it again. If this keeps happening, check that your browser accepts cookies from this site."
+msgstr "कुछ भी सहेजा नहीं गया। फ़ॉर्म वाला पेज फिर से लोड करें, फिर दोबारा भेजें। अगर ऐसा बार-बार हो, तो जाँचें कि आपका ब्राउज़र इस साइट की कुकीज़ स्वीकार करता है।"
+
+msgid "Shown only while developing:"
+msgstr "केवल विकास के दौरान दिखाया जाता है:"
+
+msgid "Open the form again"
+msgstr "फ़ॉर्म फिर से खोलें"
+
+msgid "Go to the events"
+msgstr "कार्यक्रमों पर जाएँ"
+
+msgid "Not found"
+msgstr "नहीं मिला"
+
+msgid "This page is not here"
+msgstr "यह पेज यहाँ नहीं है"
+
+msgid "The address may be mistyped, or the event may have been removed."
+msgstr "हो सकता है पता गलत लिखा गया हो, या कार्यक्रम हटा दिया गया हो।"
+
+msgid "Something went wrong"
+msgstr "कुछ गड़बड़ हो गई"
+
+#, python-format
+msgid "%(site_name)s could not finish this page. Nothing you did caused it. Please try again in a minute."
+msgstr "%(site_name)s यह पेज पूरा नहीं कर सका। यह आपकी किसी गलती से नहीं हुआ। कृपया एक मिनट बाद फिर से कोशिश करें।"
+
+#, python-format
+msgid "If it happens again, write to <a href=\"mailto:%(email)s\">%(email)s</a> and quote this reference:"
+msgstr "अगर फिर से हो, तो <a href=\"mailto:%(email)s\">%(email)s</a> पर लिखें और यह संदर्भ बताएँ:"
+
+msgid "Busy"
+msgstr "व्यस्त"
+
+#, python-format
+msgid "%(site_name)s is busy"
+msgstr "%(site_name)s व्यस्त है"
+
+#, python-format
+msgid "%(site_name)s could not finish this just now. Nothing was lost: no change was made."
+msgstr "%(site_name)s इसे अभी पूरा नहीं कर सका। कुछ भी खोया नहीं: कोई बदलाव नहीं हुआ।"
+
+msgid "Please wait a minute, then try again."
+msgstr "कृपया एक मिनट रुकें, फिर से कोशिश करें।"
+
+msgid "Try again"
+msgstr "फिर से कोशिश करें"
+
+msgid "Check your email"
+msgstr "अपना ईमेल देखें"
+
+msgid "We have sent a message to the address you gave. Open the link in it to confirm the address, then sign in."
+msgstr "हमने आपके दिए पते पर एक संदेश भेजा है। पते की पुष्टि के लिए उसमें दिया लिंक खोलें, फिर साइन इन करें।"
+
+msgid "Done"
+msgstr "हो गया"
+
+msgid "Your details are saved."
+msgstr "आपका विवरण सहेजा गया है।"
+
+msgid "Next"
+msgstr "आगे"
+
+msgid "Open the link in our email."
+msgstr "हमारे ईमेल में दिया लिंक खोलें।"
+
+msgid "Then"
+msgstr "फिर"
+
+msgid "Sign in."
+msgstr "साइन इन करें।"
+
+msgid "No email after a few minutes? Look in your spam folder. Signing in again sends a new link."
+msgstr "कुछ मिनटों में ईमेल नहीं आया? अपना स्पैम फ़ोल्डर देखें। फिर से साइन इन करने पर नया लिंक भेजा जाता है।"
+
+msgid "Go to sign in"
+msgstr "साइन इन पर जाएँ"
+
+msgid "Your Otahque account"
+msgstr "आपका Otahque खाता"
+
+msgid "One account for every event: register, see your places under My registrations, and, if you organize, manage your events."
+msgstr "हर कार्यक्रम के लिए एक खाता: पंजीकरण करें, मेरे पंजीकरण में अपनी जगहें देखें, और अगर आप आयोजक हैं, तो अपने कार्यक्रम संभालें।"
+
+msgid "Two-factor sign-in asks for a code from an app on your phone after your password. Turn it on from your profile."
+msgstr "दो-चरणीय साइन इन आपके पासवर्ड के बाद आपके फ़ोन के एक ऐप से कोड माँगता है। इसे अपनी प्रोफ़ाइल से चालू करें।"
+
+msgid "Skip to the main content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+msgid "Dashboard"
+msgstr "डैशबोर्ड"
+
+msgid "Your upcoming places"
+msgstr "आपकी आने वाली जगहें"
+
+msgid "See all places"
+msgstr "सभी जगहें देखें"
+
+msgid "You have no upcoming places."
+msgstr "आपकी कोई आने वाली जगह नहीं है।"
+
+msgid "Events you organize"
+msgstr "आप जो कार्यक्रम आयोजित करते हैं"
+
+msgid "See all events you organize"
+msgstr "आपके आयोजित सभी कार्यक्रम देखें"
+
+msgid "You do not organize any events yet."
+msgstr "आप अभी तक कोई कार्यक्रम आयोजित नहीं करते।"
+
+msgid "Recent announcements"
+msgstr "हाल की सूचनाएँ"
+
+msgid "No announcements yet."
+msgstr "अभी तक कोई सूचना नहीं है।"
+
+msgid "Correct these to save"
+msgstr "सहेजने के लिए इन्हें ठीक करें"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "Pages"
+msgstr "पेज"
+
+msgid "Previous"
+msgstr "पिछला"
+
+#, python-format
+msgid "Page %(number)s"
+msgstr "पेज %(number)s"
+
+#, python-format
+msgid "Need help? Write to <a href=\"mailto:%(email)s\">%(email)s</a>."
+msgstr "मदद चाहिए? <a href=\"mailto:%(email)s\">%(email)s</a> पर लिखें।"
+
+msgid "For developers"
+msgstr "डेवलपरों के लिए"
+
+msgid "Reference"
+msgstr "संदर्भ"
+
+msgid "Site"
+msgstr "साइट"
+
+msgid "Home"
+msgstr "मुख्य पेज"
+
+msgid "My events"
+msgstr "मेरे कार्यक्रम"
+
+msgid "Reports"
+msgstr "रिपोर्ट"
+
+msgid "New event"
+msgstr "नया कार्यक्रम"
+
+msgid "Organizer access"
+msgstr "आयोजक पहुँच"
+
+msgid "Webhooks"
+msgstr "वेबहुक"
+
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+msgid "Sign out"
+msgstr "साइन आउट"
+
+msgid "Sign in"
+msgstr "साइन इन"
+
+msgid "Sign up"
+msgstr "साइन अप"
+
+#, python-format
+msgid ""
+"If you write to <a href=\"mailto:%(email)s\">%(email)s</a>, "
+"quote this reference:"
+msgstr ""
+"अगर आप <a href=\"mailto:%(email)s\">%(email)s</a> पर लिखें, "
+"तो यह संदर्भ बताएँ:"
+
+msgid "Otahque helps volunteer-led communities publish events, take registrations, and welcome people at the door."
+msgstr "Otahque स्वयंसेवकों द्वारा चलाए जाने वाले समुदायों को कार्यक्रम प्रकाशित करने, पंजीकरण लेने और दरवाज़े पर लोगों का स्वागत करने में मदद करता है।"
+
+msgid "Community events, free to join"
+msgstr "सामुदायिक कार्यक्रम, निःशुल्क"
+
+msgid "Good things"
+msgstr "अच्छी बातें"
+
+msgid "happen when"
+msgstr "तब होती हैं"
+
+msgid "people come"
+msgstr "जब लोग"
+
+msgid "together."
+msgstr "साथ आते हैं।"
+
+msgid "Discover meaningful gatherings, bring your community together, and make every event count."
+msgstr "सार्थक आयोजन खोजें, अपने समुदाय को साथ लाएँ और हर कार्यक्रम को सफल बनाएँ।"
+
+msgid "Explore events"
+msgstr "कार्यक्रम देखें"
+
+msgid "How Otahque works"
+msgstr "Otahque कैसे काम करता है"
+
+msgid "Find a community event and save your place."
+msgstr "कोई सामुदायिक कार्यक्रम खोजें और अपनी जगह पक्की करें।"
+
+msgid "Volunteer-run communities publish their meetups, workshops, and picnics on Otahque. Register in a minute; on the day, show your code at the door."
+msgstr "स्वयंसेवकों के समुदाय अपनी बैठकें, कार्यशालाएँ और पिकनिक Otahque पर प्रकाशित करते हैं। एक मिनट में पंजीकरण करें; उस दिन दरवाज़े पर अपना कोड दिखाएँ।"
+
+msgid "Search by title or place…"
+msgstr "शीर्षक या स्थान से खोजें…"
+
+msgid "Coming up"
+msgstr "आने वाले"
+
+msgid "See all events"
+msgstr "सभी कार्यक्रम देखें"
+
+msgid "No upcoming events yet"
+msgstr "अभी कोई आगामी कार्यक्रम नहीं है"
+
+msgid "Check back soon, or"
+msgstr "जल्द फिर देखें, या"
+
+msgid "Browse all events"
+msgstr "सभी कार्यक्रम देखें"
+
+msgid ", including ones that have ended."
+msgstr ", समाप्त हो चुके कार्यक्रमों सहित।"
+
+msgid "Communities are made by the people who show up."
+msgstr "समुदाय उन लोगों से बनते हैं जो आते हैं।"
+
+msgid "Otahque is for the volunteers behind meetups, workshops, and study groups: the people who book the room, welcome the newcomers, and stay to stack the chairs."
+msgstr "Otahque बैठकों, कार्यशालाओं और अध्ययन समूहों के पीछे के स्वयंसेवकों के लिए है: वे लोग जो कमरा बुक करते हैं, नए लोगों का स्वागत करते हैं और अंत में कुर्सियाँ समेटते हैं।"
+
+msgid "There is no ticket price and no payment step. A place is kept for whoever registers."
+msgstr "न कोई टिकट शुल्क है, न भुगतान। जो पंजीकरण करता है, उसकी जगह रखी जाती है।"
+
+msgid "Open to everyone"
+msgstr "सबके लिए खुला"
+
+msgid "Anyone can browse and search events without an account."
+msgstr "कोई भी बिना खाते के कार्यक्रम देख और खोज सकता है।"
+
+msgid "Fair when it is full"
+msgstr "भर जाने पर भी निष्पक्ष"
+
+msgid "A waitlist offers a freed place to the next person in line."
+msgstr "खाली हुई जगह प्रतीक्षा सूची के अगले व्यक्ति को दी जाती है।"
+
+msgid "Careful with people's details"
+msgstr "लोगों की जानकारी का ध्यान"
+
+msgid "Only an event's own organizers see who is coming."
+msgstr "कौन आ रहा है, यह केवल कार्यक्रम के आयोजक देखते हैं।"
+
+msgid "Find your next gathering."
+msgstr "अपना अगला आयोजन खोजें।"
+
+msgid "Meetups, workshops, and socials near you or online."
+msgstr "आपके आस-पास या ऑनलाइन बैठकें, कार्यशालाएँ और मेल-जोल।"
+
+msgid "For organizers"
+msgstr "आयोजकों के लिए"
+
+msgid "Publish an event, take registrations with a waitlist, and check people in at the door from a phone. A site administrator gives organizer access."
+msgstr "कार्यक्रम प्रकाशित करें, प्रतीक्षा सूची के साथ पंजीकरण लें और फ़ोन से दरवाज़े पर लोगों की उपस्थिति दर्ज करें। आयोजक की अनुमति साइट प्रशासक देता है।"
+
+msgid "How organizer access works"
+msgstr "आयोजक की अनुमति कैसे मिलती है"
+
+msgid "Sign in to organize"
+msgstr "आयोजन के लिए साइन इन करें"
+
+msgid "Next event"
+msgstr "अगला कार्यक्रम"
+
+msgid "When"
+msgstr "कब"
+
+msgid "View event"
+msgstr "कार्यक्रम देखें"
+
+msgid "Ended"
+msgstr "समाप्त"
+
+msgid "One connected workflow"
+msgstr "एक जुड़ी हुई प्रक्रिया"
+
+msgid "From the first listing to the last person through the door, each step happens in the same place."
+msgstr "पहली सूचना से लेकर आख़िरी व्यक्ति के आने तक, हर कदम एक ही जगह होता है।"
+
+msgid "Discover"
+msgstr "खोजें"
+
+msgid "Search events by title or place, choose in person or online, and see how many places are left before you decide."
+msgstr "शीर्षक या स्थान से कार्यक्रम खोजें, आमने-सामने या ऑनलाइन चुनें, और तय करने से पहले देखें कि कितनी जगहें बची हैं।"
+
+msgid "Organize"
+msgstr "आयोजन करें"
+
+msgid "Draft an event, work through the publish checklist, ask your own registration questions, and keep a waitlist when places run out."
+msgstr "कार्यक्रम का मसौदा बनाएँ, प्रकाशन सूची पूरी करें, अपने पंजीकरण प्रश्न पूछें और जगह भर जाने पर प्रतीक्षा सूची रखें।"
+
+msgid "Welcome"
+msgstr "स्वागत करें"
+
+msgid "Every member gets a check-in code. On the day, organizers check people in from a phone while place counts update live."
+msgstr "हर सदस्य को चेक-इन कोड मिलता है। उस दिन आयोजक फ़ोन से उपस्थिति दर्ज करते हैं और जगहों की गिनती तुरंत बदलती है।"
+
+msgid "What is on, soonest first; open one to see where it is and save your place."
+msgstr "क्या हो रहा है, सबसे निकट वाला पहले; स्थान देखने और जगह पक्की करने के लिए कोई एक खोलें।"
+
+msgid "Search: python, -online"
+msgstr "खोजें: python, -online"
+
+msgid "Has places left"
+msgstr "जगह बची है"
+
+msgid "Search"
+msgstr "खोजें"
+
+msgid "Filters"
+msgstr "फ़िल्टर"
+
+msgid "Remove this filter"
+msgstr "यह फ़िल्टर हटाएँ"
+
+msgid "Clear all"
+msgstr "सब हटाएँ"
+
+msgid "Showing only upcoming events with places left."
+msgstr "केवल आगामी कार्यक्रम दिख रहे हैं जिनमें जगह बची है।"
+
+msgid "Clear filters"
+msgstr "फ़िल्टर हटाएँ"
+
+msgid "New events appear here when organizers publish them."
+msgstr "आयोजक के प्रकाशित करने पर नए कार्यक्रम यहाँ दिखते हैं।"
+
+msgid "Ready to publish."
+msgstr "प्रकाशन के लिए तैयार।"
+
+msgid "Back to the editor"
+msgstr "संपादक पर लौटें"
+
+msgid "The details"
+msgstr "विवरण"
+
+msgid "About this event"
+msgstr "इस कार्यक्रम के बारे में"
+
+msgid "Go to registration"
+msgstr "पंजीकरण पर जाएँ"
+
+msgid "Organizer tools"
+msgstr "आयोजक के साधन"
+
+msgid "Edit event"
+msgstr "कार्यक्रम बदलें"
+
+msgid "Copy as a new draft"
+msgstr "नए मसौदे के रूप में कॉपी करें"
+
+msgid "Cover and photos"
+msgstr "आवरण और तस्वीरें"
+
+msgid "Announcements"
+msgstr "घोषणाएँ"
+
+msgid "Check-in"
+msgstr "चेक-इन"
+
+msgid "Delete draft"
+msgstr "मसौदा हटाएँ"
+
+msgid "Publish"
+msgstr "प्रकाशित करें"
+
+msgid "Cancel event"
+msgstr "कार्यक्रम रद्द करें"
+
+msgid "Cancelling cannot be undone. Members keep their places."
+msgstr "रद्द करना वापस नहीं हो सकता। सदस्यों की जगहें बनी रहती हैं।"
+
+msgid "Your places, the code to show at the door, and the events you are waiting for."
+msgstr "आपकी जगहें, दरवाज़े पर दिखाने का कोड और वे कार्यक्रम जिनकी आप प्रतीक्षा में हैं।"
+
+msgid "No places yet."
+msgstr "अभी कोई जगह नहीं।"
+
+msgid "Find an event"
+msgstr "कोई कार्यक्रम खोजें"
+
+msgid "This event has been cancelled. Registration is closed."
+msgstr "यह कार्यक्रम रद्द कर दिया गया है। पंजीकरण बंद है।"
+
+msgid "Your place remains in"
+msgstr "आपकी जगह यहाँ दर्ज है:"
+
+msgid "Attendee list"
+msgstr "भागीदारों की सूची"
+
+msgid "About this code"
+msgstr "इस कोड के बारे में"
+
+msgid "At the door"
+msgstr "दरवाज़े पर"
+
+msgid "Registering shares your name, email address, and phone number with this event's organizers. If the event asks for your company, college, or website, or asks its own questions, they see those answers too."
+msgstr "पंजीकरण करने पर आपका नाम, ईमेल पता और फ़ोन नंबर इस कार्यक्रम के आयोजकों के साथ साझा होता है। यदि कार्यक्रम आपकी कंपनी, कॉलेज या वेबसाइट पूछता है, या अपने प्रश्न पूछता है, तो वे उत्तर भी उन्हें दिखते हैं।"
+
+msgid "Confirm your email address first, from"
+msgstr "पहले अपना ईमेल पता पुष्ट करें, यहाँ से:"
+
+msgid "Email addresses"
+msgstr "ईमेल पते"
+
+msgid "Your community, all in one place"
+msgstr "आपका पूरा समुदाय, एक जगह"
+
+msgid "Save your place at the events you care about."
+msgstr "अपने पसंद के कार्यक्रमों में जगह पक्की करें।"
+
+msgid "Keep your event details and registrations together."
+msgstr "कार्यक्रम का विवरण और पंजीकरण एक साथ रखें।"
+
+msgid "event"
+msgstr "कार्यक्रम"
+
+msgid "events"
+msgstr "कार्यक्रम"
+
+#, python-format
+msgid "Showing 1 %(one)s"
+msgstr "1 %(one)s दिख रहा है"
+
+#, python-format
+msgid "Showing %(a)s–%(b)s of %(total)s %(many)s"
+msgstr "%(total)s में से %(a)s–%(b)s %(many)s दिख रहे हैं"
+
+msgid "All"
+msgstr "सभी"
+
+msgid "waitlist entry"
+msgstr "प्रतीक्षा सूची प्रविष्टि"
+
+msgid "place"
+msgstr "जगह"
+
+msgid "places"
+msgstr "जगहें"
+
+msgid "Footer"
+msgstr "पाद-लेख"
+
+msgid "Explore"
+msgstr "देखें"
+
+msgid "About"
+msgstr "परिचय"
+
+msgid "Your account"
+msgstr "आपका खाता"
+
+msgid "Help"
+msgstr "सहायता"
+
+msgid "Email support"
+msgstr "सहायता को ईमेल करें"
+
+msgid "Dark theme"
+msgstr "गहरा रंग"
+
+msgid "Community events, organized by the volunteers who host them and open to everyone who comes."
+msgstr "सामुदायिक कार्यक्रम, जिन्हें मेज़बानी करने वाले स्वयंसेवक आयोजित करते हैं और जो हर आने वाले के लिए खुले हैं।"
+
+msgid "Menu"
+msgstr "मेनू"
+
+msgid "Updates live"
+msgstr "तुरंत अपडेट"
+
+msgid "Photo"
+msgstr "तस्वीर"
+
+msgid "Email"
+msgstr "ईमेल"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Two-factor"
+msgstr "दो-चरणीय"
+
+msgid "Connections"
+msgstr "जुड़े खाते"
+
+msgid "API tokens"
+msgstr "API टोकन"
+
+msgid "Google and GitHub sign-in aren't set up on this server."
+msgstr "इस सर्वर पर Google और GitHub साइन इन चालू नहीं है।"
+
+msgid "How to turn them on"
+msgstr "इन्हें कैसे चालू करें"
+
+# The home page and footer of the December 2026 design.
+msgid "Find your people."
+msgstr "अपने लोगों से मिलें।"
+
+msgid "Save your place."
+msgstr "अपनी जगह पक्की करें।"
+
+msgid "Find a community event and save your place in a minute. Volunteers host, everyone is welcome, and there is nothing to pay."
+msgstr "कोई सामुदायिक कार्यक्रम चुनें और एक मिनट में अपनी जगह पक्की करें। मेज़बान स्वयंसेवक हैं, सबका स्वागत है, और कोई शुल्क नहीं है।"
+
+msgid "Title or place"
+msgstr "शीर्षक या स्थान"
+
+msgid "Also coming up"
+msgstr "ये भी आने वाले हैं"
+
+msgid "Good to know"
+msgstr "जानने लायक बातें"
+
+msgid "Do I need an account?"
+msgstr "क्या मुझे खाता चाहिए?"
+
+msgid "Not to browse or search. You need one to register, so your place and your check-in code are kept for you."
+msgstr "देखने या खोजने के लिए नहीं। पंजीकरण के लिए चाहिए, ताकि आपकी जगह और आपका चेक-इन कोड आपके लिए सुरक्षित रहें।"
+
+msgid "What does it cost?"
+msgstr "इसका शुल्क कितना है?"
+
+msgid "Nothing. There is no ticket price and no payment step. A place is kept for whoever registers."
+msgstr "कुछ नहीं। न टिकट का दाम है, न भुगतान का कोई चरण। जो पंजीकरण करता है, जगह उसी के लिए रखी जाती है।"
+
+msgid "What if an event is full?"
+msgstr "अगर कार्यक्रम भर गया हो तो?"
+
+msgid "Join the waitlist. If someone cancels, the first person waiting gets the place, and we email them."
+msgstr "प्रतीक्षा सूची में शामिल हों। कोई रद्द करे, तो जगह सबसे पहले प्रतीक्षा कर रहे व्यक्ति को मिलती है और हम उन्हें ईमेल करते हैं।"
+
+msgid "Who can see that I am coming?"
+msgstr "कौन देख सकता है कि मैं आ रहा/रही हूँ?"
+
+msgid "From the first listing to the last hello."
+msgstr "पहली सूचना से आख़िरी नमस्ते तक।"
+
+msgid "Finding an event, running one, and welcoming people in all happen in the same place."
+msgstr "कार्यक्रम खोजना, उसे चलाना और लोगों का स्वागत करना, सब एक ही जगह होता है।"
+
+msgid "Find something good"
+msgstr "कुछ अच्छा खोजें"
+
+msgid "Search by title or place, choose in person or online, and see how many places are left before you decide."
+msgstr "शीर्षक या स्थान से खोजें, प्रत्यक्ष या ऑनलाइन चुनें, और तय करने से पहले देखें कि कितनी जगहें बची हैं।"
+
+msgid "Python study group"
+msgstr "पायथन अध्ययन समूह"
+
+msgid "Thursday evening, town library"
+msgstr "गुरुवार शाम, नगर पुस्तकालय"
+
+msgid "6 left"
+msgstr "6 बची हैं"
+
+msgid "First steps in Python"
+msgstr "पायथन की शुरुआत"
+
+msgid "Saturday morning, online"
+msgstr "शनिवार सुबह, ऑनलाइन"
+
+msgid "14 left"
+msgstr "14 बची हैं"
+
+msgid "Organize without the chasing"
+msgstr "बिना भागदौड़ के आयोजन करें"
+
+msgid "Description added"
+msgstr "विवरण जोड़ा गया"
+
+msgid "Closing time set"
+msgstr "बंद होने का समय तय"
+
+msgid "Organizer added"
+msgstr "आयोजक जोड़ा गया"
+
+msgid "Welcome people in"
+msgstr "लोगों का स्वागत करें"
+
+msgid "Every member gets a check-in code. On the day, organizers check people in from a phone while the counts update live."
+msgstr "हर सदस्य को चेक-इन कोड मिलता है। कार्यक्रम के दिन आयोजक फ़ोन से लोगों की उपस्थिति दर्ज करते हैं और गिनती साथ-साथ बदलती रहती है।"
+
+msgid "Garden lunch"
+msgstr "बगीचे में दोपहर का भोजन"
+
+msgid "One place, held for you"
+msgstr "एक जगह, आपके लिए सुरक्षित"
+
+msgid "Checked in"
+msgstr "उपस्थिति दर्ज"
+
+msgid "Theme"
+msgstr "थीम"
+
+msgid "Light"
+msgstr "हल्का"
+
+msgid "Dark"
+msgstr "गहरा"
+
+msgid "System"
+msgstr "सिस्टम"
+
+msgid "python"
+msgstr "पायथन"
+
+msgid "Any format"
+msgstr "कोई भी प्रकार"
+
+msgid "Your next places, the events you run, and news from both."
+msgstr "आपकी अगली जगहें, आपके आयोजित कार्यक्रम, और दोनों की खबरें।"
+
+msgid "No upcoming events to run."
+msgstr "आयोजित करने के लिए कोई आगामी कार्यक्रम नहीं है।"
+
+msgid "Draft"
+msgstr "मसौदा"
+
+msgid "Published"
+msgstr "प्रकाशित"
+
+msgid "Only members with a place, and the organizers, see this link."
+msgstr "यह लिंक केवल जगह वाले सदस्यों और आयोजकों को दिखता है।"

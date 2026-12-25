@@ -9,13 +9,14 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .images import cleaned_image
 from .models import (
     CAPACITY_MESSAGE, REMINDER_CHOICES, Announcement, Event,
 )
 
-ZONE_CHOICES = [('', 'Choose a time zone')] + [
+ZONE_CHOICES = [('', _('Choose a time zone'))] + [
     (name, name) for name in sorted(available_timezones())
 ]
 
@@ -30,7 +31,7 @@ TIMES = ['starts_at', 'ends_at', 'registration_opens_at',
 SECTIONS = [
     ('about', 'About the event',
      ['title', 'capacity', 'format', 'location',
-      'description']),
+      'meeting_url', 'description']),
     ('when', 'When',
      ['timezone', 'confirm_zone', 'starts_at', 'ends_at']),
     ('registration', 'Registration',
@@ -127,7 +128,7 @@ class EventForm(UtcCleaning, forms.ModelForm):
         model = Event
         fields = ['title', 'description', 'timezone',
                   'starts_at', 'ends_at', 'format',
-                  'location',
+                  'location', 'meeting_url',
                   'capacity', 'registration_opens_at',
                   'registration_closes_at',
                   'cancellation_deadline', 'phone_required',
@@ -366,7 +367,7 @@ class PartsForm(forms.Form):
     """
 
     show = forms.MultipleChoiceField(
-        label='Show', required=False,
+        label=_('Show'), required=False,
         widget=forms.CheckboxSelectMultiple,
     )
 
@@ -392,24 +393,24 @@ class EventFilterForm(PartsForm):
     """
 
     places = forms.ChoiceField(
-        choices=[('0', 'All events'),
-                 ('1', 'Only events with places left')],
+        choices=[('0', _('All events')),
+                 ('1', _('Only events with places left'))],
         required=False,
     )
     q = forms.CharField(label='Search', max_length=100,
                         required=False)
     format = forms.ChoiceField(
         label='Format', required=False,
-        choices=[('', 'Any format'), *Event.Format.choices],
+        choices=[('', _('Any format')), *Event.Format.choices],
     )
 
     def __init__(self, *args, **kwargs):
         """Name the event list's parts."""
         super().__init__(*args, **kwargs)
         self.fields['show'].choices = [
-            ('ongoing', 'On now'),
-            ('upcoming', 'Upcoming'),
-            ('past', 'Past'),
+            ('ongoing', _('On now')),
+            ('upcoming', _('Upcoming')),
+            ('past', _('Past')),
         ]
 
     def chosen(self, name):

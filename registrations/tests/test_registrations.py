@@ -27,7 +27,7 @@ from events.models import (
 )
 from config.helpers import SAI_PASSWORD as PASSWORD
 from config.helpers import (
-    admin_url, as_sent, in_group, outcome,
+    admin_url, as_sent, in_group, outcome, staff_sign_in,
 )
 from registrations.models import Registration
 
@@ -188,7 +188,7 @@ class RegistrationAdminTests(TestCase):
                 )
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
 
     def test_history_is_view_only(self):
         place = Registration.objects.first()
@@ -209,7 +209,8 @@ class RegistrationAdminTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_list_runs_a_fixed_number_of_queries(self):
-        with self.assertNumQueries(6):
+        # One is the staff gate's authenticator (Chapter 59).
+        with self.assertNumQueries(7):
             self.client.get(
                 admin_url(Registration, 'changelist')
             )
@@ -949,6 +950,12 @@ class RaceTests(TransactionTestCase):
     PostgreSQL only. Each test commits its rows, so other
     threads see them, and the tables are emptied after it.
     """
+
+    # Put back the rows migrations made, as every class that
+    # commits does. If one leaves this out, Django makes the
+    # rows again under new ids, and the next class to put
+    # them back in the same process fails (Chapter 58).
+    serialized_rollback = True
 
     def setUp(self):
         self.event = soon(capacity=1)

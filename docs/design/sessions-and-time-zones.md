@@ -59,7 +59,7 @@ during a key change. Nothing is encrypted.
 
 ## Open
 
-- Secure cookie settings: Chapter 63.
+- Secure cookie settings: Chapter 64.
 - Session timeouts and SameSite review: Chapter 59.
 - Tokens for outside clients: Chapter 50.
 - The zone cookie in a consent notice: a later chapter.

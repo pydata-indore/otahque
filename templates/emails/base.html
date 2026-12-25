@@ -1,0 +1,50 @@
+{# The HTML layout of every Otahque email: event emails #}
+{# (emails/message.html) and account emails from allauth #}
+{# (account/email/*.html). Mail apps ignore stylesheets #}
+{# and many ignore widths on a div, so the layout is #}
+{# tables and the styles are on the elements. Colours #}
+{# and fonts follow assets/source.css. #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ site_name|default:'Otahque' }}</title>
+</head>
+<body style="margin:0; padding:0; background:#f5f4ee;">
+{# The inbox shows this line beside the subject. #}
+<div style="display:none; max-height:0; overflow:hidden;
+            mso-hide:all;">
+  {% block preview %}{% endblock %}</div>
+<table role="presentation" width="100%" cellpadding="0"
+       cellspacing="0" style="background:#f5f4ee;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0"
+         cellspacing="0" style="max-width:600px;
+         background:#ffffff; border:1px solid #ececea;
+         border-top:4px solid #294a3d; border-radius:8px;
+         font-family:Manrope, 'Segoe UI', Arial, sans-serif;
+         color:#1f2b25;">
+    <tr><td style="padding:20px 28px 0;">
+      <p style="margin:0; font-family:Newsreader, Georgia,
+                'Times New Roman', serif; font-size:24px;
+                font-weight:500; color:#1f2b25;">
+        {{ site_name|default:'Otahque' }}</p>
+    </td></tr>
+    <tr><td style="padding:20px 28px 4px; font-size:16px;
+                   line-height:1.6;">
+      {% block content %}{% endblock %}
+    </td></tr>
+    {% block action %}{% endblock %}
+    <tr><td style="padding:16px 28px; background:#e8ebdd;
+                   border-radius:0 0 8px 8px; font-size:13px;
+                   line-height:1.5; color:#4f5a50;">
+      {% block footer %}{% endblock %}
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

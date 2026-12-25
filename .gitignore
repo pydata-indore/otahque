@@ -69,8 +69,10 @@ coverage.xml
 .pytest_cache/
 cover/
 
-# Translations
+# Translations. locale/'s own .mo files are committed, as
+# site.css is: neither CI nor the deploy compiles them.
 *.mo
+!/locale/**/*.mo
 *.pot
 
 # Django stuff:
@@ -259,3 +261,11 @@ media/
 
 # collectstatic output (the Zerops demo).
 staticfiles/
+
+# Chapter 58: browser test traces (config/browser.py).
+traces/
+
+# Chapter 59: the export pip-audit reads (CI makes it too).
+requirements-audit.txt
+
+.env.compose

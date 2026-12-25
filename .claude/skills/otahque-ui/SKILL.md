@@ -2,10 +2,9 @@
 name: otahque-ui
 description: >-
   Build or restyle an Otahque page, template, or style in the
-  site's agreed design: the Ledger layout in the Terracotta &
-  Ink look of 9 December 2026 ("The Modern Community
-  Editorial"). Use when changing any template under
-  templates/ or an app's templates/, static/otahque/source.css,
+  site's design: the Ledger layout in the "Reading Room"
+  look of 24 December 2026. Use when changing any template under
+  templates/ or an app's templates/, assets/source.css,
   or a form's layout; when adding a field that pages show; and
   when asked to improve, polish, or check how a page looks.
 ---
@@ -20,14 +19,15 @@ what the page already does.
 
 ## Rules that are easy to miss
 
-- Keep the Terracotta & Ink look (`design-system.md`):
-  plain white page and cards (no cream or tinted
-  paper), cards set apart by `--ring`, ink text; terracotta
-  (`--action`) for actions, `--action-ink` for links and
-  terracotta text; brass (`--now`) only for "now" and
-  notices, and never as text on light paper (use
-  `--brass-ink`); olive as the quiet second accent. No
-  gradients, glass, neon, or coloured left edges.
+- Keep the Reading Room look (`design-system.md`): ivory
+  paper and forest green by day, blue-black and lavender
+  by night. `--action` for the one main button,
+  `--action-ink` for links, `--now` only for "now" and
+  notices, brass text only as `--brass-ink`. No gradients,
+  glass, neon, or coloured left edges.
+- Buttons are pills with a fill or nothing, never an
+  outline. The pass (`.pass`) means a place at an event;
+  do not use it for anything else.
 - Use semantic tokens (`--canvas`, `--surface`, `--ink`,
   `--muted`, `--line`, `--action*`, `--olive*`, `--now*`,
   `--success*`, `--danger*`), never a hex value or a
@@ -36,14 +36,13 @@ what the page already does.
   and `prefers-color-scheme` blocks beside `:root`; never
   move them into a `@layer`. The `--brand-*` tokens are
   for artwork that must look the same in both themes.
-- Type: Space Grotesk headings (`--font-display`,
-  weight 600, `--display-*` sizes), Manrope body
+- Type: Newsreader headings (`--font-display`, `--display-*` sizes), Manrope body
   (`--font-sans`, 1rem), IBM Plex Mono for codes and
   numbers (`--font-mono`). Self-hosted; add no font from
   another site.
-- Shape and depth: `--radius-field` for fields and
-  buttons, `--radius-box` for cards, `--radius-lg` for
-  the event page panels, pills for tags; `--ring` for
+- Shape and depth: `--radius-field` for fields,
+  pills for buttons, `--radius-box` for cards, `--radius-lg` for
+  the event page panels; `--ring` for
   paper on the page, `--ring-hover` for a card that is
   a link, `--shadow-lift` only for the sticky panel.
 - Page width: `<main>` runs to `--page-max` (120rem) with
@@ -59,7 +58,7 @@ what the page already does.
   padding or `min-height` centring that pushes the first
   heading down.
 - Motion: CSS with `--ease-out` and the `--dur-*` tokens,
-  `transform` and `opacity` only. GSAP and Three.js are
+  `transform` and `opacity` only. GSAP is
   for the home page only (`frontend/`, built by esbuild).
   Work pages (editor, attendees, check-in desk) get no
   entrance or scroll motion. Anything hidden for a
@@ -96,7 +95,7 @@ what the page already does.
    partial is shared, restyle it through the page's own
    container class.
 4. Build: `npm run build` (CSS and the home page
-   bundles).
+   bundle).
 5. Run the checks: `uv run python manage.py check`,
    `uv run python manage.py makemigrations --check
    --dry-run`, and `uv run python manage.py test

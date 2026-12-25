@@ -63,6 +63,15 @@ going through a pull request and a Qodo review before it reaches the book.
 | Advanced ORM and database expressions | 55 | Synced from the book; chapter drafted |
 | Search, indexes, and query plans | 56 | Synced from the book; chapter drafted |
 | Caching and application performance | 57 | Synced from the book; chapter drafted |
+| Advanced testing and failure scenarios | 58 | Synced from the book; chapter drafted |
+| Security review, threat modelling, and hardening | 59 | Synced from the book; chapter drafted |
+| Preventing web and API attacks | 60 | Synced from the book; chapter drafted |
+| Accessibility and localization | 61 | Synced from the book; chapter drafted |
+| The member dashboard, time zones, and discoverability | 62 | Synced from the book; chapter drafted |
+| Production architecture and Docker | 63 | Synced from the book; chapter drafted |
+| Deployment, static and media delivery, and HTTPS | 64 | Synced from the book; chapter drafted |
+| Continuous delivery, safe migrations, and rollback | 65 | Synced from the book; chapter drafted |
+| Logging, monitoring, backups, and recovery | 66 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
@@ -156,14 +165,16 @@ make symlinks, and that is expected.
 ### 5. Run it, with sample data
 
 ```
-uv run python manage.py migrate
 uv run python manage.py createcachetable
+uv run python manage.py adopt_sites
+uv run python manage.py migrate
 uv run python manage.py seed_demo
 uv run python manage.py runserver
 ```
 
 `createcachetable` makes the two cache tables in PostgreSQL (Chapter
-57); run it again after a fresh database. `seed_demo` makes the same
+57); run it again after a fresh database. `adopt_sites` readies a
+database made before Chapter 62, and leaves a new one alone. `seed_demo` makes the same
 small community for every reader: 20 members, events in every state,
 and places. It runs only with `DJANGO_DEBUG=True`, as `.env.example`
 sets it. To sign in as one of its
@@ -185,7 +196,7 @@ machine and out of Git.
 
 The compiled stylesheet, `static/otahque/site.css`, is committed, so
 Django runs without Node.js. To change styles, edit
-`static/otahque/source.css` or a template, never `site.css`, then
+`assets/source.css` or a template, never `site.css`, then
 rebuild with Node.js 26.13.0 and npm 11.20.0:
 
 ```
@@ -194,8 +205,8 @@ npm run build
 ```
 
 `npm run build` writes two things into the repository:
-`static/otahque/site.css` and the three.js files in
-`static/otahque/vendor/`, which the homepage uses. Both are committed,
+`static/otahque/site.css` and the homepage's motion script in
+`static/otahque/build/`. Both are committed,
 so an unchanged build leaves `git status` clean. Another Node.js
 version prints an `EBADENGINE` warning; use 26.13.0 for a stylesheet
 you commit, so it matches CI and the book.

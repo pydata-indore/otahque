@@ -3,8 +3,10 @@ from django.conf import settings
 from django.test import TestCase, Client
 from django.urls import reverse
 
-PRIVATE = ['/accounts/', '/events/new/', '/events/manage/',
-           '/api/']
+PRIVATE = ['/accounts/', '/dashboard/', '/events/new/',
+           '/events/manage/', '/api/', '/hi/accounts/',
+           '/hi/dashboard/', '/hi/events/new/',
+           '/hi/events/manage/']
 
 
 def disallowed(content):

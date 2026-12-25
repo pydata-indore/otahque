@@ -46,8 +46,10 @@ from django.test import (
 from django.urls import reverse
 
 from events.models import Event
+from config.encryption import decrypt
 from config.helpers import (
-    admin_url, event_form, save_event,
+    admin_url, confirm_email, event_form, save_event,
+    staff_sign_in,
 )
 from accounts.adapter import DISPOSABLE
 from accounts.models import Profile, User
@@ -69,8 +71,9 @@ class UserModelTests(SimpleTestCase):
                     display_name='Sai')
         user.set_password('correct horse')
         self.assertNotEqual(user.password, 'correct horse')
+        # Chapter 59: Argon2id, no longer PBKDF2.
         self.assertTrue(
-            user.password.startswith('pbkdf2_sha256$')
+            user.password.startswith('argon2$argon2id$')
         )
         self.assertTrue(user.check_password('correct horse'))
         self.assertFalse(user.check_password('wrong horse'))
@@ -201,7 +204,7 @@ class UserAdminTests(TestCase):
         )
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
         self.url = admin_url(User, 'change', self.sai.pk)
 
     def test_no_add_and_no_delete(self):
@@ -240,7 +243,7 @@ class UserAdminTests(TestCase):
         helper.user_permissions.add(*Permission.objects.filter(
             codename__in=['view_user', 'change_user'],
         ))
-        self.client.force_login(helper)
+        staff_sign_in(self.client, helper)
         return helper
 
     def test_only_a_superuser_changes_access(self):
@@ -379,9 +382,7 @@ class SignInTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.sai = User.objects.create_user(
-            'sai@example.org', PASSWORD, display_name='Sai'
-        )
+        cls.sai = member()
 
     def sign_in(self, email, password=PASSWORD):
         """Post the sign-in form for email."""
@@ -392,7 +393,7 @@ class SignInTests(TestCase):
     def test_any_letter_case_signs_in(self):
         response = self.sign_in('Sai@EXAMPLE.org')
         self.assertRedirects(
-            response, reverse('accounts:profile'),
+            response, reverse('dashboard'),
             fetch_redirect_response=False,
         )
 
@@ -419,6 +420,16 @@ class SignInTests(TestCase):
         self.client.post('/accounts/logout/')
         self.assertNotIn('_auth_user_id',
                          self.client.session)
+
+    def test_next_to_another_site_is_ignored(self):
+        # Chapter 60: no open redirect after signing in.
+        response = self.client.post(
+            '/accounts/login/?next=https://elsewhere.example/',
+            {'login': 'sai@example.org', 'password': PASSWORD})
+        self.assertRedirects(
+            response, reverse('dashboard'),
+            fetch_redirect_response=False,
+        )
 
 
 def signup_data(**changes):
@@ -451,8 +462,9 @@ class SignUpTests(TestCase):
         response = self.client.post(
             self.url, signup_data(email='SAI@Example.ORG')
         )
+        # Chapter 59: confirm the address before signing in.
         self.assertRedirects(
-            response, reverse('accounts:profile'),
+            response, reverse('account_email_verification_sent'),
             fetch_redirect_response=False,
         )
         sai = User.objects.get()
@@ -475,14 +487,35 @@ class SignUpTests(TestCase):
         self.assertEqual(mail.outbox[0].to,
                          ['sai@example.org'])
 
-    def test_an_address_in_use_is_refused(self):
-        User.objects.create_user('sai@example.org',
-                                 display_name='Sai')
+    def test_the_confirmation_has_a_button(self):
+        self.client.post(self.url, signup_data())
+        email = mail.outbox[0]
+        link = re.search(r'(http://testserver/\S+)',
+                         email.body).group(1)
+        self.assertIn('Hello from Otahque.', email.body)
+        html, kind = email.alternatives[0]
+        self.assertEqual(kind, 'text/html')
+        self.assertIn('Hello Sai,', ' '.join(html.split()))
+        self.assertEqual(html.count(f'href="{link}"'), 2)
+        self.assertIn('Confirm my address', html)
+
+    def test_an_address_in_use_is_not_revealed(self):
+        # Chapter 59: the same answer as a new address, so
+        # sign-up cannot tell anyone who is a member. The
+        # member is told by email instead.
+        member()
         response = self.client.post(
             self.url, signup_data(email='Sai@example.org')
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(
+            response, reverse('account_email_verification_sent'),
+            fetch_redirect_response=False,
+        )
         self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(mail.outbox[0].to,
+                         ['sai@example.org'])
+        self.assertIn('Account Already Exists',
+                      mail.outbox[0].subject)
 
 
 class AddressCheckTests(TestCase):
@@ -589,9 +622,10 @@ class SocialSignInTests(TestCase):
         account = soni.socialaccount_set.get()
         self.assertEqual(account.provider, 'google')
 
-    def test_a_registered_email_is_asked_to_sign_in(self):
-        User.objects.create_user('sam@example.org', PASSWORD,
-                                 display_name='Sam')
+    def test_a_registered_email_is_not_revealed(self):
+        # Chapter 59: as on the sign-up page, the same answer
+        # as for a new address, and an email to the member.
+        member('sam@example.org')
         response, browser = provider_sign_in(
             'github', 'sam@example.org'
         )
@@ -599,9 +633,11 @@ class SocialSignInTests(TestCase):
             'email': 'sam@example.org',
             'display_name': 'Sam', 'timezone': '',
         })
-        self.assertContains(
-            page, 'An account already exists with this email'
-        )
+        self.assertRedirects(
+            page, reverse('account_email_verification_sent'),
+            fetch_redirect_response=False)
+        self.assertIn('Account Already Exists',
+                      mail.outbox[0].subject)
         self.assertEqual(User.objects.count(), 1)
         self.assertFalse(SocialAccount.objects.exists())
 
@@ -683,7 +719,7 @@ class TimezoneMiddlewareTests(TestCase):
                                timezone='Asia/Kolkata')
 
     def setUp(self):
-        self.client.force_login(self.sam)
+        staff_sign_in(self.client, self.sam)
 
     def test_it_runs_after_authentication(self):
         names = settings.MIDDLEWARE
@@ -764,9 +800,13 @@ NEW_PASSWORD = 'violet kettle harbour'
 
 
 def member(email='sai@example.org', **flags):
-    """Create a member with the test password."""
-    return User.objects.create_user(
-        email, PASSWORD, display_name='Sai', **flags)
+    """Create a member with the test password.
+
+    Chapter 59: with a confirmed address, which a member
+    needs before they can sign in.
+    """
+    return confirm_email(User.objects.create_user(
+        email, PASSWORD, display_name='Sai', **flags))
 
 
 def sign_in(client, email='sai@example.org',
@@ -944,7 +984,9 @@ class AccountEmailTests(ResetCase):
         self.assertEqual(
             subjects(), ['[Otahque] Password Reset'])
 
-    def test_the_notice_is_plain_text(self):
+    def test_the_notice_escapes_only_its_html(self):
+        # The text part is read as text, so it is not
+        # escaped; the HTML part is rendered, so it is.
         sign_in(self.client)
         mail.outbox.clear()
         self.client.post(
@@ -955,7 +997,18 @@ class AccountEmailTests(ResetCase):
             HTTP_USER_AGENT='<b>Sai & co</b>')
         notice = mail.outbox[0]
         self.assertIn('- Browser: <b>Sai & co</b>', notice.body)
-        self.assertEqual(notice.alternatives, [])
+        html, kind = notice.alternatives[0]
+        self.assertEqual(kind, 'text/html')
+        self.assertIn('&lt;b&gt;Sai &amp; co&lt;/b&gt;', html)
+        self.assertNotIn('<b>Sai', html)
+        self.assertIn('Your password was changed.', html)
+
+    def test_the_reset_email_has_a_button(self):
+        self.ask()
+        html = mail.outbox[0].alternatives[0][0]
+        link = 'http://testserver' + self.link()
+        self.assertEqual(html.count(f'href="{link}"'), 2)
+        self.assertIn('Set a new password', html)
 
 
 class SetPasswordTests(TestCase):
@@ -965,13 +1018,15 @@ class SetPasswordTests(TestCase):
         self.raj = User.objects.create_user(
             'raj@example.org', None, display_name='Raj')
 
-    def test_profile_offers_change_or_set(self):
+    def test_security_page_offers_change_or_set(self):
+        # Chapter 59: on the account security page.
+        security = reverse('accounts:security')
         self.client.force_login(member())
-        page = self.client.get(reverse('accounts:profile'))
+        page = self.client.get(security)
         self.assertContains(page, 'Change password')
         self.assertNotContains(page, 'Set a password')
         self.client.force_login(self.raj)
-        page = self.client.get(reverse('accounts:profile'))
+        page = self.client.get(security)
         self.assertContains(page, 'Set a password')
 
     def test_a_member_without_one_can_set_a_password(self):
@@ -1025,6 +1080,8 @@ class CodeSignInTests(TestCase):
             subjects(), ['[Otahque] Sign-In Code'])
         self.assertIn('ten minutes', mail.outbox[0].body)
         code = self.code()
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertIn(f'>{code}</p>', html)
         self.confirm(self.client, code)
         self.assertIn('_auth_user_id', self.client.session)
         self.client.post(reverse('account_logout'))
@@ -1091,11 +1148,11 @@ def turn_on_totp(client, at=None):
 
 
 def confirmed(email='sai@example.org', **flags):
-    """Create a member whose email address is verified."""
-    user = member(email, **flags)
-    EmailAddress.objects.create(
-        user=user, email=email, verified=True, primary=True)
-    return user
+    """Create a member whose email address is verified.
+
+    Since Chapter 59, member() does this too.
+    """
+    return member(email, **flags)
 
 
 class TwoFactorCase(TestCase):
@@ -1131,23 +1188,17 @@ class TwoFactorTests(TwoFactorCase):
         self.assertTrue(page.url.startswith(
             reverse('account_reauthenticate')))
 
-    def test_an_unconfirmed_address_blocks_it(self):
+    def test_an_unconfirmed_address_cannot_sign_in(self):
+        # Chapter 59: before, such a member could sign in but
+        # not turn two-factor on; now they cannot sign in.
         sai = member()
-        EmailAddress.objects.create(
-            user=sai, email=sai.email, verified=False,
-            primary=True)
-        sign_in(self.client)
-        profile = self.client.get(
-            reverse('accounts:profile'))
-        self.assertContains(
-            profile, 'Confirm your email address first')
-        page = self.client.get(reverse('mfa_activate_totp'))
-        self.client.post(page.url, {'password': PASSWORD})
-        page = self.client.get(reverse('mfa_activate_totp'),
-                               follow=True)
-        self.assertContains(
-            page, 'verified your email address')
-        self.assertFalse(Authenticator.objects.exists())
+        EmailAddress.objects.filter(user=sai).update(
+            verified=False)
+        response = sign_in(self.client)
+        self.assertRedirects(
+            response, reverse('account_email_verification_sent'),
+            fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_the_profile_says_on_or_off(self):
         confirmed()
@@ -1159,12 +1210,14 @@ class TwoFactorTests(TwoFactorCase):
         self.assertContains(self.client.get(profile),
                             '<strong>on</strong>')
 
-    def test_the_secret_is_stored_as_text(self):
+    def test_the_secret_is_stored_encrypted(self):
         sai, secret = self.two_factor_on()
         stored = Authenticator.objects.get(
             user=sai, type=Authenticator.Type.TOTP)
-        # Known risk until Chapter 59 encrypts it.
-        self.assertEqual(stored.data['secret'], secret)
+        # Chapter 59: encrypted, no longer stored as text.
+        self.assertNotEqual(stored.data['secret'], secret)
+        self.assertEqual(decrypt(stored.data['secret']),
+                         secret)
 
     def test_the_activation_code_cannot_sign_in(self):
         confirmed()
@@ -1178,8 +1231,9 @@ class TwoFactorTests(TwoFactorCase):
             self.second_factor(self.client, used, at=now))
 
     def test_no_address_record_also_asks_to_confirm(self):
-        member()
-        sign_in(self.client)
+        # Chapter 59: such a member cannot use a password.
+        self.client.force_login(User.objects.create_user(
+            'sai@example.org', PASSWORD, display_name='Sai'))
         profile = self.client.get(reverse('accounts:profile'))
         self.assertContains(
             profile, 'Confirm your email address first')

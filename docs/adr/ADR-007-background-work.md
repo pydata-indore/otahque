@@ -44,13 +44,32 @@ Django 6.2 upgrade, or at the package's next release.
   hours before; send_due_reminders queues them.
 - Scheduling: Windows Task Scheduler, cron, or a systemd
   timer runs send_due_reminders. Celery and Beat are
-  compared; a runnable Celery lab follows Chapter 62.
+  compared; a runnable Celery lab follows Chapter 63.
 
 ## Consequences
 
 - Two processes besides the web server: db_worker, and
-  the scheduler's command. Chapter 62 runs both in
-  containers; Chapter 65 watches queue depth and failures.
+  the scheduler's command. Chapter 63 runs both in
+  containers; Chapter 66 watches queue depth and failures.
 - "Sent" means a mail server accepted the email.
 - Task rows accumulate; prune_db_task_results removes old
-  ones (Chapter 65 sets how long they are kept).
+  ones (Chapter 66 sets how long they are kept).
+
+## Update, Chapter 58
+
+A worker stopped while running a task leaves the task
+RUNNING: django-tasks-db 0.13.0 never looks at it again.
+No email or webhook is lost, because each is a row that
+stays queued until it is sent; send_due_reminders now
+enqueues stale webhook deliveries as well as emails.
+fail_stuck_tasks marks tasks running over 30 minutes as
+failed, so the admin and Chapter 66's alerts see them; it
+never runs a task again.
+
+Temporal, a workflow engine whose server records every
+step and hands a stopped worker's work to another, was
+compared and kept for later: it needs a server and a
+database of its own, and Otahque's tasks are short and
+single-step. Revisit when Otahque has a long process with
+several steps and deadlines, such as paid registration
+with refunds.

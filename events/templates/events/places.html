@@ -1,11 +1,17 @@
+{% load i18n %}
 {% if event.places_left > 0 %}
 <span class="places inline-flex items-center gap-2 text-sm">
   <progress class="progress progress-primary w-20"
             value="{{ event.places_left }}"
             max="{{ event.capacity }}"
             aria-hidden="true"></progress>
-  {{ event.places_left }} of {{ event.capacity }} places left
+  {% with left=event.places_left total=event.capacity %}
+  {% blocktranslate trimmed %}
+    {{ left }} of {{ total }} places left
+  {% endblocktranslate %}
+  {% endwith %}
 </span>
 {% else %}
-<span class="places badge badge-warning">Full</span>
+<span class="places badge badge-warning">
+  {% translate "Full" %}</span>
 {% endif %}

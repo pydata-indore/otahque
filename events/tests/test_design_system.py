@@ -1,7 +1,8 @@
-"""The Terracotta & Ink look: posters, theme, and footer."""
+"""The Reading Room look: posters, theme, and footer."""
 from datetime import timedelta
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
@@ -44,17 +45,27 @@ class ThemeTests(TestCase):
     def test_the_head_applies_a_saved_theme_first(self):
         page = self.client.get(reverse('events:list'))
         html = page.content.decode()
-        self.assertIn("localStorage.getItem('otahque-theme')",
-                      html)
         # Before the stylesheet, so the first paint is right.
-        self.assertLess(html.index('otahque-theme'),
+        self.assertLess(html.index('otahque/theme.js'),
                         html.index('otahque/site.css'))
+        # Chapter 59: a file, as the policy runs no inline code.
+        script = Path(finders.find('otahque/theme.js'))
+        self.assertIn("localStorage.getItem('otahque-theme')",
+                      script.read_text(encoding='utf-8'))
 
     def test_the_switch_needs_the_script(self):
         page = self.client.get(reverse('events:list'))
         self.assertContains(
             page, 'class="theme-toggle needs-js"')
         self.assertContains(page, 'aria-pressed="false"')
+
+    def test_the_switch_offers_light_dark_and_system(self):
+        page = self.client.get(reverse('events:list'))
+        for choice in ('otahque', 'otahque-dark', ''):
+            with self.subTest(choice=choice):
+                self.assertContains(
+                    page, f'data-theme-choice="{choice}"',
+                    count=1)
 
     def test_the_stylesheet_has_both_themes(self):
         css = Path(finders.find('otahque/site.css')).read_text(
@@ -65,7 +76,7 @@ class ThemeTests(TestCase):
     def test_dark_values_are_not_in_a_layer(self):
         # Unlayered light tokens beat any layered rule, so
         # dark tokens inside @layer would never apply.
-        css = Path(finders.find('otahque/source.css'))
+        css = settings.BASE_DIR / 'assets/source.css'
         text = css.read_text(encoding='utf-8')
         depth, dark_depth = 0, None
         for line in text.splitlines():
@@ -74,6 +85,18 @@ class ThemeTests(TestCase):
                 break
             depth += line.count('{') - line.count('}')
         self.assertEqual(dark_depth, 0)
+
+
+class MotionTests(TestCase):
+    """Moving between pages respects reduced motion."""
+
+    def test_page_transitions_need_motion_to_be_welcome(self):
+        css = settings.BASE_DIR / 'assets/source.css'
+        text = css.read_text(encoding='utf-8')
+        before = text.split('@view-transition')[0]
+        self.assertIn(
+            '(prefers-reduced-motion: no-preference)',
+            before.rsplit('@media', 1)[1])
 
 
 class FooterTests(TestCase):
@@ -89,4 +112,5 @@ class FooterTests(TestCase):
         page = self.client.get(reverse('events:list'))
         footer = page.content.decode().split(
             '<footer class="site-footer">')[1]
-        self.assertNotIn('aria-current', footer)
+        # The language buttons mark the current language.
+        self.assertNotIn('aria-current="page"', footer)

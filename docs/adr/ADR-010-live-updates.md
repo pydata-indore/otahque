@@ -30,9 +30,9 @@ A, in the live app: one consumer per open event page,
 four kinds of group (public, holders, organizers, and
 one per member), messages sent after commit from the
 model methods, and the in-memory channel layer until
-Chapter 62 runs Redis. Channels 4.3.2 does not yet
+Chapter 63 runs Redis. Channels 4.3.2 does not yet
 declare Django 6.1; the suite passes with it, and it is
-checked again at its next release or at Chapter 62.
+checked again at its next release or at Chapter 63.
 
 ## Consequences
 
@@ -46,4 +46,4 @@ checked again at its next release or at Chapter 62.
 - Chapter 59's CSP allows `connect-src` for the site's
   own `ws:` and `wss:` addresses.
 - Revisit if the 300-page target (docs/design/live.md)
-  is not met at Chapter 66.
+  is not met at Chapter 67.

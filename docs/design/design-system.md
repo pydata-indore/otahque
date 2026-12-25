@@ -1,169 +1,123 @@
-# Otahque design system: Terracotta & Ink
+# Otahque design system: The Reading Room
 
 The tokens, type, shapes, and themes behind every page.
-Source of truth: `static/otahque/source.css` (Tailwind 4 and
+Source of truth: `assets/source.css` (Tailwind 4 and
 daisyUI 5); `site.css` is generated from it with
 `npm run build`. Layouts and components: `ui.md`. Motion:
-`motion-system.md`.
+`motion-system.md`. Why it looks this way, and the checks:
+`ui-redesign-report.md`.
 
 ## Concept
 
-"The Modern Community Editorial". The site reads like a
-well-made community magazine: plain white paper, ink, one terracotta
-for action, olive and brass as quiet accents. Sections are set
-like editorial spreads (a large headline, a measured lede,
-generous space), and work pages (editor, attendees, check-in
-desk) stay calm and dense. There are no gradients, no glass,
-and no neon.
+A quiet library by day, a studio at dusk by night. Paper
+and forest green in the light theme; blue-black and
+lavender in the dark one. Large, calm type and real
+photographs do the work; borders, boxes, and colour are
+used only where they tell the reader something.
 
-## Palette (brand)
-
-| Name | Hex | Token |
-|---|---|---|
-| Warm Canvas | `#F5F1E8` | `--brand-canvas` |
-| Obsidian Ink | `#232520` | `--brand-ink` |
-| Burnt Terracotta | `#AC432B` | `--brand-terracotta` |
-| Botanical Olive | `#46543B` | `--brand-olive` |
-| Muted Brass | `#C6A36A` | `--brand-brass` |
-| Soft Stone | `#E5DFD3` | `--brand-stone` |
-| Porcelain | `#FFFCF6` | `--brand-porcelain` |
-
-On 9 December 2026 the light theme's page and cards moved
-from Warm Canvas and Porcelain to plain white (`#FFFFFF`,
-with `--surface-sunk` `#F6F6F4`, `--stone` `#ECECEA`,
-`--line` `#E4E4E0`): the cream read as a template. Five
-backgrounds were compared on the real pages; white won.
-The brand colours stay for posters and the artwork. The
-dark theme is unchanged and stays one click away in the
-footer.
-| Warm Graphite | `#66675D` | (deepened to `#5E5F55` as `--muted`) |
-
-The `--brand-*` tokens do not change with the theme. Only
-artwork that is meant to look the same in both themes uses
-them (event posters, the static Gathering drawing).
+The signature is **the pass**: an admission pass with a
+perforated stub. It is the mark in the header, the next
+event on the home page, and each place on My registrations.
+It means "a place at an event" and is used for nothing
+else.
 
 ## Semantic tokens
 
-Pages use these names, never a colour name, so the dark
-theme is one block of values.
+Pages use these names, never a colour name or a hex value,
+so each theme is one block of values.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--canvas` | `#FFFFFF` | `#1B1A17` | Page |
-| `--surface` | `#FFFFFF` | `#24231F` | Cards, sheets, fields (set apart by `--ring`) |
-| `--surface-sunk` | stone tint | `#201F1B` | Wells, code |
-| `--stone` | `#ECECEA` | `#2D2B26` | Quiet fills |
-| `--ink-surface` | `#232520` | `#12110F` | Ink bands, footer |
-| `--ink` | `#232520` | `#EFE8DA` | Text |
-| `--muted` | `#5E5F55` | `#B3AB9B` | Second lines |
-| `--on-ink`, `--on-ink-muted` | porcelain, stone | same | Text on ink bands |
-| `--line`, `--line-strong` | stone, `#8C8576` | `#38352F`, `#857F72` | Rules, field borders |
-| `--action` | `#AC432B` | `#E0805F` | Primary buttons, current tab |
-| `--action-strong` | `#8E3520` | `#EC9677` | Hover |
-| `--action-ink` | `#8E3520` | `#E8906F` | Links, terracotta text |
-| `--action-soft(-strong)` | tints | `#3A2620`, `#4A2F26` | Tiles, chips |
-| `--on-action` | `#FFFFFF` | `#1B1A17` | Text on `--action` |
-| `--olive`, `--olive-soft` | `#46543B`, tint | `#A3B48C`, `#2A2E23` | Second accent |
-| `--brass`, `--brass-ink` | `#C6A36A`, `#7A5C24` | `#D2B27A` | Decoration; brass text |
-| `--now`, `--now-soft` | brass, tint | `#D2B27A`, `#3A3122` | Happening now, notices |
-| `--success*`, `--warning*`, `--danger*`, `--info*` | see source | see source | States |
+| `--canvas` | `#f5f4ee` | `#10131e` | Page |
+| `--surface` | `#fffefa` | `#1a1f2e` | Cards, sheets, fields |
+| `--surface-sunk` | `#eceae1` | `#151927` | Wells, code |
+| `--surface-raised` | `#fffefa` | `#39405c` | The current tab, on a fill |
+| `--stone` | `#e2dfd3` | `#262c3f` | Quiet fills |
+| `--ink-surface` | `#1f3a2f` | `#1c2333` | Dark bands and panels |
+| `--ink` | `#1f2b25` | `#eae8f0` | Text |
+| `--muted` | `#58625a` | `#b4b4c5` | Second lines |
+| `--line` | `#dedbcf` | `#2a3045` | Rules |
+| `--line-strong` | `#83887c` | `#777e9b` | Field borders |
+| `--action` | `#294a3d` | `#b8a6d9` | Main buttons, meters |
+| `--action-strong` | `#1a3329` | `#cdc0e7` | Hover |
+| `--action-ink` | `#294a3d` | `#c6b8e3` | Links |
+| `--action-soft` | `#e1e8dc` | `#2b2a44` | Tiles, chips, current page |
+| `--on-action` | `#fffefa` | `#17132a` | Text on `--action` |
+| `--brass` | `#b19a71` | `#d0b98c` | Decoration only |
+| `--brass-ink` | `#6d5729` | `#d0b98c` | Brass text |
+| `--now` | `#d9c08d` | `#d0b98c` | Happening now |
+| `--now-soft` | `#f4ecd8` | `#322d2a` | Notices |
 
-Renamed from the 5 December look: `--green` → `--action`,
-`--green-dark` → `--action-strong`, `--green-soft` →
-`--action-soft`, `--yellow` → `--now`, `--yellow-soft` →
-`--now-soft`, `--red-soft` → `--danger-soft`.
+`--fill` and `--fill-strong` are see-through tints of the
+text colour, for quiet buttons and hovered rows; they work
+on any surface. `--success*`, `--warning*`, `--danger*`, and
+`--info*` hold the states. The `--brand-*` tokens do not
+change with the theme: only event posters use them.
 
 ### Contrast (WCAG 2.2 AA)
 
-Computed with the WCAG relative-luminance formula.
+Computed from the values above with the WCAG formula. Text
+needs 4.5:1, borders and marks 3:1.
 
 | Pair | Light | Dark |
 |---|---|---|
-| Ink on canvas | 15.48 | 14.27 |
-| Muted on canvas | 6.47 | 7.64 |
-| Muted on `--surface-sunk` | 5.98 | 6.90 |
-| Link (`--action-ink`) on surface | 7.84 | 6.48 |
-| Text on primary button | 5.85 | 6.15 |
-| Brass text (`--brass-ink` / `--brass`) on canvas | 6.21 | 8.61 |
-| Field border on surface (non-text, needs 3:1) | 3.66 | 3.95 |
-| Success on surface | 6.37 | 8.28 |
-| Danger on surface / on danger-soft | 8.06 | 8.25 |
-| Warning ink on warning-soft | 5.97 | 7.77 |
-| Canvas on ink band | 13.73 | — |
+| Text on the page | 13.32 | 15.26 |
+| Second lines on the page | 5.76 | 9.06 |
+| Second lines on wells | 5.26 | 8.56 |
+| Links on cards | 9.72 | 8.88 |
+| Text on a main button | 9.72 | 8.16 |
+| Brass text on the page | 6.26 | 9.70 |
+| Field border on a field (needs 3:1) | 3.60 | 4.10 |
+| Success on cards | 6.39 | 8.88 |
+| Danger on cards | 7.35 | 7.95 |
+| Warning text on its tint | 6.63 | 8.60 |
+| Info text on its tint | 6.51 | 7.77 |
 
-Rules that follow: brass never carries text on light paper
-(2.11:1); raw terracotta is a fill, not text (4.41:1 on
-stone); Warm Graphite as given fails on stone (4.32:1), so
-`--muted` is one step deeper.
+`--brass` is never text on light paper; use `--brass-ink`.
 
 ## Type
 
 | Role | Family | Token |
 |---|---|---|
-| Display, headings | Space Grotesk (variable 300–700) | `--font-display` |
-| Body, UI | Manrope (variable 200–800) | `--font-sans` |
-| Codes, numbers, months | IBM Plex Mono 400/500 | `--font-mono` |
+| Headings, display, dates | Newsreader (variable 400-600) | `--font-display` |
+| Body, controls | Manrope (variable 200-800) | `--font-sans` |
+| Codes | IBM Plex Mono 400/500 | `--font-mono` |
 
 Self-hosted WOFF2, Latin subset, OFL 1.1
-(`static/otahque/fonts/README.md`). Manrope and Space
-Grotesk are preloaded in `base.html`. Each family has a
-local fallback `@font-face` with `size-adjust` and ascent
-overrides, so the swap does not move the layout.
+(`static/otahque/fonts/README.md`). Newsreader and Manrope
+are preloaded. Each has a local fallback `@font-face` with
+matched metrics, so the swap does not move the page.
 
-Scale: `--text-meta` (0.8125rem) up to `--display-m`
-(page titles) and `--display-l` (event title) and
-`--display-xl` (home headline, `clamp` up to about 6rem).
-Body is 1rem at line-height 1.6; headings are weight 600
-with negative tracking that grows with size.
+Scale: `--text-meta` (0.8125rem, the smallest), up through
+`--display-m` (page titles), `--display-l` (an event's
+title), and `--display-xl` (the home headline). Body text
+is 1rem at line-height 1.6.
 
 ## Space, shape, depth
 
 - Space: `--space-1` (0.25rem) to `--space-10` (8rem).
-- Width: `--page-max` (120rem) for the page, so it runs
-  nearly edge to edge, with small gutters (1rem, 1.25rem
-  from 40rem, 1.5rem from 64rem) shared by the nav,
-  `<main>`, and the footer. `--measure` (about 66
-  characters) caps running text; card grids add a column
-  (4 from 100rem) rather than growing cards.
-- Under the nav: `<main>` starts 0.75rem below it (1rem
-  from 40rem).
-- Radius: `--radius-xs`, daisyUI's `--radius-field` and
-  `--radius-box`, `--radius-lg` (event page panels),
-  `--radius-pill`.
-- Depth: `--ring` (a hairline and a short shadow: paper on
-  the page), `--ring-hover` (a link card lifts),
-  `--shadow-lift` (the sticky registration panel).
-- Layers: `--z-sticky`, `--z-nav`, `--z-overlay`,
-  `--z-skip`.
+- Width: pages run to `--page-max` (120rem) with small
+  gutters shared by the nav, `<main>`, and the footer.
+  `--measure` caps running text.
+- Buttons, chips, tabs, search, and selects are pills.
+  Fields are 48px high. Cards use `--radius-box`; pictures
+  and panels `--radius-lg`.
+- A button has a fill or nothing: no outlines. One main
+  (`--action`) button a view.
+- Depth: `--ring` for a card, `--ring-hover` for a card
+  that is a link, `--shadow-lift` for the registration
+  panel and the pass on the home page.
 
 ## Themes
 
-- `otahque` (light, default) and `otahque-dark`
-  (`prefersdark`) in daisyUI; the semantic tokens hold the
-  same split.
-- With no choice saved, the page follows the system
-  (`@media (prefers-color-scheme: dark)` on
-  `:root:not([data-theme])`).
-- The footer's switch saves `otahque-theme` in
-  `localStorage` (only that name: no personal data). An
-  inline script in `<head>` applies it before the
-  stylesheet, so there is no flash.
-- The dark blocks are unlayered, like `:root`. Inside
-  `@layer base` they lost to the unlayered light values
-  and never applied; `test_dark_values_are_not_in_a_layer`
-  guards this.
-- QR codes stay black on a white card in both themes.
-
-## Signature elements
-
-- The two-ring mark: the wordmark's "O" is drawn as two
-  interlocking rings (terracotta and olive) in CSS.
-- The date stamp: month in Plex Mono over the day in Space
-  Grotesk, cutting into the cover on event cards.
-- Event posters: an event with no cover gets one of ten
-  typographic posters (by the last digit of its id) in the
-  brand colours, with the title's first letter; never a
-  stock photo.
-- The Gathering: three interlocking rings on a plinth with
-  a brass hoop (Three.js on the home page, with a static
-  SVG drawing as its fallback and on the sign-in pages).
+- `otahque` (light) and `otahque-dark`; the footer offers
+  Light, Dark, and System.
+- System is the default and saves nothing. The other two
+  save the theme's name as `otahque-theme` in
+  `localStorage`; nothing else is stored there.
+- A script in `<head>` applies the choice before the first
+  paint, so there is no flash.
+- The dark blocks are unlayered, like `:root`; inside a
+  layer they would lose to the light values
+  (`test_dark_values_are_not_in_a_layer`).
+- QR codes stay black on white in both themes.

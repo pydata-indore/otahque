@@ -1,31 +1,54 @@
-{% load cache tz %}
+{% load cache i18n tz %}
+{% if relative %}
+  {# Chapter 62: not cached, so it moves with the clock. #}
+  <p class="relative-start">
+    {% if now < event.starts_at %}
+      {% with when=event.starts_at|timeuntil:now %}
+        {% blocktranslate trimmed %}
+          Starts in {{ when }}.
+        {% endblocktranslate %}
+      {% endwith %}
+    {% else %}
+      {% with when=event.starts_at|timesince:now %}
+        {% blocktranslate trimmed %}
+          Started {{ when }} ago.
+        {% endblocktranslate %}
+      {% endwith %}
+    {% endif %}
+  </p>
+{% endif %}
 <dl class="facts">
   {# Chapter 57: kept in the cache a day. The key names   #}
   {# all it shows: every change of the event is a new    #}
   {# version, and "Your time" depends on the viewer's    #}
   {# time zone. Places change without one: not cached.   #}
-  {% get_current_timezone as zone %}
-  {% cache 86400 event-facts event.id event.version zone %}
+  {# Chapter 58: kept in 'pages', where a failure is a   #}
+  {# miss, not a 500. Chapter 61: and the language, or   #}
+  {# the first language to fill it would be shown to all. #}
+  {% get_current_timezone as tz %}
+  {% get_current_language as lang %}
+  {% with v=event.version %}
+  {% cache 86400 facts event.id v tz lang using="pages" %}
   {% with format="l j F Y, H:i T" %}
-  <dt>Starts</dt>
+  <dt>{% translate "Starts" %}</dt>
   <dd>{% include "events/when.html" %}</dd>
-  <dt>Ends</dt>
+  <dt>{% translate "Ends" %}</dt>
   <dd>{% include "events/when.html" with at=event.ends_at %}
   </dd>
   {% endwith %}
   {% if event.format == 'online' %}
-    <dt>Format</dt>
+    <dt>{% translate "Format" %}</dt>
   {% else %}
-    <dt>Where</dt>
+    <dt>{% translate "Where" %}</dt>
   {% endif %}
   <dd>{% if event.format != 'online' %}
       {{ event.location }}
     {% endif %}
     {% include "events/format.html" %}</dd>
-  {% endcache %}
+  {% endcache %}{% endwith %}
   {% if now and now < event.ends_at %}
     {% if event.status != 'cancelled' %}
-      <dt>Places</dt>
+      <dt>{% translate "Places" %}</dt>
       <dd>{% partialdef places-left inline %}
         {# Chapter 45: replaced out of band after a swap.  #}
         {# Chapter 54: live.js updates it; if the socket   #}

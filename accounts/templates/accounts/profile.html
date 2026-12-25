@@ -1,14 +1,19 @@
 {% extends "ledger.html" %}
-{% load tz %}
+{% load i18n tz %}
 
-{% block title %}Your profile | Otahque{% endblock %}
+{% block title %}{% translate "Your profile" %} | Otahque
+{% endblock %}
 
-{% block heading %}<h1>Your profile</h1>{% endblock %}
+{% block heading %}
+  <h1>{% translate "Your profile" %}</h1>
+{% endblock %}
 
 {% block meta %}
-  <p class="editor-meta">Signed in as {{ user.email }}. Your
-    display name is public on the pages of events you
-    organize.</p>
+  <p class="editor-meta">
+    {% blocktranslate trimmed with email=user.email %}
+    Signed in as {{ email }}. Your display name is public on
+    the pages of events you organize.
+  {% endblocktranslate %}</p>
 {% endblock %}
 
 {% block rail %}
@@ -17,9 +22,11 @@
 
 {% block main %}
   {% get_current_timezone as zone %}
-  <p class="text-sm">Event times are shown to you in
-     {{ zone }}: your profile's zone if you chose one,
-     otherwise your browser's, otherwise UTC.</p>
+  <p class="text-sm">{% blocktranslate trimmed %}
+    Event times are shown to you in {{ zone }}: your
+    profile's zone if you chose one, otherwise your
+    browser's, otherwise UTC.
+  {% endblocktranslate %}</p>
   {# Chapter 42: the photo shown on events they organize. #}
   <section class="photo-card" aria-labelledby="photo">
     {% if user.profile.photo %}
@@ -30,21 +37,29 @@
             aria-hidden="true">{{ initials }}</span>
     {% endif %}
     <div>
-      <h2 id="photo">Your photo</h2>
+      <h2 id="photo">{% translate "Your photo" %}</h2>
       <a href="{% url 'accounts:photo' %}" class="btn btn-sm">
-        {% if user.profile.photo %}Change photo{% else %}
-        Add a photo{% endif %}</a>
+        {% if user.profile.photo %}
+          {% translate "Change photo" %}
+        {% else %}
+          {% translate "Add a photo" %}
+        {% endif %}</a>
     </div>
   </section>
   {% if missing %}
     {# Chapter 40: the profile is made on first use, often #}
     {# empty; say what events may ask for. #}
     <aside class="finish-card" aria-labelledby="finish">
-      <h2 id="finish">Finish your profile</h2>
-      <p>Events may ask for these, and yours are empty:
-        {{ missing|join:", " }}. Add them once here, and
-        you will not be asked each time you register.</p>
-      <a href="#id_phone" class="btn btn-sm">Fill them in</a>
+      <h2 id="finish">{% translate "Finish your profile" %}</h2>
+      {% with empty=missing|join:", " %}
+      <p>{% blocktranslate trimmed %}
+        Events may ask for these, and yours are empty:
+        {{ empty }}. Add them once here, and you will not
+        be asked each time you register.
+      {% endblocktranslate %}</p>
+      {% endwith %}
+      <a href="#id_phone" class="btn btn-sm">
+        {% translate "Fill them in" %}</a>
     </aside>
   {% endif %}
   <form method="post" class="sheet">
@@ -54,40 +69,22 @@
     </div>
     <div class="band band-foot form-actions">
       <button type="submit" class="btn btn-primary">
-        Save profile</button>
+        {% translate "Save profile" %}</button>
     </div>
   </form>
+  {# Chapter 59: the list of links is now its own page. #}
   <section class="sheet band" aria-labelledby="security">
-  <h2 id="security">Account security</h2>
-  <ul class="space-y-2">
-    <li>
-      {% if user.has_usable_password %}
-        <a href="{% url 'account_change_password' %}">
-          Change password</a>
-      {% else %}
-        You have no password yet.
-        <a href="{% url 'account_set_password' %}">
-          Set a password</a>
-      {% endif %}
-    </li>
-    <li>
-      <a href="{% url 'mfa_index' %}">Two-factor sign-in</a>:
-      <strong>{{ two_factor|yesno:"on,off" }}</strong>
-      {% if unconfirmed and not two_factor %}
-        <span class="block text-sm">
-          Confirm your email address first, from
-          <a href="{% url 'account_email' %}">Email
-            addresses</a>.</span>
-      {% endif %}
-    </li>
-    <li><a href="{% url 'account_email' %}">
-      Email addresses</a></li>
-    <li><a href="{% url 'socialaccount_connections' %}">
-      Connected accounts</a></li>
-    {# Chapter 50: tokens for programs, for organizers. #}
-    {% if perms.events.add_event %}
-      <li><a href="{% url 'tokens' %}">API tokens</a></li>
-    {% endif %}
-  </ul>
+  <h2 id="security">{% translate "Account security" %}</h2>
+  {% translate "on,off" as onoff %}
+  <p>{% translate "Two-factor sign-in:" %}
+    <strong>{{ two_factor|yesno:onoff }}</strong>.
+    <a href="{% url 'accounts:security' %}">
+      {% translate "See every way you sign in" %}</a>.</p>
+  {% if unconfirmed and not two_factor %}
+    <p class="text-sm">
+      {% translate "Confirm your email address first, from" %}
+      <a href="{% url 'account_email' %}">
+        {% translate "Email addresses" %}</a>.</p>
+  {% endif %}
   </section>
 {% endblock %}

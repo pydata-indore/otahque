@@ -20,7 +20,7 @@ from django.core.exceptions import SynchronousOnlyOperation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE',
-                      'config.settings')
+                      'config.settings.local')
 django.setup()
 
 from events.models import Event  # noqa: E402

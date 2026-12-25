@@ -5,13 +5,14 @@
     "node": "26.13.0"
   },
   "scripts": {
-    "css": "tailwindcss -i static/otahque/source.css",
+    "css": "tailwindcss -i assets/source.css",
     "js": "node scripts/build_js.mjs",
     "build": "npm run css -- -o static/otahque/site.css && npm run js",
     "watch": "npm run js && npm run css -- -o static/otahque/site.css --watch"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.4",
+    "axe-core": "4.14.1",
     "daisyui": "5.7.50",
     "esbuild": "0.28.2",
     "htmx.org": "2.0.11",
@@ -21,7 +22,6 @@
     "@parcel/watcher": false
   },
   "dependencies": {
-    "gsap": "3.15.1",
-    "three": "0.187.0"
+    "gsap": "3.15.1"
   }
 }
