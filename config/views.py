@@ -240,8 +240,10 @@ def ready(request):
     """Answer the container health check (Chapter 63).
 
     200 only when the database and the cache Otahque needs
-    both respond. It says nothing about the user, so it
-    needs no sign-in.
+    both respond. The query runs on every call: a pooled
+    connection that is still open would hide a stopped
+    database (Chapter 66). It says nothing about the user,
+    so it needs no sign-in.
     """
     try:
         with connection.cursor() as cursor:

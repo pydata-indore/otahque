@@ -15,3 +15,5 @@ class AccountsConfig(AppConfig):
         imported is never registered.
         """
         from config import checks  # noqa: F401
+        # Chapter 66: sign-in failures go to the security log.
+        from accounts import security  # noqa: F401

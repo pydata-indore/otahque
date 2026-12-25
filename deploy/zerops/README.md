@@ -40,7 +40,10 @@ It needs the code from Chapter 54 on: Daphne serves it.
 On each new version, `migrate` and `ensure_groups` run once. `seed_demo` runs
 only on the first deployment. `collectstatic` runs in each container. The web
 server and the email worker (`db_worker`) run side by side, and cron runs
-`send_due_reminders` every ten minutes. Daphne serves pages and WebSockets.
+`send_due_reminders` and `check_refusals` every ten minutes and
+`prune_csp_reports` each night. Set `DJANGO_ADMIN_EMAIL` in the GUI to get
+the refusal alerts by email. `prune_records` and `verify_audit_chain` are
+run by hand. Logs are one JSON object per line. Daphne serves pages and WebSockets.
 
 ## Limits
 
@@ -51,7 +54,7 @@ server and the email worker (`db_worker`) run side by side, and cron runs
   `DJANGO_FROM_EMAIL` and `DJANGO_SUPPORT_EMAIL`. `.env.example` explains
   each one.
 - **Uploaded pictures:** these are kept in the container, so a new deployment
-  loses them. Object storage comes in Chapter 63.
+  loses them. The S3 bucket from Chapter 64 is not set up here.
 - **Sample dates:** the sample events are dated relative to the first
   deployment, so they move into the past over the following weeks.
 - **One container, one process:** Chapter 54's in-memory channel layer

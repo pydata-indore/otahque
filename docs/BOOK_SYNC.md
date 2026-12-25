@@ -99,6 +99,21 @@ something the book's review may take from here, or decide against.
   database for two fields no page uses. `deploy.yml` deploys over SSH
   to a server of our own; Zerops builds from the repository instead.
   The migration check it adds to CI already runs in `check.py`.
+- Chapter 66: a row joins the audit chain under a lock, and the lock
+  is taken after every other (`audit/chain.py`). In the book two
+  requests at once follow the same row, so an untouched chain looks
+  broken. The fingerprint also covers who acted, with which token,
+  and on what kind of record; the book leaves those out, so blaming
+  another member would go unnoticed.
+- Chapter 66: closing an account also clears the company, college,
+  website, waitlist answers, linked sign-ins, and authenticators,
+  and ends API tokens and organizer roles. No page offers it yet, in
+  the book or here.
+- Chapter 66: the request log names a member only when the page
+  already loaded them, and email links, check-in codes, and
+  exceptions are redacted too.
+- Chapter 66: on Zerops, cron runs `check_refusals` and
+  `prune_csp_reports`. `prune_records` stays a command to run by hand.
 
 ## Status words
 
