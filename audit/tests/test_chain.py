@@ -66,6 +66,12 @@ class ChainTests(TestCase):
 class ChainRaceTests(TransactionTestCase):
     """Requests at the same moment still make one chain."""
 
+    # Put back the rows migrations made, as every class that
+    # commits does. If one leaves this out, Django makes the
+    # rows again under new ids, and the next class to put
+    # them back in the same process fails (Chapter 58).
+    serialized_rollback = True
+
     def test_rows_written_at_once_follow_one_another(self):
         together = Barrier(4)
 

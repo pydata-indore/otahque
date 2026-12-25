@@ -20,6 +20,12 @@ from .test_registrations import at_once, soon, verified
 class PromotionRaceTests(TransactionTestCase):
     """Cancels, a promotion, and a new registration at once."""
 
+    # Put back the rows migrations made, as every class that
+    # commits does. If one leaves this out, Django makes the
+    # rows again under new ids, and the next class to put
+    # them back in the same process fails (Chapter 58).
+    serialized_rollback = True
+
     def test_two_cancels_and_a_newcomer(self):
         now = timezone.now()
         event = soon(capacity=2)
@@ -56,6 +62,9 @@ class PromotionRaceTests(TransactionTestCase):
 @skipUnlessDBFeature('has_select_for_update')
 class ScanRaceTests(TransactionTestCase):
     """Two organizers scan one code at the same moment."""
+
+    # As in PromotionRaceTests.
+    serialized_rollback = True
 
     def test_two_scans_check_in_once(self):
         starts = timezone.now() + timedelta(hours=1)
