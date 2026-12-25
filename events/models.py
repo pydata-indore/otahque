@@ -427,6 +427,15 @@ class Event(models.Model):
         max_length=64, validators=[validate_timezone_name]
     )
     location = models.CharField(max_length=200)
+    # Chapter 65: location is being renamed to venue, one
+    # release at a time. save() writes both; pages, the API,
+    # and search still read location.
+    venue = models.CharField(
+        max_length=200, blank=True, db_default='',
+        editable=False)
+    # Chapter 65: from the second branch; nothing uses it.
+    notes = models.TextField(
+        blank=True, db_default='', editable=False)
     format = models.CharField(
         max_length=10,
         choices=Format,
@@ -1168,6 +1177,14 @@ class Event(models.Model):
         return any(f'q_{pk}' not in answers
                    for pk in required.values_list('pk',
                                                    flat=True))
+
+    def save(self, **kwargs):
+        """Save, with venue the same as location (65)."""
+        self.venue = self.location
+        names = kwargs.get('update_fields')
+        if names is not None and 'location' in names:
+            kwargs['update_fields'] = {*names, 'venue'}
+        super().save(**kwargs)
 
     def locked(self):
         """Return this event's row, locked until commit.

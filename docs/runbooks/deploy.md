@@ -103,7 +103,22 @@ Do not improvise a database rollback.
 - Record the release, the time, and the outcome in `docs/PROJECT_STATE.md`
   or your operations log.
 
+## Deploying from a tag (Chapter 65)
+
+`.github/workflows/deploy.yml` does the deploy steps above when a tag
+such as `r2` is pushed. The Zerops demo does not use it. For a server
+of our own, set in the repository's settings:
+
+- the environment `production`, with required reviewers;
+- the variables `DEPLOY_HOST` (the server's name; the workflow is
+  skipped while it is empty) and `DEPLOY_READY_URL`, such as
+  `https://otahque.example/ready/`;
+- the environment secrets `DEPLOY_SSH_KEY`, for a user named `deploy`,
+  and `DEPLOY_KNOWN_HOSTS`, from `ssh-keyscan`, checked by hand.
+
+Take the backup first: the workflow does not. To go back, check out
+the previous tag on the server and start it; never reverse a migration.
+
 ## Not in this runbook
 
-Server creation and DNS (Steps 3 and 4 of Chapter 64), continuous delivery
-(Chapter 65), monitoring and restore (Chapter 66), load testing (Chapter 67).
+Server creation and DNS (Steps 3 and 4 of Chapter 64), monitoring and restore (Chapter 66), load testing (Chapter 67).

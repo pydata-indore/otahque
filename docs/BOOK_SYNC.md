@@ -96,12 +96,23 @@ something the book's review may take from here, or decide against.
   only with `DJANGO_S3_BUCKET`, which nothing here sets.
 - Chapter 64: the Zerops demo takes WhiteNoise from `uv.lock`, so its
   own `requirements.txt` is gone.
-- Chapter 65: its code is not here, and that is a decision for the
-  maintainer. `venue`, `notes`, and the squashed migration practise
-  an expand and contract rename on `Event`, and would change every
-  database for two fields no page uses. `deploy.yml` deploys over SSH
-  to a server of our own; Zerops builds from the repository instead.
-  The migration check it adds to CI already runs in `check.py`.
+- Chapter 65: the migrations are numbered 0019 to 0021, after this
+  repository's own 0017 and 0018, and the squash covers 0001 to 0018.
+  It holds two copied functions, since `0017_event_format` here also
+  marks online events; the book's holds one.
+- Chapter 65: `Event.save()` writes `venue` with `location`. The book
+  names this step but its code leaves it out, so `venue` is wrong
+  after the first edit. Both new fields are `editable=False`: no form,
+  page, or API answer shows them, and an edit's audit row does not
+  list them.
+- Chapter 65: the rename stops there. Reading `venue` everywhere and
+  dropping `location` are later releases.
+- Chapter 65: the book deploys to AWS; this repository deploys to
+  Zerops (decision of 25 December 2026). `deploy.yml` is here for a
+  server of our own, and is skipped until `DEPLOY_HOST` is set. It
+  checks the tag's shape before a shell reads it.
+- Chapter 65: `check.py` already checks for missing migrations, so CI
+  has no separate step for it.
 - Chapter 66: a row joins the audit chain under a lock, and the lock
   is taken after every other (`audit/chain.py`). In the book two
   requests at once follow the same row, so an untouched chain looks
