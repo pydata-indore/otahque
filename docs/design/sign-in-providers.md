@@ -15,7 +15,7 @@ Set them in `.env` beside `manage.py`, never in Git:
 | `DJANGO_GITHUB_CLIENT_ID` | The OAuth app's client ID from GitHub |
 | `DJANGO_GITHUB_SECRET` | That app's client secret |
 
-A provider with an empty client ID stays hidden (`config/settings.py`,
+A provider with an empty client ID stays hidden (`config/settings/base.py`,
 `SOCIALACCOUNT_PROVIDERS`). Restart the server after changing `.env`.
 
 ## Callback URLs for a local run

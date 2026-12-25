@@ -34,6 +34,8 @@ urlpatterns = [
          {'sitemaps': {'events': EventSitemap,
                        'pages': PageSitemap}},
          name='sitemap'),
+    # Chapter 63: the container health check; no sign-in.
+    path('ready/', views.ready, name='ready'),
     path('api/v1/', include('api.urls')),
     path('developers/', api_views.developers,
          name='developers'),

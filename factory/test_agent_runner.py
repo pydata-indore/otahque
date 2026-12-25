@@ -844,6 +844,17 @@ class LayoutTests(unittest.TestCase):
                      'config/settings.py', 'docs/adr/ADR-3.md'):
             self.assertTrue(agent_runner.may_edit(path), path)
 
+    def test_split_settings_keep_the_project_package(self):
+        use_layout(self, LAYOUT | {
+            'settings': 'config/settings/base.py'})
+        self.assertEqual(agent_runner.PROJECT, 'config')
+        for path in ('config/settings/base.py',
+                     'config/tests/test_ready.py'):
+            self.assertTrue(agent_runner.may_edit(path), path)
+        for name in ('local', 'production', '__init__'):
+            path = f'config/settings/{name}.py'
+            self.assertFalse(agent_runner.may_edit(path), path)
+
     def test_project_tests_count_as_tests(self):
         self.assertTrue(
             agent_runner.TESTS.fullmatch('config/tests.py'))

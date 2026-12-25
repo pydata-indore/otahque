@@ -1,7 +1,8 @@
 """Compare Otahque's database with a copy, table by table."""
 # Run: uv run python compare_databases.py OTHER
 # OTHER is a SQLite file, such as db-before-32.sqlite3, or the
-# name of another PostgreSQL database on the same server.
+# name of another PostgreSQL database. Set OTHER_DB_HOST and
+# OTHER_DB_PORT when that database is on another server.
 import os
 import sys
 
@@ -20,7 +21,13 @@ def other_database(name):
     if name.endswith('.sqlite3'):
         return {'ENGINE': 'django.db.backends.sqlite3',
                 'NAME': settings.BASE_DIR / name}
-    return {**settings.DATABASES['default'], 'NAME': name}
+    # These two name another server (Chapter 63).
+    other = {**settings.DATABASES['default'], 'NAME': name}
+    if os.environ.get('OTHER_DB_HOST'):
+        other['HOST'] = os.environ['OTHER_DB_HOST']
+    if os.environ.get('OTHER_DB_PORT'):
+        other['PORT'] = os.environ['OTHER_DB_PORT']
+    return other
 
 
 def value(obj, field):
@@ -75,7 +82,7 @@ def main():
 
 if __name__ == '__main__':
     os.environ.setdefault('DJANGO_SETTINGS_MODULE',
-                          'config.settings')
+                          'config.settings.local')
     # Add the second database before Django reads the list.
     settings.DATABASES['other'] = other_database(sys.argv[1])
     django.setup()

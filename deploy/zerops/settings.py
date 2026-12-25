@@ -1,13 +1,14 @@
 """Settings for the Zerops demo, behind its proxy."""
-# Not book code. Chapters 62 and 63 teach deployment; until
-# then this module adds only what a nonproduction demo on
-# Zerops needs, and changes nothing in config/settings.py.
+# Not book code. Chapters 63 and 64 teach deployment with
+# containers and config/settings/production.py; this module
+# adds only what a nonproduction demo on Zerops needs to the
+# base settings, and changes nothing in them.
 from urllib.parse import urlsplit
 
 from decouple import config
 
-from config.settings import *  # noqa: F401,F403
-from config.settings import BASE_DIR, MIDDLEWARE
+from config.settings.base import *  # noqa: F401,F403
+from config.settings.base import BASE_DIR, MIDDLEWARE
 
 
 def _host_of(url):

@@ -1,0 +1,14 @@
+.git
+.venv
+node_modules
+.env
+.env.*
+media
+staticfiles
+__pycache__
+*.pyc
+build
+factory
+# Local data and test output never go into an image.
+*.sqlite3
+traces

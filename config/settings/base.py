@@ -23,7 +23,7 @@ from django.utils.translation import gettext_lazy as _
 from config.mailers import mailers
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 
 
 # Values that differ between environments come from the

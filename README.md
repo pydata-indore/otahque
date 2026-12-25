@@ -68,6 +68,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | Preventing web and API attacks | 60 | Synced from the book; chapter drafted |
 | Accessibility and localization | 61 | Synced from the book; chapter drafted |
 | The member dashboard, time zones, and discoverability | 62 | Synced from the book; chapter drafted |
+| Production architecture and Docker | 63 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer

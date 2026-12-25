@@ -30,6 +30,8 @@ PUBLIC = {'events:home', 'events:about', 'events:list',
           'api:not_found', 'robots_txt', 'csp_report',
           # Chapter 62: crawlers and calendar apps read these.
           'sitemap', 'events:calendar',
+          # Chapter 63: the container health check asks it.
+          'ready',
           # Chapter 61: visitors choose a language too.
           'set_language'}
 

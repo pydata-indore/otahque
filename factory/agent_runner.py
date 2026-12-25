@@ -88,11 +88,18 @@ def rel(path):
 def module(name):
     __import__(name)
     return rel(sys.modules[name].__file__)
+def settings_file(name):
+    # Chapter 63: local and production only add to base.
+    base = name.rpartition('.')[0] + '.base'
+    try:
+        return module(base)
+    except ImportError:
+        return module(name)
 print('LAYOUT=' + json.dumps({
     'apps': [rel(a.path) for a in apps.get_app_configs()],
     'templates': [rel(d) for t in settings.TEMPLATES
                   for d in t.get('DIRS', [])],
-    'settings': module(settings.SETTINGS_MODULE),
+    'settings': settings_file(settings.SETTINGS_MODULE),
     'urls': module(settings.ROOT_URLCONF),
 }))
 '''
@@ -165,6 +172,10 @@ def set_layout(layout):
     if not safe(URLS):
         URLS = ''
     PROJECT = posixpath.dirname(SETTINGS)
+    # Settings split into a package (Chapter 63): the project
+    # package is the folder above it.
+    if posixpath.basename(PROJECT) == 'settings':
+        PROJECT = posixpath.dirname(PROJECT)
     app = any_of(APPS)
     tests = any_of(APPS + ([PROJECT] if PROJECT else []))
     files = [f for f in (SETTINGS, URLS) if f]

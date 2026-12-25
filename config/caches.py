@@ -15,9 +15,11 @@ from contextlib import nullcontext
 
 from django.core.cache.backends.base import DEFAULT_TIMEOUT
 from django.core.cache.backends.db import DatabaseCache
+from django.core.cache.backends.redis import RedisCache
 from django.db import (
     DatabaseError, connections, router, transaction,
 )
+from redis.exceptions import RedisError
 
 logger = logging.getLogger('otahque.cache')
 
@@ -121,3 +123,60 @@ class ForgivingDatabaseCache(CheckedDatabaseCache):
         logger.warning('Cache %s failed: %s', self.table,
                        error)
         return fallback
+
+
+class RedisStrictCache(RedisCache):
+    """A Redis cache Otahque cannot work safely without (63).
+
+    Redis answers an error for a lost connection. The strict
+    cache turns it into CacheUnavailable, as the database
+    cache does, so the busy page answers instead of a guess.
+    """
+
+    def __getattribute__(self, name):
+        """Turn a Redis error into CacheUnavailable."""
+        attr = super().__getattribute__(name)
+        if name.startswith('_') or not callable(attr):
+            return attr
+
+        def guarded(*args, **kwargs):
+            try:
+                return attr(*args, **kwargs)
+            except RedisError as error:
+                raise CacheUnavailable(name) from error
+        return guarded
+
+
+class RedisForgivingCache(RedisCache):
+    """A Redis cache whose failures are misses (63).
+
+    The facts of an event can be made again, so a lost
+    connection is logged as a warning and read as a miss.
+    """
+
+    def __getattribute__(self, name):
+        """Turn a Redis error into a miss."""
+        attr = super().__getattribute__(name)
+        if name.startswith('_') or not callable(attr):
+            return attr
+
+        def guarded(*args, **kwargs):
+            try:
+                return attr(*args, **kwargs)
+            except RedisError as error:
+                logger.warning('Cache %s failed: %s', name,
+                               error)
+                return miss(name, *args, **kwargs)
+        return guarded
+
+
+def miss(name, *args, **kwargs):
+    """Return what a cache method answers on a miss.
+
+    get returns the caller's default: get_or_set tells a
+    miss by it, and makes the value again.
+    """
+    if name == 'get':
+        return args[1] if len(args) > 1 else (
+            kwargs.get('default'))
+    return {} if name == 'get_many' else None

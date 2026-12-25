@@ -2,7 +2,8 @@
 
 This deploys Otahque with sample data (`seed_demo`) for the hackathon's
 Day 20 monitoring challenge. It is **not** the book's deployment:
-Chapters 62 to 65 teach that. Nothing here changes `config/settings.py`
+Chapters 63 to 65 teach that, with `Dockerfile` and `compose.yaml`,
+which Zerops never reads. Nothing here changes `config/settings/base.py`
 or `uv.lock`; the demo adds its own settings module and one package.
 It needs the code from Chapter 54 on: Daphne serves it.
 
