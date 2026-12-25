@@ -14,7 +14,9 @@ from django.http import (
     FileResponse, Http404, HttpResponse,
     HttpResponseBadRequest, HttpResponseServerError,
 )
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import (
+    get_object_or_404, redirect, render,
+)
 from django.template import loader
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -117,10 +119,23 @@ def media(request, folder, name):
         raise Http404('No such file.')
     if not default_storage.exists(path):
         raise Http404('No such file.')
+    public = may_see(path, AnonymousUser())
+    if getattr(settings, 'MEDIA_OBJECT_STORAGE', False):
+        # Chapter 64: the bucket is private, so the reader
+        # gets a link that expires. The browser may reuse the
+        # redirect for less time than the link has left.
+        response = redirect(default_storage.url(path))
+        if public:
+            left = max(settings.AWS_QUERYSTRING_EXPIRE - 60, 0)
+            response['Cache-Control'] = (
+                f'private, max-age={left}')
+        else:
+            response['Cache-Control'] = 'private, no-cache'
+        return response
     response = FileResponse(default_storage.open(path))
     # Names are random and never reused, so a browser may
     # keep a public picture; a private one is checked again.
-    if may_see(path, AnonymousUser()):
+    if public:
         response['Cache-Control'] = 'public, max-age=3600'
     else:
         response['Cache-Control'] = 'private, no-cache'

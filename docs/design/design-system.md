@@ -1,7 +1,7 @@
 # Otahque design system: The Reading Room
 
 The tokens, type, shapes, and themes behind every page.
-Source of truth: `static/otahque/source.css` (Tailwind 4 and
+Source of truth: `assets/source.css` (Tailwind 4 and
 daisyUI 5); `site.css` is generated from it with
 `npm run build`. Layouts and components: `ui.md`. Motion:
 `motion-system.md`. Why it looks this way, and the checks:

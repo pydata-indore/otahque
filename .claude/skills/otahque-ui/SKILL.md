@@ -4,7 +4,7 @@ description: >-
   Build or restyle an Otahque page, template, or style in the
   site's design: the Ledger layout in the "Reading Room"
   look of 24 December 2026. Use when changing any template under
-  templates/ or an app's templates/, static/otahque/source.css,
+  templates/ or an app's templates/, assets/source.css,
   or a form's layout; when adding a field that pages show; and
   when asked to improve, polish, or check how a page looks.
 ---

@@ -597,6 +597,9 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
+# Chapter 64: only production trusts the proxy's request id.
+REQUEST_ID_FROM_PROXY = False
+
 # Chapter 59: the Content Security Policy. Each page may
 # load scripts, styles, fonts, and images only from
 # Otahque itself, and talk only to it (fetch, htmx, and

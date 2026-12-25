@@ -1,11 +1,13 @@
 """Middleware for the whole project (Chapter 39)."""
 import logging
+import re
 import uuid
 from contextvars import ContextVar
 
 from asgiref.sync import (
     iscoroutinefunction, markcoroutinefunction,
 )
+from django.conf import settings
 from django.middleware.csp import (
     ContentSecurityPolicyMiddleware)
 from django.utils.csp import CSP
@@ -23,9 +25,9 @@ class RequestIDMiddleware:
     """Give each request an id, for its page and its logs.
 
     The id goes on the request, into the X-Request-ID
-    header, and into log records. It is always new: an id
-    a browser sends is not trusted until our own proxy
-    sets it (Chapter 64).
+    header, and into log records. A browser's own id is
+    never trusted; the proxy's id is, when the setting
+    REQUEST_ID_FROM_PROXY is on (Chapter 64).
     """
 
     # Chapter 53: one class for both kinds of server. Under
@@ -76,9 +78,22 @@ class RequestIDMiddleware:
         return response
 
 
+PROXY_ID = re.compile(r'[0-9a-fA-F-]{32,36}')
+
+
 def new_id(request):
-    """Give request a new id; return it."""
-    request.id = uuid.uuid4().hex
+    """Give request an id; return it.
+
+    Chapter 64: when REQUEST_ID_FROM_PROXY is on, the id our
+    proxy set is kept (Caddy replaces any id a browser sends).
+    Anything else is refused and a new id is made.
+    """
+    sent = request.headers.get('X-Request-ID', '')
+    if (settings.REQUEST_ID_FROM_PROXY
+            and PROXY_ID.fullmatch(sent)):
+        request.id = sent
+    else:
+        request.id = uuid.uuid4().hex
     return request.id
 
 

@@ -51,7 +51,7 @@ page, event page, lists, and My registrations were redrawn.
 ### Colour
 
 The daisyUI themes `otahque` and `otahque-dark` in
-`static/otahque/source.css` hold daisyUI's colours;
+`assets/source.css` hold daisyUI's colours;
 `:root` holds the design's own semantic tokens. Full
 table, with contrast ratios: `design-system.md`.
 

@@ -2,6 +2,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
@@ -75,7 +76,7 @@ class ThemeTests(TestCase):
     def test_dark_values_are_not_in_a_layer(self):
         # Unlayered light tokens beat any layered rule, so
         # dark tokens inside @layer would never apply.
-        css = Path(finders.find('otahque/source.css'))
+        css = settings.BASE_DIR / 'assets/source.css'
         text = css.read_text(encoding='utf-8')
         depth, dark_depth = 0, None
         for line in text.splitlines():
@@ -90,7 +91,7 @@ class MotionTests(TestCase):
     """Moving between pages respects reduced motion."""
 
     def test_page_transitions_need_motion_to_be_welcome(self):
-        css = Path(finders.find('otahque/source.css'))
+        css = settings.BASE_DIR / 'assets/source.css'
         text = css.read_text(encoding='utf-8')
         before = text.split('@view-transition')[0]
         self.assertIn(

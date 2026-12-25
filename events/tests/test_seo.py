@@ -11,6 +11,7 @@ import re
 from datetime import UTC, datetime, timedelta
 
 from django.test import TestCase
+from django.utils import translation
 from django.urls import reverse
 from django.utils import timezone
 
@@ -138,6 +139,7 @@ class LanguageLinkTests(TestCase):
         )
 
     def test_hindi_page_names_its_own_address(self):
+        self.addCleanup(translation.deactivate)
         pk = self.event.pk
         body = self.client.get(
             f'/hi/events/{pk}/'

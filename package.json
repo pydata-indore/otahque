@@ -5,7 +5,7 @@
     "node": "26.13.0"
   },
   "scripts": {
-    "css": "tailwindcss -i static/otahque/source.css",
+    "css": "tailwindcss -i assets/source.css",
     "js": "node scripts/build_js.mjs",
     "build": "npm run css -- -o static/otahque/site.css && npm run js",
     "watch": "npm run js && npm run css -- -o static/otahque/site.css --watch"

@@ -20,7 +20,7 @@ Each message goes to one member: no address is ever shown
 to another member. Each has a text and an HTML part from
 the same lines (templates/emails/message.txt and .html).
 The HTML part uses the site's colours and fonts
-(static/otahque/source.css): a table layout with inline
+(assets/source.css): a table layout with inline
 styles, a hidden first line as the inbox preview, and the
 link written out under the button.
 

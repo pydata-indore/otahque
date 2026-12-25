@@ -1,8 +1,24 @@
-:80 {
+{$OTAHQUE_HOST:localhost} {
 	encode gzip
-	handle_path /static/* {
-		root * /srv/static
-		file_server
+	reverse_proxy web:8000 {
+		header_up X-Request-ID {http.request.uuid}
 	}
-	reverse_proxy web:8000
+}
+
+# Chapter 64: the local object store (S3 stand-in). Caddy gives
+# it a certificate that the app can verify, from the same local
+# authority as the site above. The store's own certificate names
+# only localhost, so this one hop skips its check. That is local
+# only: production talks to S3 directly, with its public
+# certificate.
+objects.localhost:9443 {
+	tls internal
+	reverse_proxy s3emu:9297 {
+		# The request is signed for this host and port, so keep them.
+		header_up Host {http.request.hostport}
+		transport http {
+			tls
+			tls_insecure_skip_verify
+		}
+	}
 }

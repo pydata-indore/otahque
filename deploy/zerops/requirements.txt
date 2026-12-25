@@ -1,4 +1,0 @@
-# Installed on Zerops only, beside uv.lock's packages: the
-# static files a demo needs before Chapter 63. The server is
-# Daphne, which uv.lock has from Chapter 53.
-whitenoise==6.12.0

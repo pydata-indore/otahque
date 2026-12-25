@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase
+from django.utils import translation
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -64,6 +65,7 @@ class DashboardLanguageTests(TestCase):
     """The Hindi dashboard shows Hindi, not English."""
 
     def test_the_empty_state_is_in_hindi(self):
+        self.addCleanup(translation.deactivate)
         self.client.force_login(member('hi@example.org'))
         response = self.client.get('/hi/dashboard/')
         self.assertContains(

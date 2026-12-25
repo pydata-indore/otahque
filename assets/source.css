@@ -3,12 +3,12 @@
    day, Dusk Studio by night. The design is described in
    docs/design/ui.md and docs/design/design-system.md. */
 @import "tailwindcss" source(none);
-@source "../../templates";
-@source "../../events/templates";
-@source "../../registrations/templates";
-@source "../../accounts/templates";
-@source "../../api/templates";
-@source "../../integrations/templates";
+@source "../templates";
+@source "../events/templates";
+@source "../registrations/templates";
+@source "../accounts/templates";
+@source "../api/templates";
+@source "../integrations/templates";
 
 @plugin "daisyui" {
   themes: false;

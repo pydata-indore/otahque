@@ -4,7 +4,7 @@ This deploys Otahque with sample data (`seed_demo`) for the hackathon's
 Day 20 monitoring challenge. It is **not** the book's deployment:
 Chapters 63 to 65 teach that, with `Dockerfile` and `compose.yaml`,
 which Zerops never reads. Nothing here changes `config/settings/base.py`
-or `uv.lock`; the demo adds its own settings module and one package.
+or `uv.lock`; the demo adds its own settings module.
 It needs the code from Chapter 54 on: Daphne serves it.
 
 ## What is in it
@@ -14,7 +14,6 @@ It needs the code from Chapter 54 on: Daphne serves it.
 | `zerops.yml` (repository root) | Build and run steps for the `app` service |
 | `zerops-import.yml` (repository root) | Creates the `app` and `db` (PostgreSQL 18) services |
 | `deploy/zerops/settings.py` | Otahque's settings plus the proxy, host, HTTPS and static-file settings a demo needs |
-| `deploy/zerops/requirements.txt` | WhiteNoise, pinned, installed on Zerops only |
 
 ## Steps
 

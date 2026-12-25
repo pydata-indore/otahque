@@ -11,6 +11,9 @@ COPY . .
 RUN npm run build
 
 FROM python:3.14.9-slim-bookworm@sha256:945c2676dc2b18e0c1f16879244122c57c0ffede60006bf3df159c507a31bcae AS app
+# Chapter 64: the release name, so a rollback can be checked.
+ARG RELEASE=local
+LABEL org.opencontainers.image.version=$RELEASE
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /uvx /bin/
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -75,4 +78,3 @@ USER otahque
 
 FROM caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7 AS proxy
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
-COPY --from=app /app/staticfiles /srv/static

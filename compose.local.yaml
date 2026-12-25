@@ -1,0 +1,106 @@
+# Laptop-only parts of the stack (Chapter 64, Step 9). A server does
+# not use this file. Run from the folder that holds compose.yaml:
+#   docker compose -f compose.yaml -f compose.local.yaml \
+#     --env-file .env.compose --profile objects up -d
+# The AWS Emulator keeps its data in memory and writes new keys at
+# each start; the bucket service creates the bucket after it.
+services:
+  migrate:
+    volumes:
+      - s3emu:/run/s3emu:ro
+      - caddydata:/run/caddy:ro
+    environment:
+      DJANGO_S3_BUCKET: otahque-media
+      DJANGO_S3_ENDPOINT: https://objects.localhost:9443
+      DJANGO_S3_REGION: us-east-1
+      DJANGO_S3_CREDENTIALS_FILE: /run/s3emu/9297/emulator_credentials
+      DJANGO_S3_CA_FILE: /run/caddy/caddy/pki/authorities/local/root.crt
+    depends_on:
+      s3emu:
+        condition: service_healthy
+
+  web:
+    volumes:
+      - s3emu:/run/s3emu:ro
+      - caddydata:/run/caddy:ro
+    environment:
+      DJANGO_S3_BUCKET: otahque-media
+      DJANGO_S3_ENDPOINT: https://objects.localhost:9443
+      DJANGO_S3_REGION: us-east-1
+      DJANGO_S3_CREDENTIALS_FILE: /run/s3emu/9297/emulator_credentials
+      DJANGO_S3_CA_FILE: /run/caddy/caddy/pki/authorities/local/root.crt
+    depends_on:
+      s3emu:
+        condition: service_healthy
+
+  worker:
+    volumes:
+      - s3emu:/run/s3emu:ro
+      - caddydata:/run/caddy:ro
+    environment:
+      DJANGO_S3_BUCKET: otahque-media
+      DJANGO_S3_ENDPOINT: https://objects.localhost:9443
+      DJANGO_S3_REGION: us-east-1
+      DJANGO_S3_CREDENTIALS_FILE: /run/s3emu/9297/emulator_credentials
+      DJANGO_S3_CA_FILE: /run/caddy/caddy/pki/authorities/local/root.crt
+    depends_on:
+      s3emu:
+        condition: service_healthy
+
+  scheduler:
+    volumes:
+      - s3emu:/run/s3emu:ro
+      - caddydata:/run/caddy:ro
+    environment:
+      DJANGO_S3_BUCKET: otahque-media
+      DJANGO_S3_ENDPOINT: https://objects.localhost:9443
+      DJANGO_S3_REGION: us-east-1
+      DJANGO_S3_CREDENTIALS_FILE: /run/s3emu/9297/emulator_credentials
+      DJANGO_S3_CA_FILE: /run/caddy/caddy/pki/authorities/local/root.crt
+    depends_on:
+      s3emu:
+        condition: service_healthy
+
+  bucket:
+    volumes:
+      - s3emu:/run/s3emu:ro
+      - caddydata:/run/caddy:ro
+    environment:
+      DJANGO_S3_BUCKET: otahque-media
+      DJANGO_S3_ENDPOINT: https://objects.localhost:9443
+      DJANGO_S3_REGION: us-east-1
+      DJANGO_S3_CREDENTIALS_FILE: /run/s3emu/9297/emulator_credentials
+      DJANGO_S3_CA_FILE: /run/caddy/caddy/pki/authorities/local/root.crt
+
+  proxy:
+    # The laptop's ports; a server publishes 80 and 443 (compose.yaml).
+    ports: !override
+      - "8080:80"
+      - "8443:443"
+      - "9443:9443"
+    # The local authority's certificate is readable by the app, which
+    # checks the object store's certificate. The wrapper makes that one
+    # file readable once Caddy has written it.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        r=/data/caddy/pki/authorities/local/root.crt;
+        (until [ -f "$$r" ]; do sleep 0.2; done; sleep 1;
+         chmod 755 /data/caddy/pki;
+         chmod 755 /data/caddy/pki/authorities;
+         chmod 755 /data/caddy/pki/authorities/local;
+         chmod 644 "$$r") &
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    networks:
+      default:
+        aliases:
+          - objects.localhost
+
+  s3emu:
+    profiles: ["objects"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsk", "https://127.0.0.1:9297/__admin/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

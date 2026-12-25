@@ -8,7 +8,7 @@ JavaScript only enhances, and every page works without it.
 
 | Path | What | Built by |
 |---|---|---|
-| `static/otahque/source.css` | All styles: themes, tokens, base, components | hand |
+| `assets/source.css` | All styles: themes, tokens, base, components | hand |
 | `static/otahque/site.css` | Generated CSS (commit it; never edit) | `npm run css` |
 | `static/otahque/site.js` | Every page: menu, Escape, nav line, theme switch, page-change picture | hand, no build |
 | `static/live/live.js` | WebSocket live counts (event page, door) | hand |

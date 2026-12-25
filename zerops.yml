@@ -14,12 +14,11 @@ zerops:
         - pyproject.toml
         - uv.lock
         - .python-version
-        - deploy/zerops/requirements.txt
     run:
       base: ubuntu/python@3.14
       # Runs once per image, in /home/zerops: uv installs the
       # exact Python in .python-version and the locked
-      # packages, then the demo's server and static files.
+      # packages, WhiteNoise and Daphne among them.
       prepareCommands:
         - python3 -m venv /home/zerops/tools
         - /home/zerops/tools/bin/pip install uv==0.13.12
@@ -27,10 +26,6 @@ zerops:
           UV_PROJECT_ENVIRONMENT=/home/zerops/venv
           /home/zerops/tools/bin/uv sync --locked --no-dev
           --no-install-project
-        - >-
-          /home/zerops/tools/bin/uv pip install
-          --python /home/zerops/venv
-          -r deploy/zerops/requirements.txt
       envVariables:
         DJANGO_SETTINGS_MODULE: deploy.zerops.settings
         # The zerops.app address. For a domain of your own,

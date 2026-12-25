@@ -6,7 +6,7 @@ Otahque is a Django 6.1.4 application that helps volunteer-led
 communities run recurring events. This repository is the code of
 the Otahque Django book: every merged change is printed in the
 book, so a beginner must be able to follow it. The code covers
-Chapters 6 to 63 (project, settings, URLs, views, templates,
+Chapters 6 to 64 (project, settings, URLs, views, templates,
 static files, Tailwind CSS, daisyUI, the proposed data model in
 `docs/design/erd.md`, the `Event` model, the custom user
 `accounts.User`, their migrations, the ORM queries behind the
@@ -51,7 +51,9 @@ and dependency audits, and defences against web and API attacks,
 and accessibility fixes with a Hindi translation and a language
 choice, and a member dashboard, meeting links for online events,
 calendar files, a sitemap, and structured data, and settings split
-into base, local, and production, with a container stack).
+into base, local, and production, with a container stack, and
+deployment behind a proxy over HTTPS, with hashed static files and an
+optional private bucket for pictures).
 
 Data lives only in each reader's own database (PostgreSQL from
 Chapter 32, and required from Chapter 56), never in Git;
@@ -102,7 +104,7 @@ Chapter 34 each app keeps its tests in a `tests/` package, shared
 helpers are in `config/helpers.py`, and `uv run python check.py`
 runs the three checks above in order, as CI does.
 
-If a template or `static/otahque/source.css` changed, also run
+If a template or `assets/source.css` changed, also run
 `npm run build` and commit the rebuilt `static/otahque/site.css`.
 
 ## Rules
