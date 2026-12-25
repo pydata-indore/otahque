@@ -70,7 +70,7 @@ going through a pull request and a Qodo review before it reaches the book.
 | The member dashboard, time zones, and discoverability | 62 | Synced from the book; chapter drafted |
 | Production architecture and Docker | 63 | Synced from the book; chapter drafted |
 | Deployment, static and media delivery, and HTTPS | 64 | Synced from the book; chapter drafted |
-| Continuous delivery, safe migrations, and rollback | 65 | Not built here yet; see `docs/BOOK_SYNC.md` |
+| Continuous delivery, safe migrations, and rollback | 65 | Synced from the book; chapter drafted |
 | Logging, monitoring, backups, and recovery | 66 | Synced from the book; chapter drafted |
 
 The full 75-chapter contents are on the book site. The `Event` model,

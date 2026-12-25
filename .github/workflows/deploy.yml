@@ -1,0 +1,66 @@
+# Chapter 65: deploy a release tag, such as r2, to a server of
+# our own over SSH, after a person approves it in the GitHub
+# environment "production". Otahque's demo does not use this:
+# Zerops deploys it from zerops.yml. The job is skipped until
+# the repository variable DEPLOY_HOST is set. What to set:
+# docs/runbooks/deploy.md.
+name: Deploy
+
+on:
+  push:
+    tags:
+      - 'r*'
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The environment's required reviewers approve each run.
+    environment: production
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      READY_URL: ${{ vars.DEPLOY_READY_URL }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      # The tag and address reach a shell on the server, so
+      # anything but the expected shape stops here.
+      - name: Check the tag and the address
+        run: |
+          [[ "$TAG" =~ ^r[0-9]+(\.[0-9]+)*$ ]]
+          [[ "$READY_URL" =~ ^https://[a-z0-9.-]+/ready/$ ]]
+      - name: Load the server's key and ours
+        env:
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+      # Migrations run first, as a step of their own; the web
+      # server starts only if they succeed.
+      - name: Deploy the release
+        run: |
+          ssh -i "$RUNNER_TEMP/key" "deploy@$HOST" \
+            bash -s -- "$TAG" "$READY_URL" <<'REMOTE'
+          set -euo pipefail
+          cd otahque
+          git fetch --tags
+          git checkout "$1"
+          export RELEASE_TAG="$1"
+          stack="docker compose --env-file .env.compose"
+          $stack build migrate proxy < /dev/null
+          $stack run --rm -T migrate < /dev/null
+          $stack up -d --wait < /dev/null
+          curl -fsS --retry 5 "$2" > /dev/null
+          REMOTE
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key"
