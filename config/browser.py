@@ -50,7 +50,10 @@ class BrowserMixin:
         os.environ['DJANGO_ALLOW_ASYNC_UNSAFE'] = 'true'
         super().setUpClass()
         cls.playwright = start_playwright()
-        cls.browser = cls.playwright.chromium.launch()
+        # Playwright's Chromium 149 stops painting after an
+        # animated page change; browsers people use do not.
+        cls.browser = cls.playwright.chromium.launch(args=[
+            '--disable-features=ViewTransitionOnNavigation'])
 
     @classmethod
     def tearDownClass(cls):
