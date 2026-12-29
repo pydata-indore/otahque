@@ -162,6 +162,14 @@ if config('DJANGO_S3_BUCKET', default=''):
         AWS_ACCESS_KEY_ID = config('DJANGO_S3_ACCESS_KEY_ID')
         AWS_SECRET_ACCESS_KEY = config(
             'DJANGO_S3_SECRET_ACCESS_KEY')
+    # Pages reach the pictures in the store, so the policy
+    # (Chapter 59) has to allow its address.
+    CSP_POLICY['img-src'] = [  # noqa: F405
+        *CSP_POLICY['img-src'],  # noqa: F405
+        *([AWS_S3_ENDPOINT_URL] if AWS_S3_ENDPOINT_URL else [
+            'https://s3.amazonaws.com',
+            f'https://s3.{AWS_S3_REGION_NAME}.amazonaws.com',
+        ])]
 
 # Chapter 64: HSTS tells browsers to use HTTPS for this many
 # seconds. The first release starts at one hour; a year

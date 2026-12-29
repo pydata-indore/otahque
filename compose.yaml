@@ -22,6 +22,7 @@ x-app: &app
     DB_HOST: db
     REDIS_URL: redis://redis:6379
     DJANGO_HTTPS: "True"
+    DB_POOL_SIZE: ${DB_POOL_SIZE:-4}
   depends_on:
     db:
       condition: service_healthy
@@ -84,6 +85,10 @@ services:
         condition: service_completed_successfully
     expose:
       - "8000"
+    # Chapter 67: four web processes answered a sign-up
+    # rush best on two CPUs. WEB_REPLICAS changes it.
+    deploy:
+      replicas: ${WEB_REPLICAS:-4}
     healthcheck:
       test:
         - CMD
@@ -145,6 +150,7 @@ services:
       - >-
         d=/home/emulator/.aws/emulator/9297;
         f=$$d/emulator_credentials;
+        rm -f "$$f";
         (until grep -q aws_secret_access_key "$$f" 2>/dev/null;
          do sleep 0.2; done; chmod 755 "$$d"; chmod 644 "$$f") &
         exec aws-emulator -p 9297

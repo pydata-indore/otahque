@@ -1,6 +1,11 @@
 {$OTAHQUE_HOST:localhost} {
 	encode gzip
-	reverse_proxy web:8000 {
+	reverse_proxy {
+		# Chapter 67: every web container, looked up by name.
+		dynamic a web 8000 {
+			refresh 5s
+		}
+		lb_policy round_robin
 		header_up X-Request-ID {http.request.uuid}
 	}
 }

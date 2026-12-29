@@ -72,8 +72,10 @@ going through a pull request and a Qodo review before it reaches the book.
 | Deployment, static and media delivery, and HTTPS | 64 | Synced from the book; chapter drafted |
 | Continuous delivery, safe migrations, and rollback | 65 | Synced from the book; chapter drafted |
 | Logging, monitoring, backups, and recovery | 66 | Synced from the book; chapter drafted |
+| Load testing, capacity planning, and scaling decisions | 67 | Synced from the book; chapter drafted |
+| Multi-community requirements and tenancy alternatives | 68 | Synced from the book; chapter drafted |
 
-The full 75-chapter contents are on the book site. The `Event` model,
+The full 77-chapter contents are on the book site. The `Event` model,
 the custom user (`accounts.User`), registrations, and organizer
 assignments have their migrations, and from Chapter 21 the database
 refuses rows that break their rules. There is no stored data in the

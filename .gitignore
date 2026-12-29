@@ -269,3 +269,7 @@ traces/
 requirements-audit.txt
 
 .env.compose
+
+# Chapter 67: the sessions the load test signs in with.
+tests/load/load.json
+tests/load/results/

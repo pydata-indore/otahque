@@ -196,3 +196,27 @@ class CspReport(models.Model):
 
     def __str__(self):
         return f'{self.directive}: {self.blocked}'
+
+
+class FailedSignIn(models.Model):
+    """One failed sign-in, for check_refusals to count (66).
+
+    member_id is set only when the email is a member's; any
+    other guess is kept without one and counts for nobody. No
+    email address and no password is stored.
+    """
+
+    created_at = models.DateTimeField(default=timezone.now,
+                                      db_index=True)
+    member_id = models.BigIntegerField(null=True, blank=True,
+                                       db_index=True)
+    path = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        default_permissions = ['view']
+        verbose_name = 'failed sign-in'
+
+    def __str__(self):
+        when = f'{self.created_at:%Y-%m-%d %H:%M}'
+        return f'Failed sign-in at {when}'

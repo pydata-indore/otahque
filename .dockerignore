@@ -12,3 +12,6 @@ factory
 # Local data and test output never go into an image.
 *.sqlite3
 traces
+
+tests/load/load.json
+tests/load/results
