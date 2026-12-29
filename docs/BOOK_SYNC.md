@@ -48,7 +48,7 @@ goes back through a pull request here first.
   with the sitemap, so it may add a `Sitemap:` line there. It
   was added for the Zerops preview first.
 
-## Where this code differs from the book, Chapters 58 to 66
+## Where this code differs from the book, Chapters 58 to 70
 
 The book's code for these chapters came in on 25 December 2026. Where
 the two disagreed, this repository's version stayed. Each line is
@@ -121,13 +121,24 @@ something the book's review may take from here, or decide against.
   another member would go unnoticed.
 - Chapter 66: closing an account also clears the company, college,
   website, waitlist answers, linked sign-ins, and authenticators,
-  and ends API tokens and organizer roles. No page offers it yet, in
-  the book or here.
+  and ends API tokens and organizer roles. The page came from the book
+  on 29 December 2026. Here it also limits password guesses, asks a
+  member without a password to set one first, and locks every event it
+  touches in one order.
 - Chapter 66: the request log names a member only when the page
   already loaded them, and email links, check-in codes, and
   exceptions are redacted too.
 - Chapter 66: on Zerops, cron runs `check_refusals` and
   `prune_csp_reports`. `prune_records` stays a command to run by hand.
+- Chapter 66: `prune_records` deletes failed sign-ins after 30 days.
+  The book keeps them for ever.
+- Chapter 67: `DB_POOL_SIZE` sets both ends of the pool. In the book the
+  smallest size stays 4, so a value below 4 stops the server.
+- Chapter 67: Zerops runs one web process and does not read
+  `compose.yaml`, so its four web containers do not apply there. The
+  numbers in `docs/operations/capacity-report.md` were measured on the
+  book's copy, not on this code.
+- Chapter 68: the optional router lab is left out, as the chapter says.
 
 ## Status words
 

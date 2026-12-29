@@ -42,6 +42,10 @@ dev = [
     "tblib==3.2.2",
     "uvicorn==0.55.0",
 ]
+load = [
+    "locust==2.48.0",
+    "websockets==17.4",
+]
 
 [tool.coverage.run]
 # Measure the project's own code, not its tests.

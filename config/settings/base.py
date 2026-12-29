@@ -253,6 +253,7 @@ if DB_ENGINE != POSTGRESQL:
         f'Set DB_ENGINE={POSTGRESQL} in .env: Otahque '
         'needs PostgreSQL from Chapter 56 (see Chapter 32).'
     )
+DB_POOL_SIZE = config('DB_POOL_SIZE', default=4, cast=int)
 try:
     DATABASES = {
         'default': {
@@ -268,9 +269,12 @@ try:
             # Chapter 57: keep a few connections open and
             # lend them to requests (psycopg's pool), so a
             # request no longer opens its own. A pool needs
-            # CONN_MAX_AGE 0, the default; its size is set
-            # with the server's workers in Chapter 63.
-            'OPTIONS': {'pool': True},
+            # CONN_MAX_AGE 0, the default.
+            # Chapter 67: every process holds this many.
+            'OPTIONS': {'pool': {
+                'min_size': DB_POOL_SIZE,
+                'max_size': DB_POOL_SIZE,
+            }},
         }
     }
 except UndefinedValueError as error:
