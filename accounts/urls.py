@@ -13,6 +13,9 @@ urlpatterns = [
     # Chapter 59: each way to sign in, and its state.
     path('accounts/security/', views.security,
          name='security'),
+    # Chapter 66: close the account, with the password.
+    path('accounts/close/', views.CloseAccountView.as_view(),
+         name='close_account'),
     # Chapter 59: where the admin sends staff who have not
     # used a second factor in this session.
     path('accounts/two-factor-required/',

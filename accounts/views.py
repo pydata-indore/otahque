@@ -1,9 +1,13 @@
 """The accounts app's own views; allauth has the rest."""
 from allauth.account.models import EmailAddress
+from allauth.core import ratelimit
 from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.contrib.auth import logout
+from django.core.exceptions import (
+    PermissionDenied, ValidationError,
+)
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -16,7 +20,8 @@ from events.forms import PictureForm
 from events.images import replace
 from events.models import initials
 
-from .forms import ProfileForm
+from .closing import LastOrganizer, close_account
+from .forms import CloseAccountForm, ProfileForm
 from .models import Profile
 
 # What events may ask for (Chapters 31 and 38), in order.
@@ -180,3 +185,40 @@ def security(request):
             'Manage tokens'))
     return render(request, 'accounts/security.html',
                   {'methods': methods})
+
+
+class CloseAccountView(FormView):
+    """Say what closing does, then close the account (66)."""
+
+    form_class = CloseAccountForm
+    template_name = 'accounts/close.html'
+    http_method_names = ['get', 'post']
+
+    def form_valid(self, form):
+        """Close the account, sign out, and go home."""
+        # A few guesses a minute, as when allauth asks again.
+        if not ratelimit.consume(
+                self.request, action='reauthenticate',
+                user=self.request.user):
+            form.add_error(None, _(
+                'Too many attempts. Try again in a minute.'))
+            return self.form_invalid(form)
+        try:
+            close_account(self.request.user,
+                          form.cleaned_data['password'])
+        except PermissionError:
+            form.add_error('password',
+                           _('The password does not match.'))
+        except LastOrganizer:
+            form.add_error(None, _(
+                'Assign another organizer to your open events '
+                'first.'))
+        except ValidationError as error:
+            # An event was busy: nothing has changed.
+            form.add_error(None, error.messages)
+        if form.errors:
+            return self.form_invalid(form)
+        logout(self.request)
+        messages.success(self.request,
+                         _('Your account is closed.'))
+        return redirect('events:home')

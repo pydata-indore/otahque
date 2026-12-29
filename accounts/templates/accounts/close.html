@@ -1,0 +1,56 @@
+{% extends "ledger.html" %}
+{% load i18n %}
+{# Chapter 66: what closing does, before the member confirms. #}
+
+{% block title %}{% translate "Close your account" %} | Otahque
+{% endblock %}
+
+{% block crumbs %}
+  <p class="editor-crumbs">
+    <a href="{% url 'accounts:security' %}">
+      {% translate "Back to account security" %}</a></p>
+{% endblock %}
+
+{% block heading %}
+  <h1>{% translate "Close your account" %}</h1>
+{% endblock %}
+
+{% block rail %}
+  {% include "includes/account_rail.html" %}
+{% endblock %}
+
+{% block main %}
+  <section class="sheet band">
+    <p>{% blocktranslate trimmed %}
+      Closing removes your name, your email address, your phone
+      number and your answers to the event questions. Your past
+      registrations stay, so that event counts stay right, but
+      they no longer name you.
+    {% endblocktranslate %}</p>
+    <p>{% blocktranslate trimmed %}
+      Any future registration you hold is cancelled when you
+      close.
+    {% endblocktranslate %}</p>
+    <p>{% blocktranslate trimmed %}
+      Closing cannot be undone from this site. To keep a record,
+      copy what you need before you confirm.
+    {% endblocktranslate %}</p>
+    {% if user.has_usable_password %}
+      <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {{ form }}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            {% translate "Close my account" %}</button>
+        </div>
+      </form>
+    {% else %}
+      <p>{% blocktranslate trimmed %}
+        Set a password first: closing asks for it.
+      {% endblocktranslate %}</p>
+      <p><a href="{% url 'account_set_password' %}"
+            class="btn btn-primary">
+        {% translate "Set a password" %}</a></p>
+    {% endif %}
+  </section>
+{% endblock %}

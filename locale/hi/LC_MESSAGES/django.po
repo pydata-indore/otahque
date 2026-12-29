@@ -1308,3 +1308,45 @@ msgstr "प्रकाशित"
 
 msgid "Only members with a place, and the organizers, see this link."
 msgstr "यह लिंक केवल जगह वाले सदस्यों और आयोजकों को दिखता है।"
+
+msgid "Close your account"
+msgstr "अपना खाता बंद करें"
+
+msgid "Closing removes your name, your email address, your phone number and your answers to the event questions. Your past registrations stay, so that event counts stay right, but they no longer name you."
+msgstr "खाता बंद करने से आपका नाम, ईमेल पता, फ़ोन नंबर और कार्यक्रम के प्रश्नों के आपके उत्तर हट जाते हैं। आपके पिछले पंजीकरण बने रहते हैं, ताकि कार्यक्रमों की गिनती सही रहे, पर उनमें अब आपका नाम नहीं होता।"
+
+msgid "Any future registration you hold is cancelled when you close."
+msgstr "खाता बंद करते ही आपके आगामी पंजीकरण रद्द हो जाते हैं।"
+
+msgid "Closing cannot be undone from this site. To keep a record, copy what you need before you confirm."
+msgstr "इस साइट से खाता बंद करना वापस नहीं हो सकता। रिकॉर्ड रखने के लिए पुष्टि से पहले ज़रूरी जानकारी कॉपी कर लें।"
+
+msgid "Close my account"
+msgstr "मेरा खाता बंद करें"
+
+msgid "Your password"
+msgstr "आपका पासवर्ड"
+
+msgid "I understand that closing removes my name and email, and cannot be undone by me."
+msgstr "मुझे समझ आ गया है कि खाता बंद करने से मेरा नाम और ईमेल हट जाएगा, और इसे यहाँ से वापस नहीं किया जा सकता।"
+
+msgid "The password does not match."
+msgstr "पासवर्ड मेल नहीं खाता।"
+
+msgid "Assign another organizer to your open events first."
+msgstr "पहले अपने खुले कार्यक्रमों के लिए कोई और आयोजक नियुक्त करें।"
+
+msgid "Your account is closed."
+msgstr "आपका खाता बंद कर दिया गया है।"
+
+msgid "Back to account security"
+msgstr "खाता सुरक्षा पर वापस जाएँ"
+
+msgid "Set a password first: closing asks for it."
+msgstr "पहले पासवर्ड सेट करें: खाता बंद करते समय उसकी ज़रूरत होती है।"
+
+msgid "Set a password"
+msgstr "पासवर्ड सेट करें"
+
+msgid "Too many attempts. Try again in a minute."
+msgstr "बहुत अधिक प्रयास हो गए। एक मिनट बाद फिर कोशिश करें।"

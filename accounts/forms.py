@@ -129,3 +129,15 @@ class OneUseActivateTOTPForm(ActivateTOTPForm):
         )
         TOTP(unsaved)._mark_code_used(code)
         return code
+
+
+class CloseAccountForm(forms.Form):
+    """The password again, and a box to say it is understood."""
+
+    password = forms.CharField(
+        label=_('Your password'), strip=False,
+        widget=forms.PasswordInput(
+            attrs={'autocomplete': 'current-password'}))
+    understand = forms.BooleanField(
+        label=_('I understand that closing removes my name and '
+                'email, and cannot be undone by me.'))

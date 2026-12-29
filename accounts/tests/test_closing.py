@@ -88,6 +88,46 @@ class CloseAccountTests(TestCase):
         self.assertFalse(
             self.member.tokens.active().exists())
 
+    def test_future_places_are_released_and_past_kept(self):
+        past = save_event(
+            title='Last month', capacity=10,
+            starts_at=timezone.now() - timedelta(days=30))
+        Registration.objects.create(event=past,
+                                    member=self.member)
+        self.close()
+        self.assertEqual(Registration.objects.active().get(
+            member=self.member).event, past)
+
+    def test_a_freed_place_goes_to_the_next_in_line(self):
+        now = timezone.now()
+        event = save_event(
+            title='Full', capacity=1,
+            starts_at=now + timedelta(days=3),
+            registration_opens_at=now - timedelta(days=1),
+            registration_closes_at=now + timedelta(days=2))
+        Registration.objects.create(event=event,
+                                    member=self.member)
+        raj = verified('raj@example.org')
+        WaitlistEntry.objects.create(event=event, member=raj)
+        self.close()
+        self.assertEqual(Registration.objects.active().get(
+            event=event).member, raj)
+
+    def test_waiting_entries_end(self):
+        entry = WaitlistEntry.objects.create(
+            event=self.event('Later'), member=self.member)
+        self.close()
+        entry.refresh_from_db()
+        self.assertEqual(entry.status, entry.Status.LEFT)
+        self.assertIsNotNone(entry.ended_at)
+
+    def test_announcement_emails_stop(self):
+        Profile.objects.filter(user=self.member).update(
+            announcement_emails=True)
+        self.close()
+        self.assertFalse(Profile.objects.get(
+            user=self.member).announcement_emails)
+
     def test_closed_member_cannot_sign_in(self):
         self.close()
         self.assertFalse(self.client.login(
@@ -108,6 +148,9 @@ class CloseAccountTests(TestCase):
         self.member.refresh_from_db()
         self.assertTrue(self.member.is_active)
         self.assertTrue(event.has_organizer(self.member))
+        # The places it had begun to release are back too.
+        self.assertEqual(Registration.objects.active().filter(
+            member=self.member).count(), 2)
 
     def test_one_of_two_organizers_hands_over(self):
         event = self.event('Shared')
